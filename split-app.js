@@ -5,6 +5,28 @@ import { PLAN_DAYS, KEEP_DAYS, MAX_MEMBERS, QUOTA_GOOGLE, normCode, validCode, q
 
 var app = document.getElementById("app");
 var store, user, stopWatch = null, view = null, tab = "items", tickTimer = null;
+var MODE = firebaseConfig.apiKey ? "firebase" : "demo";
+
+// ?debug:在畫面右上角顯示各階段花了幾毫秒
+var DEBUG = /[?&]debug\b/.test(location.search), dbgBox = null, dbgSeen = {};
+function mark(name) {
+  if (!DEBUG || dbgSeen[name]) return;
+  dbgSeen[name] = Math.round(performance.now());
+  if (!dbgBox) {
+    dbgBox = document.createElement("pre");
+    dbgBox.style.cssText = "position:fixed;top:70px;right:8px;z-index:30;margin:0;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.5 ui-monospace,monospace;pointer-events:none";
+    document.body.appendChild(dbgBox);
+  }
+  dbgBox.textContent = Object.keys(dbgSeen).map(function (k) { return String(dbgSeen[k]).padStart(5) + " ms  " + k; }).join("\n");
+}
+mark("程式開始");
+
+// 先載入資料層,再確認登入;畫面不等這兩步就先畫出來
+var storeP = (MODE === "firebase"
+  ? import("./split-store-firebase.js").then(function (m) { return m.createFirebaseStore(firebaseConfig); })
+  : import("./split-store-demo.js").then(function (m) { return m.createDemoStore(); })
+).then(function (s) { store = s; mark("Firebase 程式就緒"); return s; });
+var ready = storeP.then(function (s) { return s.start(); }).then(function (u) { user = u; mark("登入確認完成"); fillAccount(); return u; });
 var DAY = 864e5;
 
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -35,7 +57,7 @@ function quotaFullHtml() {
   var q = quota || { used: 0, limit: quotaFor(user) };
   return '<div class="banner" id="quotaFull"><b>你已經建立 ' + q.used + " 個計畫,達到上限 " + q.limit + " 個。</b><br>" +
     "請先到下方「我的計畫」刪除不需要的舊計畫(標示「建立者」的那些),才能再建立新的。" +
-    (store.mode !== "demo" && !(user && user.google) ? "<br>綁定 Google 帳號後,上限會提高到 " + QUOTA_GOOGLE + " 個。" : "") + "</div>";
+    (MODE !== "demo" && !(user && user.google) ? "<br>綁定 Google 帳號後,上限會提高到 " + QUOTA_GOOGLE + " 個。" : "") + "</div>";
 }
 
 async function share(code, name) {
@@ -50,14 +72,16 @@ async function share(code, name) {
 
 // ---------- 帳號(匿名 / Google)----------
 function accountHtml() {
-  if (store.mode === "demo") return "";
+  if (MODE === "demo") return "";
   if (user && user.google) return '<p class="small muted">已綁定 Google:' + esc(user.google) + ",換裝置用同一個帳號登入就能回到你的計畫。</p>";
   return '<div class="banner">目前是<b>未綁定</b>的臨時身分,換手機或清除瀏覽器資料就會遺失。' +
     '<div class="btns" style="margin-top:8px"><button type="button" class="btn small" data-act="google">綁定 / 登入 Google</button></div>' +
     '<p class="hint">在新裝置上按這個,登入之前綁定過的 Google 帳號,就會回到原本的計畫。</p></div>';
 }
+function fillAccount() { var a = document.getElementById("acct"); if (a) a.innerHTML = accountHtml(); }
 async function doGoogle() {
   try {
+    await ready;
     var r = await store.linkGoogle();
     if (!r) return;
     user = r.me;
@@ -69,7 +93,7 @@ async function doGoogle() {
 // ---------- 入口 ----------
 async function renderHome() {
   view = "home";
-  var demo = store.mode === "demo" ? '<div class="banner"><b>示範模式</b>:還沒設定 Firebase,資料只存在這台裝置,朋友看不到。設定好之後就能多人一起用。</div>' : "";
+  var demo = MODE === "demo" ? '<div class="banner"><b>示範模式</b>:還沒設定 Firebase,資料只存在這台裝置,朋友看不到。設定好之後就能多人一起用。</div>' : "";
   app.innerHTML = demo +
     '<section class="card panel"><h2>開始分帳</h2>' +
     '<div class="btns full"><button type="button" class="btn primary" data-act="show-create">建立計畫</button>' +
@@ -89,7 +113,8 @@ async function renderHome() {
       '<button class="btn primary" style="width:100%">下一步</button></form>' +
     '</section>' +
     '<section class="card panel"><h2>我的計畫</h2><div class="list" id="mine"><div class="empty">讀取中…</div></div></section>' +
-    accountHtml();
+    '<div id="acct">' + (user ? accountHtml() : "") + "</div>";
+  mark("畫面顯示");
 
   var cf = document.getElementById("createForm"), jf = document.getElementById("joinForm");
   cf.addEventListener("submit", async function (e) {
@@ -99,7 +124,7 @@ async function renderHome() {
     if (!o.name || !o.nick) return showErr(err, "請填寫計畫名稱和暱稱");
     if (!pinOk(o.pin)) return showErr(err, "PIN 要是 4 位數字");
     busy(cf, true);
-    try { var code = await store.createPlan(o); go(code); say("計畫建立好了,把邀請碼分享給朋友吧"); }
+    try { await ready; var code = await store.createPlan(o); go(code); say("計畫建立好了,把邀請碼分享給朋友吧"); }
     catch (x) {
       busy(cf, false);
       if (x.kind === "quota") { cf.classList.add("hidden"); document.getElementById("quotaBox").innerHTML = quotaFullHtml(); return; }
@@ -116,18 +141,33 @@ async function renderHome() {
   loadMine();
 }
 async function loadMine() {
+  var shown = false;
   try {
+    // 1) 本機快取:登入確認前就先顯示上次的清單
+    await storeP;
+    var c = await store.myPlansCached();
+    if (c && c.length && view === "home") { drawMine(c); shown = true; mark("我的計畫(快取)"); }
+    // 2) 伺服器最新資料
+    await ready;
     var r = await Promise.all([store.myPlans(), store.quota()]);
-    var mine = r[0]; quota = r[1];
+    quota = r[1];
+    if (view !== "home") return;
+    document.getElementById("quotaLine").textContent = "已建立 " + quota.used + " / " + quota.limit + " 個計畫" +
+      (MODE !== "demo" && !(user && user.google) ? "(綁定 Google 可提高到 " + QUOTA_GOOGLE + " 個)" : "");
+    drawMine(r[0]); mark("我的計畫(伺服器)");
+  } catch (x) {
+    var b = document.getElementById("mine");
+    if (b && !shown) b.innerHTML = '<div class="empty">' + esc(x.message) + "</div>";
+    else if (shown) say(x.message, 4000);
+  }
+}
+function drawMine(mine) {
     var box = document.getElementById("mine");
     if (!box) return;
-    document.getElementById("quotaLine").textContent = "已建立 " + quota.used + " / " + quota.limit + " 個計畫" +
-      (store.mode !== "demo" && !(user && user.google) ? "(綁定 Google 可提高到 " + QUOTA_GOOGLE + " 個)" : "");
     box.innerHTML = mine.length ? mine.map(function (p) {
       return '<a class="li" href="?code=' + p.code + '" data-code="' + p.code + '"><div class="main"><b>' + esc(p.name) + " " + statusChip(p) + '</b><span class="small muted">邀請碼 ' + p.code + (p.mine ? " · 建立者" : "") + "</span></div>" +
         (p.mine ? '<button type="button" class="btn small danger" data-act="del-plan" data-del="' + p.code + '" data-name="' + esc(p.name) + '">刪除</button>' : "") + "</a>";
     }).join("") : '<div class="empty">還沒有計畫。建立一個,或用朋友給的邀請碼加入。</div>';
-  } catch (x) { var b = document.getElementById("mine"); if (b) b.innerHTML = '<div class="empty">' + esc(x.message) + "</div>"; }
 }
 function showErr(el, msg) { el.textContent = msg; el.classList.remove("hidden"); }
 function busy(form, on) { form.querySelectorAll("button,input").forEach(function (b) { b.disabled = on; }); }
@@ -170,6 +210,7 @@ function bindJoin(code) {
     e.preventDefault();
     var d = new FormData(form);
     try {
+      await ready;
       if (mode === "new") {
         var nick = (d.get("nick") || "").trim(), pin = d.get("pin") || "";
         if (!nick) return showErr(err, "請填暱稱");
@@ -189,23 +230,18 @@ var cur = null; // 最新的計畫狀態
 async function renderPlan(code) {
   view = "plan:" + code;
   app.innerHTML = '<div class="card panel muted">載入中…</div>';
-  var info;
-  try { info = await store.peek(code); }
-  catch (x) { app.innerHTML = '<div class="card panel"><p class="err">' + esc(x.message) + '</p><a class="btn" href="split.html">回入口</a></div>'; return; }
-  if (!info) { app.innerHTML = '<div class="card panel"><h2>找不到這個計畫</h2><p class="muted">邀請碼 ' + esc(code) + " 不存在,可能打錯了,或計畫已經過期刪除。</p><a class=\"btn\" href=\"split.html\">回入口</a></div>"; return; }
-  // 不是成員、也不公開:只顯示加入畫面
-  if (!info.myMemberId && !info.plan.public) {
-    app.innerHTML = joinHtml(info) + '<p><a class="btn small" href="split.html">回入口</a></p>';
-    bindJoin(code);
-    return;
-  }
+  mark("畫面顯示");
+  try { await ready; } catch (x) { return; }
+  if (view !== "plan:" + code) return;
   stopWatch = store.watch(code, function (st) {
-    if (view !== "plan:" + code) return;
+    if (view !== "plan:" + code || !st.ready) return;
+    var first = !cur;
     cur = st;
     // 正在填加入表單時先不重畫,免得打到一半被清掉
     var ae = document.activeElement;
-    if (ae && ae.closest && ae.closest("#joinCard")) return;
+    if (!first && ae && ae.closest && ae.closest("#joinCard")) return;
     drawPlan(code, st);
+    mark(st.items.length || !st.canRead ? "計畫資料顯示" : "計畫顯示");
   });
   clearInterval(tickTimer);
   tickTimer = setInterval(function () { if (cur && view === "plan:" + code) drawPlan(code, cur); }, 60000);
@@ -214,6 +250,17 @@ async function renderPlan(code) {
 function nameOf(st, id) { var m = st.members.find(function (x) { return x.id === id; }); return m ? m.name : "(已離開)"; }
 
 function drawPlan(code, st) {
+  if (!st.plan && st.error === "notfound") {
+    store.forgetPlan(code).catch(function () {}); // 從「我的計畫」移除已不存在的計畫
+    app.innerHTML = '<div class="card panel"><h2>找不到這個計畫</h2><p class="muted">邀請碼 ' + esc(code) + ' 不存在,可能打錯了,或計畫已被刪除。</p><a class="btn" href="split.html">回入口</a></div>';
+    return;
+  }
+  // 不是成員、也不公開:只顯示加入畫面
+  if (st.plan && !st.me && !st.plan.public) {
+    app.innerHTML = joinHtml({ plan: st.plan, members: st.members }) + '<p><a class="btn small" href="split.html">回入口</a></p>';
+    bindJoin(code);
+    return;
+  }
   if (!st.plan) {
     app.innerHTML = '<div class="card panel"><h2>找不到這個計畫</h2><p class="muted">' + esc(st.error && st.error !== "notfound" ? st.error : "可能已經過期刪除。") + '</p><a class="btn" href="split.html">回入口</a></div>';
     return;
@@ -358,6 +405,7 @@ app.addEventListener("click", async function (e) {
     if (!confirm("確定刪除「" + a.dataset.name + "」?\n所有項目和成員都會一起刪除,其他成員也看不到了,無法復原。")) return;
     a.disabled = true;
     try {
+      await ready;
       await store.deletePlan(a.dataset.del); say("已刪除計畫");
       if (view === "home") { document.getElementById("quotaBox").innerHTML = ""; loadMine(); } else go(null);
     } catch (x) { a.disabled = false; say(x.message, 4000); }
@@ -399,17 +447,7 @@ function route() {
   if (code && validCode(code)) renderPlan(code); else renderHome();
 }
 
-(async function () {
-  try {
-    if (firebaseConfig.apiKey) {
-      var m = await import("./split-store-firebase.js");
-      store = m.createFirebaseStore(firebaseConfig);
-    } else {
-      store = (await import("./split-store-demo.js")).createDemoStore();
-    }
-    user = await store.start();
-    route();
-  } catch (x) {
-    app.innerHTML = '<div class="card panel"><p class="err">無法啟動:' + esc(x.message) + "</p></div>";
-  }
-})();
+route();
+ready.catch(function (x) {
+  app.innerHTML = '<div class="card panel"><p class="err">無法啟動:' + esc(x.message) + "</p></div>";
+});

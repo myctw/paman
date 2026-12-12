@@ -56,6 +56,8 @@ export function createDemoStore() {
     },
     forgetPlan: function (code) { return later(function () { var db = load(); if (db.users[U]) delete db.users[U].plans[code]; save(db); }); },
 
+    myPlansCached: function () { return Promise.resolve(null); },
+    quotaCached: function () { return Promise.resolve(null); },
     quota: function () { return later(function () { return { used: userRec(load()).created || 0, limit: QUOTA_GUEST }; }); },
     deletePlan: function (code) {
       return later(function () {
@@ -109,11 +111,11 @@ export function createDemoStore() {
     watch: function (code, cb) {
       function emit() {
         var p = load().plans[code];
-        if (!p) return cb({ plan: null, members: [], items: [], me: null, canRead: false, error: "notfound" });
+        if (!p) return cb({ plan: null, members: [], items: [], me: null, canRead: false, ready: true, error: "notfound" });
         var me = memberOf(p), canRead = !!me || p.public;
         var items = canRead ? Object.keys(p.items).map(function (id) { return Object.assign({ id: id }, p.items[id]); })
           .sort(function (a, b) { return a.createdAt - b.createdAt; }) : [];
-        cb({ plan: planOut(code, p), members: members(p), items: items, me: me, canRead: canRead });
+        cb({ plan: planOut(code, p), members: members(p), items: items, me: me, canRead: canRead, ready: true });
       }
       bus.addEventListener("change", emit);
       later(emit);

@@ -13,7 +13,8 @@ import {
   linkWithPopup, signInWithPopup, signInWithCredential, signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  getFirestore, doc, collection, getDoc, getDocs, writeBatch, updateDoc, deleteDoc,
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getDocsFromCache, getDocFromCache,
+  doc, collection, getDoc, getDocs, writeBatch, updateDoc, deleteDoc,
   onSnapshot, serverTimestamp, increment, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { PLAN_DAYS, KEEP_DAYS, newCode, newId, pinHash, StoreError, quotaFor } from "./split-store-util.js";
@@ -21,7 +22,12 @@ import { PLAN_DAYS, KEEP_DAYS, newCode, newId, pinHash, StoreError, quotaFor } f
 export function createFirebaseStore(config) {
   var app = initializeApp(config);
   var auth = getAuth(app);
-  var db = getFirestore(app);
+  // 資料存一份在本機(IndexedDB),第二次打開可以先顯示快取,再背景同步
+  var db;
+  try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+  catch (e) { db = initializeFirestore(app, {}); }
+  var lastUid = null, deleteAtOf = {};
+  try { lastUid = localStorage.getItem("split-uid"); } catch (e) {}
   var DAY = 864e5;
 
   function me() {
@@ -40,6 +46,11 @@ export function createFirebaseStore(config) {
     if (e && e.code === "unavailable") return new StoreError("offline", "連不上伺服器,請確認網路");
     return new StoreError("unknown", (e && e.message) || String(e));
   }
+  function planList(s) {
+    var out = [];
+    s.forEach(function (d) { out.push({ code: d.id, name: d.data().name, createdAt: ms(d.data().createdAt), mine: !!d.data().mine }); });
+    return out.sort(function (a, b) { return b.createdAt - a.createdAt; });
+  }
   async function myMember(code) {
     var s = await getDoc(doc(db, "plans", code, "uids", auth.currentUser.uid));
     return s.exists() ? s.data().memberId : null;
@@ -52,7 +63,11 @@ export function createFirebaseStore(config) {
       return new Promise(function (resolve, reject) {
         var first = true;
         onAuthStateChanged(auth, function (u) {
-          if (u) { if (first) { first = false; resolve(me()); } return; }
+          if (u) {
+            try { localStorage.setItem("split-uid", u.uid); } catch (e) {}
+            if (first) { first = false; resolve(me()); }
+            return;
+          }
           signInAnonymously(auth).catch(function (e) { if (first) { first = false; reject(wrap(e)); } });
         });
       });
@@ -84,17 +99,19 @@ export function createFirebaseStore(config) {
     },
     signOut: async function () { await signOut(auth); },
 
-    // 我的計畫;已被建立者刪除的計畫順手從清單移除
+    // 我的計畫(已被刪除的計畫在點進去時才從清單移除,避免每筆都多查一次)
     myPlans: async function () {
-      var uid = auth.currentUser.uid;
-      var s = await getDocs(collection(db, "users", uid, "plans"));
-      var out = [];
-      await Promise.all(s.docs.map(async function (d) {
-        var p = await getDoc(doc(db, "plans", d.id)).catch(function () { return null; });
-        if (p && !p.exists()) { deleteDoc(d.ref).catch(function () {}); return; }
-        out.push({ code: d.id, name: d.data().name, createdAt: ms(d.data().createdAt), mine: !!d.data().mine });
-      }));
-      return out.sort(function (a, b) { return b.createdAt - a.createdAt; });
+      return planList(await getDocs(collection(db, "users", auth.currentUser.uid, "plans")));
+    },
+    // 登入確認完成前,先用上次的身分讀本機快取;沒有快取就回 null
+    myPlansCached: async function () {
+      if (!lastUid) return null;
+      try { return planList(await getDocsFromCache(collection(db, "users", lastUid, "plans"))); } catch (e) { return null; }
+    },
+    quotaCached: async function () {
+      if (!lastUid) return null;
+      try { var u = await getDocFromCache(doc(db, "users", lastUid)); return { used: u.exists() ? u.data().created || 0 : 0, limit: null }; }
+      catch (e) { return null; }
     },
     quota: async function () {
       var u = await getDoc(doc(db, "users", auth.currentUser.uid));
@@ -126,14 +143,20 @@ export function createFirebaseStore(config) {
     // 用 code 查計畫(加入前預覽)
     peek: async function (code) {
       try {
-        var p = await getDoc(doc(db, "plans", code));
-        if (!p.exists()) return null;
-        var ms_ = await getDocs(collection(db, "plans", code, "members"));
+        var r = await Promise.all([
+          getDoc(doc(db, "plans", code)),
+          getDocs(collection(db, "plans", code, "members")),
+          myMember(code)
+        ]);
+        if (!r[0].exists()) return null;
         var members = [];
-        ms_.forEach(function (d) { members.push({ id: d.id, name: d.data().name, joinedAt: ms(d.data().joinedAt) }); });
+        r[1].forEach(function (d) { members.push({ id: d.id, name: d.data().name, joinedAt: ms(d.data().joinedAt) }); });
         members.sort(function (a, b) { return a.joinedAt - b.joinedAt; });
-        return { plan: planOut(code, p.data()), members: members, myMemberId: await myMember(code) };
-      } catch (e) { throw wrap(e); }
+        return { plan: planOut(code, r[0].data()), members: members, myMemberId: r[2] };
+      } catch (e) {
+        if (e && e.code === "permission-denied") return null; // 計畫不存在時讀成員會被擋
+        throw wrap(e);
+      }
     },
 
     join: async function (code, o) {
@@ -171,31 +194,19 @@ export function createFirebaseStore(config) {
       }
     },
 
-    // 即時監看計畫;cb({plan, members, items, me, canRead, error})
+    // 即時監看計畫;cb({plan, members, items, me, canRead, ready, error})
+    // 計畫、成員、我的身分三個監聽同時開始;有本機快取時第一筆結果幾乎立即出現
     watch: function (code, cb) {
-      var state = { plan: null, members: [], items: [], me: null, canRead: false }, subs = [], dead = false;
-      function emit() { if (!dead) cb(Object.assign({}, state)); }
-      myMember(code).then(function (mid) {
-        if (dead) return;
-        state.me = mid;
-        subs.push(onSnapshot(doc(db, "plans", code), function (s) {
-          if (!s.exists()) { state.plan = null; state.error = "notfound"; return emit(); }
-          state.plan = planOut(code, s.data());
-          // 不是成員、計畫又改成不公開時,項目讀不到
-          if (!itemsSub) startItems();
-          emit();
-        }, function (e) { state.error = wrap(e).message; emit(); }));
-        subs.push(onSnapshot(collection(db, "plans", code, "members"), function (s) {
-          var arr = [];
-          s.forEach(function (d) { arr.push({ id: d.id, name: d.data().name, joinedAt: ms(d.data().joinedAt) }); });
-          state.members = arr.sort(function (a, b) { return a.joinedAt - b.joinedAt; });
-          emit();
-        }));
-      }).catch(function (e) { state.error = wrap(e).message; emit(); });
-
-      var itemsSub = null;
+      var state = { plan: null, members: [], items: [], me: null, canRead: false, ready: false }, subs = [], dead = false;
+      var gotPlan = false, gotMe = false, itemsSub = null;
+      function emit() {
+        if (dead || !gotPlan || !gotMe) return;
+        state.ready = true;
+        cb(Object.assign({}, state));
+      }
       function startItems() {
-        if (!state.me && !(state.plan && state.plan.public)) { state.canRead = false; return; }
+        if (itemsSub || !state.plan) return;
+        if (!state.me && !state.plan.public) { state.canRead = false; return; }
         itemsSub = onSnapshot(collection(db, "plans", code, "items"), function (s) {
           var arr = [];
           s.forEach(function (d) {
@@ -206,18 +217,38 @@ export function createFirebaseStore(config) {
           state.canRead = true;
           emit();
         }, function () { state.canRead = false; itemsSub = null; emit(); });
-        subs.push(function () { if (itemsSub) itemsSub(); });
       }
-      return function () { dead = true; subs.forEach(function (u) { u(); }); };
+      subs.push(onSnapshot(doc(db, "plans", code), function (s) {
+        if (!s.exists()) {
+          if (s.metadata.fromCache) return; // 快取裡沒有,等伺服器的結果
+          state.plan = null; state.error = "notfound"; gotPlan = true; gotMe = true; return emit();
+        }
+        deleteAtOf[code] = s.data().deleteAt;
+        state.plan = planOut(code, s.data()); gotPlan = true;
+        if (!state.plan.public && !state.me && itemsSub) { itemsSub(); itemsSub = null; state.canRead = false; }
+        startItems(); emit();
+      }, function (e) { state.error = wrap(e).message; gotPlan = gotMe = true; emit(); }));
+      subs.push(onSnapshot(collection(db, "plans", code, "members"), function (s) {
+        var arr = [];
+        s.forEach(function (d) { arr.push({ id: d.id, name: d.data().name, joinedAt: ms(d.data().joinedAt) }); });
+        state.members = arr.sort(function (a, b) { return a.joinedAt - b.joinedAt; });
+        emit();
+      }, function () {}));
+      subs.push(onSnapshot(doc(db, "plans", code, "uids", auth.currentUser.uid), function (s) {
+        if (!s.exists() && s.metadata.fromCache) return;
+        state.me = s.exists() ? s.data().memberId : null; gotMe = true;
+        startItems(); emit();
+      }, function () { gotMe = true; emit(); }));
+      return function () { dead = true; subs.forEach(function (u) { u(); }); if (itemsSub) itemsSub(); };
     },
 
     addItem: async function (code, it, mid) {
       try {
-        var p = await getDoc(doc(db, "plans", code));
+        var del = deleteAtOf[code] || (await getDoc(doc(db, "plans", code))).data().deleteAt;
         var b = writeBatch(db);
         b.set(doc(db, "plans", code, "items", newId()), {
           title: it.title, amount: it.amount, payer: it.payer, split: it.split, createdBy: mid,
-          createdAt: serverTimestamp(), updatedAt: serverTimestamp(), deleteAt: p.data().deleteAt
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(), deleteAt: del
         });
         await b.commit();
       } catch (e) { throw wrap(e); }

@@ -19,6 +19,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
+<!-- 提早下載分帳程式與 Firebase,並先連上 Google 的伺服器,縮短打開到看到資料的時間 -->
+<script type="module" src="split-app.js"></script>
+<link rel="modulepreload" href="split-config.js">
+<link rel="modulepreload" href="split-calc.js">
+<link rel="modulepreload" href="split-store-util.js">
+<link rel="modulepreload" href="split-store-firebase.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com">
+<link rel="preconnect" href="https://securetoken.googleapis.com">
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <style>
 #app{max-width:760px}
 .panel{padding:20px 22px;margin-bottom:16px}
@@ -127,6 +139,5 @@ dialog h2{margin:0 0 14px;font:700 1.2rem var(--sans)}
 </dialog>
 
 <script src="common.js"></script>
-<script type="module" src="split-app.js"></script>
 </body>
 </html>
