@@ -2,6 +2,9 @@
 export var PLAN_DAYS = 4;    // 計畫建立後可編輯的天數
 export var KEEP_DAYS = 30;   // 結束後再保留幾天才刪除
 export var MAX_MEMBERS = 8;
+export var QUOTA_GUEST = 5;   // 未綁定 Google 最多建立幾個計畫
+export var QUOTA_GOOGLE = 25; // 綁定 Google 最多建立幾個計畫
+export function quotaFor(user) { return user && user.google ? QUOTA_GOOGLE : QUOTA_GUEST; }
 
 export class StoreError extends Error {
   constructor(kind, msg) { super(msg); this.kind = kind; }

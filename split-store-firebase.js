@@ -5,7 +5,8 @@
 //   plans/{code}/pins/{mid}         PIN 雜湊(任何人都讀不到,只給安全規則比對)
 //   plans/{code}/uids/{uid}         這個登入身分是哪位成員:memberId, uid, hash
 //   plans/{code}/items/{id}         分帳項目:title, amount(分), payer, split[], createdBy, createdAt, updatedAt
-//   users/{uid}/plans/{code}        「我的計畫」清單
+//   users/{uid}                     created(建立過、還沒刪除的計畫數), last(最後建立或刪除的 code)
+//   users/{uid}/plans/{code}        「我的計畫」清單(mine = 自己建立的)
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider,
@@ -15,7 +16,7 @@ import {
   getFirestore, doc, collection, getDoc, getDocs, writeBatch, updateDoc, deleteDoc,
   onSnapshot, serverTimestamp, increment, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { PLAN_DAYS, KEEP_DAYS, newCode, newId, pinHash, StoreError } from "./split-store-util.js";
+import { PLAN_DAYS, KEEP_DAYS, newCode, newId, pinHash, StoreError, quotaFor } from "./split-store-util.js";
 
 export function createFirebaseStore(config) {
   var app = initializeApp(config);
@@ -64,6 +65,7 @@ export function createFirebaseStore(config) {
       var provider = new GoogleAuthProvider();
       try {
         await linkWithPopup(auth.currentUser, provider);
+        await auth.currentUser.getIdToken(true); // 讓安全規則看到已綁定 Google(建立上限提高)
         return { switched: false, me: me() };
       } catch (e) {
         if (e.code === "auth/credential-already-in-use" || e.code === "auth/email-already-in-use") {
@@ -82,16 +84,28 @@ export function createFirebaseStore(config) {
     },
     signOut: async function () { await signOut(auth); },
 
+    // 我的計畫;已被建立者刪除的計畫順手從清單移除
     myPlans: async function () {
-      var s = await getDocs(collection(db, "users", auth.currentUser.uid, "plans"));
+      var uid = auth.currentUser.uid;
+      var s = await getDocs(collection(db, "users", uid, "plans"));
       var out = [];
-      s.forEach(function (d) { out.push({ code: d.id, name: d.data().name, createdAt: ms(d.data().createdAt) }); });
+      await Promise.all(s.docs.map(async function (d) {
+        var p = await getDoc(doc(db, "plans", d.id)).catch(function () { return null; });
+        if (p && !p.exists()) { deleteDoc(d.ref).catch(function () {}); return; }
+        out.push({ code: d.id, name: d.data().name, createdAt: ms(d.data().createdAt), mine: !!d.data().mine });
+      }));
       return out.sort(function (a, b) { return b.createdAt - a.createdAt; });
+    },
+    quota: async function () {
+      var u = await getDoc(doc(db, "users", auth.currentUser.uid));
+      return { used: u.exists() ? u.data().created || 0 : 0, limit: quotaFor(me()) };
     },
     forgetPlan: function (code) { return deleteDoc(doc(db, "users", auth.currentUser.uid, "plans", code)); },
 
     createPlan: async function (o) {
       var uid = auth.currentUser.uid, mid = newId();
+      var q = await this.quota();
+      if (q.used >= q.limit) throw new StoreError("quota", "已達建立上限");
       var created = Date.now();
       var deleteAt = Timestamp.fromMillis(created + (PLAN_DAYS + KEEP_DAYS) * DAY);
       for (var tries = 0; tries < 5; tries++) {
@@ -101,7 +115,8 @@ export function createFirebaseStore(config) {
         b.set(doc(db, "plans", code, "members", mid), { name: o.nick, joinedAt: serverTimestamp(), deleteAt: deleteAt });
         b.set(doc(db, "plans", code, "pins", mid), { hash: hash, deleteAt: deleteAt });
         b.set(doc(db, "plans", code, "uids", uid), { memberId: mid, uid: uid, hash: hash, deleteAt: deleteAt });
-        b.set(doc(db, "users", uid, "plans", code), { name: o.name, createdAt: serverTimestamp(), deleteAt: deleteAt });
+        b.set(doc(db, "users", uid, "plans", code), { name: o.name, createdAt: serverTimestamp(), deleteAt: deleteAt, mine: true });
+        b.set(doc(db, "users", uid), { created: q.used + 1, last: code });
         try { await b.commit(); return code; }
         catch (e) { if (e.code !== "permission-denied") throw wrap(e); } // code 撞號會被規則擋下,換一組再試
       }
@@ -132,7 +147,7 @@ export function createFirebaseStore(config) {
         b.set(doc(db, "plans", code, "members", mid), { name: o.nick, joinedAt: serverTimestamp(), deleteAt: deleteAt });
         b.set(doc(db, "plans", code, "pins", mid), { hash: hash, deleteAt: deleteAt });
         b.set(doc(db, "plans", code, "uids", uid), { memberId: mid, uid: uid, hash: hash, deleteAt: deleteAt });
-        b.set(doc(db, "users", uid, "plans", code), { name: p.data().name, createdAt: p.data().createdAt, deleteAt: deleteAt });
+        b.set(doc(db, "users", uid, "plans", code), { name: p.data().name, createdAt: p.data().createdAt, deleteAt: deleteAt, mine: false });
         await b.commit();
         return mid;
       } catch (e) { throw wrap(e); }
@@ -147,7 +162,7 @@ export function createFirebaseStore(config) {
         var deleteAt = p.data().deleteAt, hash = await pinHash(code, mid, pin);
         var b = writeBatch(db);
         b.set(doc(db, "plans", code, "uids", uid), { memberId: mid, uid: uid, hash: hash, deleteAt: deleteAt });
-        b.set(doc(db, "users", uid, "plans", code), { name: p.data().name, createdAt: p.data().createdAt, deleteAt: deleteAt });
+        b.set(doc(db, "users", uid, "plans", code), { name: p.data().name, createdAt: p.data().createdAt, deleteAt: deleteAt, mine: p.data().owner === mid });
         await b.commit();
         return mid;
       } catch (e) {
@@ -214,6 +229,39 @@ export function createFirebaseStore(config) {
     deleteItem: async function (code, id) {
       try { await deleteDoc(doc(db, "plans", code, "items", id)); } catch (e) { throw wrap(e); }
     },
+    // 建立者刪除整個計畫:先刪項目與其他成員,最後一批刪計畫本身並把建立數 -1
+    deletePlan: async function (code) {
+      var uid = auth.currentUser.uid;
+      try {
+        var p = await getDoc(doc(db, "plans", code));
+        if (!p.exists()) return;
+        var mid = await myMember(code);
+        if (!mid || mid !== p.data().owner) throw new StoreError("denied", "只有建立者可以刪除計畫");
+        var items = await getDocs(collection(db, "plans", code, "items"));
+        for (var i = 0; i < items.docs.length; i += 400) {
+          var bi = writeBatch(db);
+          items.docs.slice(i, i + 400).forEach(function (d) { bi.delete(d.ref); });
+          await bi.commit();
+        }
+        var uids = await getDocs(collection(db, "plans", code, "uids"));
+        var mem = await getDocs(collection(db, "plans", code, "members"));
+        var b1 = writeBatch(db), n = 0;
+        uids.docs.forEach(function (d) { if (d.id !== uid) { b1.delete(d.ref); n++; } });
+        mem.docs.forEach(function (d) { if (d.id !== mid) { b1.delete(d.ref); b1.delete(doc(db, "plans", code, "pins", d.id)); n++; } });
+        if (n) await b1.commit();
+        var u = await getDoc(doc(db, "users", uid));
+        var used = u.exists() ? u.data().created || 0 : 0;
+        var b2 = writeBatch(db);
+        b2.delete(doc(db, "plans", code, "members", mid));
+        b2.delete(doc(db, "plans", code, "pins", mid));
+        b2.delete(doc(db, "plans", code, "uids", uid));
+        b2.delete(doc(db, "plans", code));
+        b2.delete(doc(db, "users", uid, "plans", code));
+        if (used > 0) b2.set(doc(db, "users", uid), { created: used - 1, last: code });
+        await b2.commit();
+      } catch (e) { throw wrap(e); }
+    },
+
     setPublic: async function (code, on) {
       try { await updateDoc(doc(db, "plans", code), { public: !!on }); } catch (e) { throw wrap(e); }
     }

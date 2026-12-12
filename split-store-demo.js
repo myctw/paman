@@ -1,7 +1,7 @@
 // 分帳資料層:示範模式(還沒設定 Firebase 時使用)
 // 資料只存在這個瀏覽器的 localStorage,規則跟 Firebase 版一樣(8 人上限、4 天後唯讀、PIN 認回)。
 // 測試多人:網址加 ?demoUser=名字,這個分頁就會變成另一位使用者(存在 sessionStorage)。
-import { PLAN_DAYS, MAX_MEMBERS, newCode, newId, pinHash, StoreError } from "./split-store-util.js";
+import { PLAN_DAYS, MAX_MEMBERS, QUOTA_GUEST, newCode, newId, pinHash, StoreError } from "./split-store-util.js";
 
 var KEY = "split-demo-db", DAY = 864e5;
 
@@ -32,7 +32,8 @@ export function createDemoStore() {
       .sort(function (a, b) { return a.joinedAt - b.joinedAt; });
   }
   function planOut(code, p) { return { code: code, name: p.name, createdAt: p.createdAt, public: p.public, owner: p.owner, memberCount: Object.keys(p.members).length }; }
-  function remember(db, code, p) { (db.users[U] = db.users[U] || { plans: {} }).plans[code] = { name: p.name, createdAt: p.createdAt }; }
+  function userRec(db) { return (db.users[U] = db.users[U] || { plans: {}, created: 0 }); }
+  function remember(db, code, p) { userRec(db).plans[code] = { name: p.name, createdAt: p.createdAt, mine: memberOf(p) === p.owner }; }
   function canEdit(p, it) { var m = memberOf(p); return m && (it.createdBy === m || p.owner === m); }
   var tick = Promise.resolve();
   function later(fn) { return tick.then(fn); }
@@ -49,19 +50,34 @@ export function createDemoStore() {
       return later(function () {
         var db = load(), mine = (db.users[U] || { plans: {} }).plans;
         return Object.keys(mine).filter(function (c) { return db.plans[c]; })
-          .map(function (c) { return { code: c, name: mine[c].name, createdAt: mine[c].createdAt }; })
+          .map(function (c) { return { code: c, name: mine[c].name, createdAt: mine[c].createdAt, mine: !!mine[c].mine }; })
           .sort(function (a, b) { return b.createdAt - a.createdAt; });
       });
     },
     forgetPlan: function (code) { return later(function () { var db = load(); if (db.users[U]) delete db.users[U].plans[code]; save(db); }); },
 
+    quota: function () { return later(function () { return { used: userRec(load()).created || 0, limit: QUOTA_GUEST }; }); },
+    deletePlan: function (code) {
+      return later(function () {
+        var db = load(), p = db.plans[code];
+        if (!p) return;
+        if (memberOf(p) !== p.owner) throw new StoreError("denied", "只有建立者可以刪除計畫");
+        delete db.plans[code];
+        var u = userRec(db); delete u.plans[code]; u.created = Math.max(0, (u.created || 0) - 1);
+        save(db);
+      });
+    },
+
     createPlan: async function (o) {
-      var db = load(), code; do { code = newCode(); } while (db.plans[code]);
+      var db = load(), code;
+      var u0 = userRec(db);
+      if ((u0.created || 0) >= QUOTA_GUEST) throw new StoreError("quota", "已達建立上限"); do { code = newCode(); } while (db.plans[code]);
       var mid = newId(), now = Date.now();
       var p = db.plans[code] = { name: o.name, createdAt: now, public: !!o.public, owner: mid, members: {}, pins: {}, uids: {}, items: {} };
       p.members[mid] = { name: o.nick, joinedAt: now };
       p.pins[mid] = await pinHash(code, mid, o.pin);
       p.uids[U] = mid;
+      u0.created = (u0.created || 0) + 1;
       remember(db, code, p); save(db);
       return code;
     },
