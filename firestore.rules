@@ -17,6 +17,24 @@ service cloud.firestore {
     function isOpen(p) { return request.time < p.createdAt + duration.value(4, 'd'); }
     function sameDeleteAt(code) { return request.resource.data.deleteAt == getAfter(planPath(code)).data.deleteAt; }
     function validName(n, max) { return n is string && n.size() > 0 && n.size() <= max; }
+    function isPlanOwner(code) { return isMember(code) && myMember(code) == plan(code).owner; }
+    // 建立計畫上限:綁定 Google 25 個,未綁定 5 個
+    function hasGoogle() {
+      return request.auth.token.firebase.sign_in_provider == 'google.com'
+        || ('identities' in request.auth.token.firebase && 'google.com' in request.auth.token.firebase.identities);
+    }
+    function quota() { return hasGoogle() ? 25 : 5; }
+    function userPath() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    // 這一批寫入建立了計畫 code,而且建立者就是自己
+    function createsPlan(code) {
+      return !exists(planPath(code)) && existsAfter(planPath(code))
+        && getAfter(planPath(code)).data.owner == getAfter(uidPath(code)).data.memberId;
+    }
+    // 這一批寫入刪除了自己建立的計畫 code
+    function deletesPlan(code) {
+      return exists(planPath(code)) && !existsAfter(planPath(code))
+        && get(planPath(code)).data.owner == get(uidPath(code)).data.memberId;
+    }
 
     match /plans/{code} {
       // 知道 code 才查得到單一計畫;不能列出所有計畫
@@ -33,13 +51,17 @@ service cloud.firestore {
         && request.resource.data.deleteAt < request.time + duration.value(35, 'd')
         && request.resource.data.public is bool
         && request.resource.data.memberCount == 1
-        && getAfter(uidPath(code)).data.memberId == request.resource.data.owner;
+        && getAfter(uidPath(code)).data.memberId == request.resource.data.owner
+        && getAfter(userPath()).data.last == code;
 
       // 建立者在進行中可以切換「公開瀏覽」
       allow update: if isMember(code) && isOpen(resource.data)
         && myMember(code) == resource.data.owner
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['public'])
         && request.resource.data.public is bool;
+
+      // 建立者可以刪除整個計畫(隨時,包括已結束的)
+      allow delete: if isPlanOwner(code);
 
       // 加入:人數 +1,最多 8 人,而且同一批要建立自己的成員資料
       allow update: if signedIn() && isOpen(resource.data)
@@ -62,6 +84,7 @@ service cloud.firestore {
           && (exists(planPath(code))
                 ? getAfter(planPath(code)).data.memberCount == plan(code).memberCount + 1
                 : getAfter(planPath(code)).data.memberCount == 1);
+        allow delete: if isPlanOwner(code);
       }
 
       // PIN 雜湊:誰都讀不到,只在建立成員時寫一次
@@ -74,11 +97,14 @@ service cloud.firestore {
           && !exists(memberPath(code, mid))
           && existsAfter(memberPath(code, mid))
           && getAfter(uidPath(code)).data.memberId == mid;
+        allow delete: if isPlanOwner(code);
       }
 
       // 登入身分 → 成員:新成員或「輸入正確 PIN 認回身分」
       match /uids/{u} {
-        allow read: if signedIn() && request.auth.uid == u;
+        allow get: if signedIn() && request.auth.uid == u;
+        allow list: if isPlanOwner(code);   // 刪除計畫時要列出所有成員的登入身分
+        allow delete: if isPlanOwner(code);
         allow create: if signedIn() && request.auth.uid == u
           && request.resource.data.keys().hasOnly(['memberId', 'uid', 'hash', 'deleteAt'])
           && request.resource.data.uid == u
@@ -111,15 +137,35 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'amount', 'payer', 'split', 'updatedAt'])
           && validItem()
           && request.resource.data.updatedAt == request.time;
-        allow delete: if isMember(code) && isOpen(plan(code)) && canEditItem();
+        allow delete: if isMember(code) && canEditItem()
+          && (isOpen(plan(code)) || plan(code).owner == myMember(code));
       }
+    }
+
+    // 建立計畫的計數:建立時 +1(不能超過上限),刪除自己的計畫時 -1
+    match /users/{u} {
+      allow read: if signedIn() && request.auth.uid == u;
+      allow create: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['created', 'last'])
+        && request.resource.data.created == 1
+        && request.resource.data.last is string
+        && createsPlan(request.resource.data.last);
+      allow update: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['created', 'last'])
+        && request.resource.data.last is string
+        && ((request.resource.data.created == resource.data.created + 1
+              && request.resource.data.created <= quota()
+              && createsPlan(request.resource.data.last))
+          || (request.resource.data.created == resource.data.created - 1
+              && request.resource.data.created >= 0
+              && deletesPlan(request.resource.data.last)));
     }
 
     // 我的計畫清單:只有自己讀寫
     match /users/{u}/plans/{code} {
       allow read, delete: if signedIn() && request.auth.uid == u;
       allow create, update: if signedIn() && request.auth.uid == u
-        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'deleteAt'])
+        && request.resource.data.keys().hasOnly(['name', 'createdAt', 'deleteAt', 'mine'])
         && existsAfter(uidPath(code))
         && request.resource.data.deleteAt == getAfter(planPath(code)).data.deleteAt;
     }

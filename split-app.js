@@ -1,7 +1,7 @@
 // 分帳頁面:入口(建立/加入/我的計畫)與計畫頁(項目/結算/成員)
 import { firebaseConfig } from "./split-config.js";
 import { balances, settle, toCents, fmt } from "./split-calc.js";
-import { PLAN_DAYS, KEEP_DAYS, MAX_MEMBERS, normCode, validCode } from "./split-store-util.js";
+import { PLAN_DAYS, KEEP_DAYS, MAX_MEMBERS, QUOTA_GOOGLE, normCode, validCode, quotaFor } from "./split-store-util.js";
 
 var app = document.getElementById("app");
 var store, user, stopWatch = null, view = null, tab = "items", tickTimer = null;
@@ -30,11 +30,18 @@ function leftText(ms) {
 }
 function statusChip(plan) { var l = left(plan); return '<span class="chip' + (l <= 0 ? " end" : "") + '">' + leftText(l) + "</span>"; }
 function pinOk(p) { return /^\d{4}$/.test(p); }
+var quota = null;
+function quotaFullHtml() {
+  var q = quota || { used: 0, limit: quotaFor(user) };
+  return '<div class="banner" id="quotaFull"><b>你已經建立 ' + q.used + " 個計畫,達到上限 " + q.limit + " 個。</b><br>" +
+    "請先到下方「我的計畫」刪除不需要的舊計畫(標示「建立者」的那些),才能再建立新的。" +
+    (store.mode !== "demo" && !(user && user.google) ? "<br>綁定 Google 帳號後,上限會提高到 " + QUOTA_GOOGLE + " 個。" : "") + "</div>";
+}
 
 async function share(code, name) {
   var url = planUrl(code);
   if (navigator.share && matchMedia("(pointer:coarse)").matches) {
-    try { await navigator.share({ title: "分帳:" + name, text: "邀請碼 " + code, url: url }); return; }
+    try { await navigator.share({ title: "分帳達人:" + name, text: "邀請碼 " + code, url: url }); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
   try { await navigator.clipboard.writeText(url); say("已複製邀請連結"); }
@@ -67,6 +74,7 @@ async function renderHome() {
     '<section class="card panel"><h2>開始分帳</h2>' +
     '<div class="btns full"><button type="button" class="btn primary" data-act="show-create">建立計畫</button>' +
     '<button type="button" class="btn" data-act="show-join">輸入邀請碼加入</button></div>' +
+    '<p class="hint" id="quotaLine"></p><div id="quotaBox"></div>' +
     '<form id="createForm" class="hidden" style="margin-top:18px">' +
       '<p class="err hidden"></p>' +
       '<label class="f"><span class="lbl">計畫名稱</span><input name="name" maxlength="40" required placeholder="例如:宜蘭三天兩夜"></label>' +
@@ -92,7 +100,11 @@ async function renderHome() {
     if (!pinOk(o.pin)) return showErr(err, "PIN 要是 4 位數字");
     busy(cf, true);
     try { var code = await store.createPlan(o); go(code); say("計畫建立好了,把邀請碼分享給朋友吧"); }
-    catch (x) { showErr(err, x.message); busy(cf, false); }
+    catch (x) {
+      busy(cf, false);
+      if (x.kind === "quota") { cf.classList.add("hidden"); document.getElementById("quotaBox").innerHTML = quotaFullHtml(); return; }
+      showErr(err, x.message);
+    }
   });
   jf.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -101,14 +113,21 @@ async function renderHome() {
     go(c);
   });
 
+  loadMine();
+}
+async function loadMine() {
   try {
-    var mine = await store.myPlans();
+    var r = await Promise.all([store.myPlans(), store.quota()]);
+    var mine = r[0]; quota = r[1];
     var box = document.getElementById("mine");
     if (!box) return;
+    document.getElementById("quotaLine").textContent = "已建立 " + quota.used + " / " + quota.limit + " 個計畫" +
+      (store.mode !== "demo" && !(user && user.google) ? "(綁定 Google 可提高到 " + QUOTA_GOOGLE + " 個)" : "");
     box.innerHTML = mine.length ? mine.map(function (p) {
-      return '<a class="li" href="?code=' + p.code + '" data-code="' + p.code + '"><div class="main"><b>' + esc(p.name) + '</b><span class="small muted">邀請碼 ' + p.code + "</span></div>" + statusChip(p) + "</a>";
+      return '<a class="li" href="?code=' + p.code + '" data-code="' + p.code + '"><div class="main"><b>' + esc(p.name) + " " + statusChip(p) + '</b><span class="small muted">邀請碼 ' + p.code + (p.mine ? " · 建立者" : "") + "</span></div>" +
+        (p.mine ? '<button type="button" class="btn small danger" data-act="del-plan" data-del="' + p.code + '" data-name="' + esc(p.name) + '">刪除</button>' : "") + "</a>";
     }).join("") : '<div class="empty">還沒有計畫。建立一個,或用朋友給的邀請碼加入。</div>';
-  } catch (x) { document.getElementById("mine").innerHTML = '<div class="empty">' + esc(x.message) + "</div>"; }
+  } catch (x) { var b = document.getElementById("mine"); if (b) b.innerHTML = '<div class="empty">' + esc(x.message) + "</div>"; }
 }
 function showErr(el, msg) { el.textContent = msg; el.classList.remove("hidden"); }
 function busy(form, on) { form.querySelectorAll("button,input").forEach(function (b) { b.disabled = on; }); }
@@ -256,7 +275,7 @@ function settleHtml(st) {
 }
 function settleText(st) {
   var t = settle(st.members, st.items), total = st.items.reduce(function (s, it) { return s + it.amount; }, 0);
-  return "【" + st.plan.name + "】分帳結算\n共 " + st.items.length + " 筆,合計 " + fmt(total) + "\n" +
+  return "【" + st.plan.name + "】分帳達人結算\n共 " + st.items.length + " 筆,合計 " + fmt(total) + "\n" +
     t.map(function (x) { return nameOf(st, x.from) + " → " + nameOf(st, x.to) + ":" + fmt(x.amount); }).join("\n") +
     "\n明細:" + planUrl(st.plan.code);
 }
@@ -269,7 +288,8 @@ function membersHtml(st, open, isOwner) {
   var pub = isOwner && open
     ? '<label class="switch" style="margin:14px 0 0"><input type="checkbox" data-act="public"' + (st.plan.public ? " checked" : "") + '><span>允許非成員用連結瀏覽<br><span class="small muted">只能看,不能編輯</span></span></label>'
     : '<p class="small muted" style="margin:14px 0 0">公開瀏覽:' + (st.plan.public ? "開啟" : "關閉") + (isOwner ? "" : "(只有建立者能修改)") + "</p>";
-  return '<section class="card panel"><h2>成員 ' + st.members.length + " / " + MAX_MEMBERS + '</h2><div class="list">' + rows + "</div>" + pub + "</section>" +
+  var del = isOwner ? '<div class="btns" style="margin-top:16px"><button type="button" class="btn small danger" data-act="del-plan" data-del="' + st.plan.code + '" data-name="' + esc(st.plan.name) + '">刪除整個計畫</button></div>' : "";
+  return '<section class="card panel"><h2>成員 ' + st.members.length + " / " + MAX_MEMBERS + '</h2><div class="list">' + rows + "</div>" + pub + del + "</section>" +
     (st.me ? accountHtml() : "");
 }
 
@@ -333,7 +353,25 @@ app.addEventListener("click", async function (e) {
   if (a.dataset.code) { e.preventDefault(); return go(a.dataset.code); }
   if (a.dataset.tab) { tab = a.dataset.tab; return drawPlan(cur.plan.code, cur); }
   var act = a.dataset.act;
+  if (act === "del-plan") {
+    e.preventDefault();
+    if (!confirm("確定刪除「" + a.dataset.name + "」?\n所有項目和成員都會一起刪除,其他成員也看不到了,無法復原。")) return;
+    a.disabled = true;
+    try {
+      await store.deletePlan(a.dataset.del); say("已刪除計畫");
+      if (view === "home") { document.getElementById("quotaBox").innerHTML = ""; loadMine(); } else go(null);
+    } catch (x) { a.disabled = false; say(x.message, 4000); }
+    return;
+  }
+  if (act === "show-create" && quota && quota.used >= quota.limit) {
+    document.getElementById("createForm").classList.add("hidden");
+    document.getElementById("joinForm").classList.add("hidden");
+    document.getElementById("quotaBox").innerHTML = quotaFullHtml();
+    document.getElementById("mine").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
   if (act === "show-create" || act === "show-join") {
+    document.getElementById("quotaBox").innerHTML = "";
     document.getElementById("createForm").classList.toggle("hidden", act !== "show-create");
     document.getElementById("joinForm").classList.toggle("hidden", act !== "show-join");
     var f = document.getElementById(act === "show-create" ? "createForm" : "joinForm");
