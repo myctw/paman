@@ -23,24 +23,29 @@ body{
     linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;
 }
 
-/* 左側功能選單;窄螢幕改成頂端橫向捲動列 */
+/* 左側功能選單;窄螢幕改成左上角「目錄」按鈕,點開後垂直列出(跟寬螢幕一樣的順序) */
 .layout{display:block}
-.sidenav{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:2px solid var(--line)}
-.sidenav .brand{display:none}
-.sidenav a{flex:none;display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:6px 14px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
+.sidenav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 12px;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:2px solid var(--line)}
+.sidenav .brand{color:var(--muted);font-size:.85rem;font-weight:700;letter-spacing:.08em}
+.navtoggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:2px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.navtoggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.navtoggle .x{display:none}
+.sidenav.open .navtoggle .bars{display:none}
+.sidenav.open .navtoggle .x{display:block}
+.navmenu{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:4px;max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);overflow:auto;padding:10px 12px 16px;background:var(--bg1);border-bottom:2px solid var(--line);box-shadow:0 16px 30px var(--shadow)}
+.sidenav.open .navmenu{display:flex}
+.sidenav a{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:6px 14px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:500}
 .sidenav a:hover{background:var(--field)}
 .sidenav a[aria-current=page]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);font-weight:700}
 .sidenav a small{color:var(--muted);font-size:.75rem;font-weight:400;line-height:1.2}
-.sidenav hr{display:none}
-/* 窄螢幕:瑪爾斯連結固定在最左邊,其他項目左右滑動時從它下面捲過去 */
-.sidenav a.game{order:-1;position:sticky;left:-12px;z-index:1;margin-left:-12px;padding-left:26px;border-radius:0 14px 14px 0;background:var(--field);box-shadow:6px 0 10px -4px var(--shadow)}
+.sidenav hr{width:100%;margin:8px 0;border:0;border-top:2px dashed var(--line)}
 @media (min-width:900px){
   .layout{display:grid;grid-template-columns:220px 1fr;align-items:start}
-  .sidenav{flex-direction:column;gap:4px;height:100vh;overflow:auto;padding:22px 14px;border-bottom:0;border-right:2px solid var(--line)}
-  .sidenav .brand{display:block;margin:0 10px 12px;color:var(--muted);font-size:.85rem;font-weight:700;letter-spacing:.08em}
-  .sidenav a{white-space:normal}
-  .sidenav a.game{order:0;position:static;margin-left:0;padding-left:14px;border-radius:14px;background:none;box-shadow:none}
-  .sidenav hr{display:block;width:100%;margin:10px 0;border:0;border-top:2px dashed var(--line)}
+  .sidenav{flex-direction:column;align-items:stretch;gap:4px;height:100vh;overflow:auto;padding:22px 14px;border-bottom:0;border-right:2px solid var(--line)}
+  .sidenav .brand{display:block;margin:0 10px 12px}
+  .navtoggle{display:none}
+  .navmenu,.sidenav.open .navmenu{display:contents}
+  .sidenav hr{margin:10px 0}
 }
 
 .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 96px;min-width:0}
