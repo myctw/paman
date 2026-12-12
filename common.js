@@ -48,6 +48,25 @@
     }
   });
 
+  // 窄螢幕的「目錄」按鈕:把選單項目包進 .navmenu,按鈕切換展開
+  var nav = document.querySelector(".sidenav");
+  if (nav) {
+    var menu = document.createElement("div");
+    menu.className = "navmenu"; menu.id = "navmenu";
+    Array.prototype.slice.call(nav.children).forEach(function(el){ if (!el.classList.contains("brand")) menu.appendChild(el); });
+    var tog = document.createElement("button");
+    tog.type = "button"; tog.className = "navtoggle";
+    tog.setAttribute("aria-controls", "navmenu"); tog.setAttribute("aria-expanded", "false");
+    tog.innerHTML = '<svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>目錄';
+    nav.insertBefore(tog, nav.firstChild);
+    nav.appendChild(menu);
+    function setOpen(on){ nav.classList.toggle("open", on); tog.setAttribute("aria-expanded", on); }
+    tog.addEventListener("click", function(){ setOpen(!nav.classList.contains("open")); });
+    menu.addEventListener("click", function(e){ if (e.target.closest("a")) setOpen(false); });
+    document.addEventListener("click", function(e){ if (nav.classList.contains("open") && !nav.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape" && nav.classList.contains("open")) { setOpen(false); tog.focus(); } });
+  }
+
   // 右下角懸浮按鈕:回到頁面最上方
   var top = document.createElement("button");
   top.type = "button"; top.className = "totop"; top.setAttribute("aria-label", "回到頂端");
