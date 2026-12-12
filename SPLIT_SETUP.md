@@ -7,9 +7,9 @@
    再到 Authentication → 設定 → 授權網域,加入 `blog.myctw.cc`。
 3. **Firestore Database** → 建立資料庫 → 選「正式版模式」,位置選 `asia-east1`(台灣)。
 4. Firestore → **規則**:把 repo 裡 `firestore.rules` 的內容整個貼上 → 發布。
-5. Firestore → **TTL(存留時間)**:為下面每個集合群組各建一條政策,欄位都填 `deleteAt`:
-   `plans`、`members`、`pins`、`uids`、`items`
-   (計畫建立後第 34 天,也就是結束後 30 天,資料會自動刪除。)
+5. (選用,需要開啟帳單)Google Cloud console → Firestore → Databases → (default) → **Time-to-live (TTL)**:
+   為 `plans`、`members`、`pins`、`uids`、`items` 各建一條政策,時間戳記欄位 `deleteAt`,偏移 0。
+   沒設定也能正常使用,只是過期資料不會自動刪除。
 6. 專案設定 → 一般 → 新增應用程式 → 網頁,把產生的 `firebaseConfig` 裡的
    `apiKey`、`authDomain`、`projectId`、`appId` 填進 `split-config.js`。
 
