@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>意見回饋</title>
+<meta name="description" content="回報問題或提出建議,作者會收到你的意見。">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ff7a6b">
+<script>
+(function(){
+  var t=null; try{t=localStorage.getItem("theme")}catch(e){}
+  if(t!=="light"&&t!=="dark") t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+  document.documentElement.dataset.theme=t;
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css">
+<style>
+.fb{max-width:640px;padding:22px}
+.f{display:block;margin-bottom:16px}
+.f input,.f select,.f textarea{width:100%;min-height:50px;padding:10px 14px;border:2px solid var(--line);border-radius:16px;background:var(--field)}
+.f textarea{min-height:160px;resize:vertical;line-height:1.6}
+.hint{margin:4px 2px 0;color:var(--muted);font-size:.8rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+.send{width:100%;min-height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);font-weight:700;font-size:1.05rem;cursor:pointer;box-shadow:0 6px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.send:disabled{opacity:.6;cursor:default}
+.msg{margin:0 0 16px;padding:12px 16px;border-radius:16px;font-weight:500}
+.msg.ok{background:color-mix(in srgb,var(--mint) 70%,var(--field))}
+.msg.bad{background:color-mix(in srgb,var(--err) 18%,var(--field));color:var(--err)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.count{float:right;color:var(--muted);font-size:.8rem;font-weight:400}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidenav" aria-label="功能選單">
+  <div class="brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+  <hr>
+  <a href="index.html">匯率計算機</a>
+  <a href="hourglass.html">時間沙漏</a>
+  <a href="units.html">單位轉換</a>
+  <a href="split.html">分帳達人</a>
+  <a href="ios.html">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html">加入主畫面教學<small>Android 桌面 App</small></a>
+  <hr>
+  <a href="feedback.html" aria-current="page">意見回饋<small>問題回報・功能建議</small></a>
+</nav>
+<div class="wrap">
+  <header>
+    <div class="titlebar"><h1>意見回饋</h1></div>
+    <div class="stamp">遇到問題或有想要的功能,都歡迎告訴我。送出後會直接寄給作者。</div>
+  </header>
+
+  <form class="card fb" id="fb" novalidate>
+    <p class="msg hidden" id="msg" role="status" hidden></p>
+    <div class="row2">
+      <label class="f"><span class="lbl">類型</span>
+        <select name="type">
+          <option>問題回報</option>
+          <option>功能建議</option>
+          <option>其他</option>
+        </select>
+      </label>
+      <label class="f"><span class="lbl">相關頁面</span>
+        <select name="page" id="page">
+          <option value="匯率計算機" data-f="index.html">匯率計算機</option>
+          <option value="時間沙漏" data-f="hourglass.html">時間沙漏</option>
+          <option value="單位轉換" data-f="units.html">單位轉換</option>
+          <option value="分帳達人" data-f="split.html">分帳達人</option>
+          <option value="加入主畫面教學" data-f="ios.html android.html">加入主畫面教學</option>
+          <option value="整個網站">整個網站 / 其他</option>
+        </select>
+      </label>
+    </div>
+    <label class="f"><span class="lbl">內容 <span class="count" id="count">0 / 2000</span></span>
+      <textarea name="message" id="message" maxlength="2000" required placeholder="例如:在 iPhone 上按「分享連結」沒有反應…"></textarea>
+    </label>
+    <label class="f"><span class="lbl">你的 Email(選填)</span>
+      <input name="email" type="email" autocomplete="email" placeholder="想收到回覆再填">
+      <p class="hint">只有作者看得到,用來回覆你。</p>
+    </label>
+    <!-- 防垃圾訊息:真人看不到這格,機器人填了就不送 -->
+    <label class="hp" aria-hidden="true">別填這格<input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label>
+    <button class="send" id="send">送出意見</button>
+  </form>
+
+  <footer>
+    <span>作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題">
+      <button type="button" data-theme="light" aria-pressed="false">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false">深色</button>
+    </div>
+  </footer>
+</div>
+</div>
+
+<script src="common.js"></script>
+<script>
+// 意見透過 Web3Forms 寄到作者信箱;信箱只設定在 Web3Forms,網頁上只有這組存取金鑰(本來就設計成公開的)
+var WEB3FORMS_KEY = "128e9bcf-e037-42e3-b6e0-843f672eef92";
+
+(function(){
+  var form = document.getElementById("fb"), msg = document.getElementById("msg"), btn = document.getElementById("send");
+  var ta = document.getElementById("message"), count = document.getElementById("count");
+
+  // 從哪一頁點進來,就預先選那一頁
+  try {
+    var from = new URL(document.referrer).pathname.split("/").pop();
+    document.querySelectorAll("#page option").forEach(function(o){
+      if (from && (o.dataset.f || "").split(" ").indexOf(from) >= 0) o.selected = true;
+    });
+  } catch (e) {}
+
+  ta.addEventListener("input", function(){ count.textContent = ta.value.length + " / 2000"; });
+
+  function show(text, ok){ msg.textContent = text; msg.className = "msg " + (ok ? "ok" : "bad"); msg.hidden = false; msg.scrollIntoView({block:"nearest"}); }
+
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var d = new FormData(form);
+    if (d.get("botcheck")) return;
+    var text = (d.get("message") || "").trim(), email = (d.get("email") || "").trim();
+    if (text.length < 5) return show("內容至少寫幾個字喔。", false);
+    if (email && !form.email.checkValidity()) return show("Email 格式不太對,不想留可以空白。", false);
+    if (!WEB3FORMS_KEY) return show("回饋功能還在設定中,請稍後再試。", false);
+    btn.disabled = true; btn.textContent = "送出中…";
+    try {
+      var body = {
+        access_key: WEB3FORMS_KEY,
+        subject: "[PAMAN 小工具] " + d.get("type") + " - " + d.get("page"),
+        from_name: "PAMAN 小工具 意見回饋",
+        "類型": d.get("type"),
+        "相關頁面": d.get("page"),
+        "內容": text,
+        "裝置": navigator.userAgent,
+        "來源": document.referrer || "(直接開啟)"
+      };
+      if (email) { body.email = email; body.replyto = email; }
+      var r = await fetch("https://api.web3forms.com/submit", {
+        method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body)
+      });
+      var j = await r.json().catch(function(){ return {}; });
+      if (!r.ok || j.success === false) throw new Error(j.message || ("HTTP " + r.status));
+      form.reset(); count.textContent = "0 / 2000";
+      show("謝謝你的意見,已經送出了!" + (email ? "如果需要,我會回信給你。" : ""), true);
+    } catch (x) {
+      show("送出失敗,請稍後再試。(" + x.message + ")", false);
+    } finally {
+      btn.disabled = false; btn.textContent = "送出意見";
+    }
+  });
+})();
+</script>
+</body>
+</html>
