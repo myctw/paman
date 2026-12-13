@@ -67,13 +67,56 @@
     document.addEventListener("keydown", function(e){ if (e.key === "Escape" && nav.classList.contains("open")) { setOpen(false); tog.focus(); } });
   }
 
-  // 右下角懸浮按鈕:回到頁面最上方
+  // 右下角懸浮按鈕:點一下回到頁面最上方;按住拖曳可以移到別的位置(會記住,各頁共用)
   var top = document.createElement("button");
-  top.type = "button"; top.className = "totop"; top.setAttribute("aria-label", "回到頂端");
+  top.type = "button"; top.className = "totop"; top.setAttribute("aria-label", "回到頂端(可拖曳移動)");
   top.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>頂端</span>';
-  top.addEventListener("click", function(){
+  document.body.appendChild(top);
+
+  var POS_KEY = "totopPos", MARGIN = 8, dragged = false;
+  // 位置用「佔畫面寬高的比例」存,旋轉手機或改視窗大小也不會跑出畫面外
+  function place(fx, fy){
+    var w = top.offsetWidth, h = top.offsetHeight;
+    var maxX = innerWidth - w - MARGIN, maxY = innerHeight - h - MARGIN;
+    var x = Math.min(Math.max(MARGIN, fx * innerWidth), maxX);
+    var y = Math.min(Math.max(MARGIN, fy * innerHeight), maxY);
+    top.style.left = x + "px"; top.style.top = y + "px";
+    top.style.right = "auto"; top.style.bottom = "auto";
+  }
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(POS_KEY)); } catch (e) {}
+  if (saved && typeof saved.x === "number" && typeof saved.y === "number") place(saved.x, saved.y);
+  addEventListener("resize", function(){ if (saved) place(saved.x, saved.y); });
+
+  var start = null;
+  top.addEventListener("pointerdown", function(e){
+    if (e.button !== 0) return;
+    var r = top.getBoundingClientRect();
+    start = { px: e.clientX, py: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+    dragged = false;
+    try { top.setPointerCapture(e.pointerId); } catch (x) {} // 手指或滑鼠移出按鈕也能繼續拖
+  });
+  top.addEventListener("pointermove", function(e){
+    if (!start || e.pointerId !== start.id) return;
+    if (!dragged && Math.hypot(e.clientX - start.px, e.clientY - start.py) < 6) return; // 小於 6px 當作點擊
+    if (!dragged) { dragged = true; top.classList.add("dragging"); }
+    place((e.clientX - start.dx) / innerWidth, (e.clientY - start.dy) / innerHeight);
+    e.preventDefault();
+  });
+  function end(e){
+    if (!start || e.pointerId !== start.id) return;
+    start = null;
+    if (!dragged) return;
+    top.classList.remove("dragging");
+    var r = top.getBoundingClientRect();
+    saved = { x: r.left / innerWidth, y: r.top / innerHeight };
+    try { localStorage.setItem(POS_KEY, JSON.stringify(saved)); } catch (x) {}
+  }
+  top.addEventListener("pointerup", end);
+  top.addEventListener("pointercancel", end);
+  top.addEventListener("click", function(e){
+    if (dragged) { dragged = false; e.preventDefault(); return; } // 拖曳放開不算點擊
     var reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
     window.scrollTo({top: 0, behavior: reduce ? "auto" : "smooth"});
   });
-  document.body.appendChild(top);
 })();

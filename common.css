@@ -82,3 +82,5 @@ footer a{color:inherit}
 :root[data-theme=dark] .totop{border-color:#ffffff1a}
 .totop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .totop:hover{background:var(--field)}
+.totop{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.totop.dragging{cursor:grabbing;transform:scale(1.08);box-shadow:0 14px 30px var(--shadow)}
