@@ -1,4 +1,7 @@
 (function(){
+  var T = window.I18N ? I18N.t : function(k){ return k; };
+  if (window.I18N) I18N.apply(document); // 先翻好選單、頁尾等固定文字
+
   function setTheme(t){
     document.documentElement.dataset.theme = t;
     document.querySelectorAll(".theme button").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.theme === t); });
@@ -39,11 +42,11 @@
       try { await navigator.share({title: document.title, url: url}); return; }
       catch (e) { if (e.name === "AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(url); toast("已複製分享連結,貼給朋友就能看到相同設定"); }
+    try { await navigator.clipboard.writeText(url); toast(T("share.copied")); }
     catch (e) {
-      toast("無法自動複製,請手動複製下方連結", 8000);
+      toast(T("share.manual"), 8000);
       var t = document.getElementById("toast"), box = document.createElement("input");
-      box.readOnly = true; box.value = url; box.setAttribute("aria-label", "分享連結");
+      box.readOnly = true; box.value = url; box.setAttribute("aria-label", T("share.aria"));
       t.appendChild(box); box.focus(); box.select();
     }
   });
@@ -57,8 +60,9 @@
     var tog = document.createElement("button");
     tog.type = "button"; tog.className = "navtoggle";
     tog.setAttribute("aria-controls", "navmenu"); tog.setAttribute("aria-expanded", "false");
-    tog.innerHTML = '<svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>目錄';
+    tog.innerHTML = '<svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' + T("nav.toggle");
     nav.insertBefore(tog, nav.firstChild);
+    if (window.I18N) menu.appendChild(I18N.switcher()); // 語言切換放在選單最下面
     nav.appendChild(menu);
     function setOpen(on){ nav.classList.toggle("open", on); tog.setAttribute("aria-expanded", on); }
     tog.addEventListener("click", function(){ setOpen(!nav.classList.contains("open")); });
@@ -69,8 +73,8 @@
 
   // 右下角懸浮按鈕:點一下回到頁面最上方;按住拖曳可以移到別的位置(會記住,各頁共用)
   var top = document.createElement("button");
-  top.type = "button"; top.className = "totop"; top.setAttribute("aria-label", "回到頂端(可拖曳移動)");
-  top.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>頂端</span>';
+  top.type = "button"; top.className = "totop"; top.setAttribute("aria-label", T("totop.aria"));
+  top.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>' + T("totop.label") + '</span>';
   document.body.appendChild(top);
 
   var POS_KEY = "totopPos", MARGIN = 8, dragged = false;
@@ -119,4 +123,6 @@
     var reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
     window.scrollTo({top: 0, behavior: reduce ? "auto" : "smooth"});
   });
+
+  if (window.I18N) I18N.ready(); // 翻譯完成,顯示頁面
 })();

@@ -1,8 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-i18n-title="un.title" data-i18n-desc="un.desc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="i18n.js"></script>
+<script src="i18n/common.js"></script>
+<script src="i18n/units.js"></script>
 <title>單位轉換</title>
 <meta name="description" content="長度、重量、時間單位換算:輸入數值與單位,一次看到所有換算結果。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -44,35 +47,35 @@
 </head>
 <body>
 <div class="layout">
-<nav class="sidenav" aria-label="功能選單">
-  <div class="brand">PAMAN 小工具</div>
-  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
   <hr>
-  <a href="index.html">匯率計算機</a>
-  <a href="hourglass.html">時間沙漏</a>
-  <a href="units.html" aria-current="page">單位轉換</a>
-  <a href="split.html">分帳達人</a>
-  <a href="ios.html">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
-  <a href="android.html">加入主畫面教學<small>Android 桌面 App</small></a>
+  <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+  <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+  <a href="units.html" aria-current="page" data-i18n="nav.units">單位轉換</a>
+  <a href="split.html" data-i18n="nav.split">分帳達人</a>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
   <hr>
-  <a href="feedback.html">意見回饋<small>問題回報・功能建議</small></a>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
 </nav>
 <div class="wrap">
   <header>
     <div class="titlebar">
-      <h1>單位轉換</h1>
-      <button type="button" class="share" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>分享連結</button>
+      <h1 data-i18n="un.title">單位轉換</h1>
+      <button type="button" class="share" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-i18n="share.btn">分享連結</span></button>
     </div>
-    <div class="stamp">點開類別,輸入數值並選擇單位,下方會列出所有換算結果。</div>
+    <div class="stamp" data-i18n="un.lede">點開類別,輸入數值並選擇單位,下方會列出所有換算結果。</div>
   </header>
 
   <div class="grid" id="grid"></div>
 
   <footer>
-    <span>作者:Paman</span>
-    <div class="theme" role="group" aria-label="佈景主題">
-      <button type="button" data-theme="light" aria-pressed="false">淺色</button>
-      <button type="button" data-theme="dark" aria-pressed="false">深色</button>
+    <span data-i18n="foot.author">作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題" data-i18n-attr="aria-label:theme.aria">
+      <button type="button" data-theme="light" aria-pressed="false" data-i18n="theme.light">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false" data-i18n="theme.dark">深色</button>
     </div>
   </footer>
 </div>
@@ -80,22 +83,13 @@
 
 <script src="common.js"></script>
 <script>
-// 每個單位換算成基準單位(長度:公尺,重量:公斤,時間:秒)的倍數
+const T = I18N.t, LOCALE = {"zh-Hant":"zh-TW","zh-Hans":"zh-CN","en":"en-US","ja":"ja-JP","ko":"ko-KR"}[I18N.lang] || "zh-TW";
+// 每個單位換算成基準單位(長度:公尺,重量:公斤,時間:秒)的倍數;名稱從字典 un.u.<代號> 取
+const G = (id, def, note, units) => ({ id, def, title:T("un." + id), note: note ? T(note) : "", units: units.map(([k,f]) => [k, T("un.u." + k), f]) });
 const GROUPS = [
-  { id:"length", title:"長度", def:"m", units:[
-    ["mm","公釐",0.001], ["cm","公分",0.01], ["m","公尺",1], ["km","公里",1000],
-    ["in","英寸",0.0254], ["ft","英尺",0.3048], ["yd","碼",0.9144], ["mi","英里",1609.344],
-    ["nmi","海里",1852], ["tw-chi","台尺",10/33],
-  ]},
-  { id:"weight", title:"重量", def:"kg", note:"台斤 = 600 公克,台兩 = 37.5 公克;市斤(中國)= 500 公克。", units:[
-    ["mg","毫克",1e-6], ["g","公克",0.001], ["kg","公斤",1], ["t","公噸",1000],
-    ["ct","克拉",0.0002], ["oz","盎司",0.028349523125], ["lb","磅",0.45359237],
-    ["tw-liang","台兩",0.0375], ["tw-jin","台斤",0.6], ["cn-jin","市斤(中國)",0.5],
-  ]},
-  { id:"time", title:"時間", def:"h", note:"1 個月以 30.436875 天、1 年以 365.2425 天(公曆平均)計算。", units:[
-    ["ms","毫秒",0.001], ["s","秒",1], ["min","分鐘",60], ["h","小時",3600],
-    ["d","天",86400], ["wk","週",604800], ["mo","月",2629746], ["yr","年",31556952],
-  ]},
+  G("length", "m", "", [["mm",0.001],["cm",0.01],["m",1],["km",1000],["in",0.0254],["ft",0.3048],["yd",0.9144],["mi",1609.344],["nmi",1852],["tw-chi",10/33]]),
+  G("weight", "kg", "un.noteWeight", [["mg",1e-6],["g",0.001],["kg",1],["t",1000],["ct",0.0002],["oz",0.028349523125],["lb",0.45359237],["tw-liang",0.0375],["tw-jin",0.6],["cn-jin",0.5]]),
+  G("time", "h", "un.noteTime", [["ms",0.001],["s",1],["min",60],["h",3600],["d",86400],["wk",604800],["mo",2629746],["yr",31556952]]),
 ];
 
 const $ = id => document.getElementById(id);
@@ -103,7 +97,7 @@ const fmt = n => {
   if (n === 0) return "0";
   const a = Math.abs(n);
   if (a >= 1e15 || a < 1e-6) return n.toExponential(6).replace(/\.?0+e/, "e");
-  return n.toLocaleString("zh-TW", {maximumSignificantDigits:10});
+  return n.toLocaleString(LOCALE, {maximumSignificantDigits:10});
 };
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem("units") || "{}"); } catch { return {}; } },
@@ -122,10 +116,10 @@ window.shareState = () => Object.fromEntries(GROUPS.filter(g => $(g.id).open).ma
 
 $("grid").innerHTML = GROUPS.map(g => `
   <details class="card conv" id="${g.id}">
-    <summary><h2>${g.title}</h2><small>${g.units.map(u => u[1]).join("、")}</small></summary>
+    <summary><h2>${g.title}</h2><small>${g.units.map(u => u[1]).join(T("un.sep"))}</small></summary>
     <div class="inputs">
-      <div><label for="${g.id}-v">數值</label><input id="${g.id}-v" type="number" inputmode="decimal" step="any" value="1"></div>
-      <div><label for="${g.id}-u">單位</label><select id="${g.id}-u">${g.units.map(([k,n]) => `<option value="${k}">${n} ${k}</option>`).join("")}</select></div>
+      <div><label for="${g.id}-v">${T("un.value")}</label><input id="${g.id}-v" type="number" inputmode="decimal" step="any" value="1"></div>
+      <div><label for="${g.id}-u">${T("un.unit")}</label><select id="${g.id}-u">${g.units.map(([k,n]) => `<option value="${k}">${n} ${k}</option>`).join("")}</select></div>
     </div>
     <div id="${g.id}-list" aria-live="polite"></div>
     ${g.note ? `<p class="note">${g.note}</p>` : ""}
@@ -135,7 +129,7 @@ function render(g){
   const raw = $(`${g.id}-v`).value, from = $(`${g.id}-u`).value;
   const list = $(`${g.id}-list`);
   const v = Number(raw);
-  if (raw === "" || !Number.isFinite(v)) { list.innerHTML = '<div class="empty">請輸入數值。</div>'; return; }
+  if (raw === "" || !Number.isFinite(v)) { list.innerHTML = `<div class="empty">${T("un.enter")}</div>`; return; }
   const base = v * g.units.find(u => u[0] === from)[2];
   list.innerHTML = g.units.filter(u => u[0] !== from).map(([k,n,f]) =>
     `<div class="row"><div class="c">${n} <small>${k}</small></div><div class="v">${fmt(base / f)}</div></div>`).join("");

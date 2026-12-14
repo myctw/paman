@@ -18,6 +18,7 @@ import {
   onSnapshot, serverTimestamp, increment, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { PLAN_DAYS, KEEP_DAYS, newCode, newId, pinHash, StoreError, quotaFor } from "./split-store-util.js";
+var T = function (k, v) { return window.I18N ? I18N.t(k, v) : k; };
 
 export function createFirebaseStore(config) {
   var app = initializeApp(config);
@@ -42,8 +43,8 @@ export function createFirebaseStore(config) {
   }
   function wrap(e) {
     if (e instanceof StoreError) return e;
-    if (e && e.code === "permission-denied") return new StoreError("denied", "沒有權限,計畫可能已滿、已過期或你不是成員");
-    if (e && e.code === "unavailable") return new StoreError("offline", "連不上伺服器,請確認網路");
+    if (e && e.code === "permission-denied") return new StoreError("denied", T("sp.e.denied"));
+    if (e && e.code === "unavailable") return new StoreError("offline", T("sp.e.offline"));
     return new StoreError("unknown", (e && e.message) || String(e));
   }
   function planList(s) {
@@ -122,7 +123,7 @@ export function createFirebaseStore(config) {
     createPlan: async function (o) {
       var uid = auth.currentUser.uid, mid = newId();
       var q = await this.quota();
-      if (q.used >= q.limit) throw new StoreError("quota", "已達建立上限");
+      if (q.used >= q.limit) throw new StoreError("quota", T("sp.e.quota"));
       var created = Date.now();
       var deleteAt = Timestamp.fromMillis(created + (PLAN_DAYS + KEEP_DAYS) * DAY);
       for (var tries = 0; tries < 5; tries++) {
@@ -137,7 +138,7 @@ export function createFirebaseStore(config) {
         try { await b.commit(); return code; }
         catch (e) { if (e.code !== "permission-denied") throw wrap(e); } // code 撞號會被規則擋下,換一組再試
       }
-      throw new StoreError("unknown", "建立失敗,請稍後再試");
+      throw new StoreError("unknown", T("sp.e.createFail"));
     },
 
     // 用 code 查計畫(加入前預覽)
@@ -163,7 +164,7 @@ export function createFirebaseStore(config) {
       var uid = auth.currentUser.uid, mid = newId();
       try {
         var p = await getDoc(doc(db, "plans", code));
-        if (!p.exists()) throw new StoreError("notfound", "找不到這個計畫");
+        if (!p.exists()) throw new StoreError("notfound", T("sp.notFound"));
         var deleteAt = p.data().deleteAt, hash = await pinHash(code, mid, o.pin);
         var b = writeBatch(db);
         b.update(doc(db, "plans", code), { memberCount: increment(1) });
@@ -181,7 +182,7 @@ export function createFirebaseStore(config) {
       var uid = auth.currentUser.uid;
       try {
         var p = await getDoc(doc(db, "plans", code));
-        if (!p.exists()) throw new StoreError("notfound", "找不到這個計畫");
+        if (!p.exists()) throw new StoreError("notfound", T("sp.notFound"));
         var deleteAt = p.data().deleteAt, hash = await pinHash(code, mid, pin);
         var b = writeBatch(db);
         b.set(doc(db, "plans", code, "uids", uid), { memberId: mid, uid: uid, hash: hash, deleteAt: deleteAt });
@@ -189,7 +190,7 @@ export function createFirebaseStore(config) {
         await b.commit();
         return mid;
       } catch (e) {
-        if (e && e.code === "permission-denied") throw new StoreError("pin", "PIN 不正確");
+        if (e && e.code === "permission-denied") throw new StoreError("pin", T("sp.e.pin"));
         throw wrap(e);
       }
     },
@@ -267,7 +268,7 @@ export function createFirebaseStore(config) {
         var p = await getDoc(doc(db, "plans", code));
         if (!p.exists()) return;
         var mid = await myMember(code);
-        if (!mid || mid !== p.data().owner) throw new StoreError("denied", "只有建立者可以刪除計畫");
+        if (!mid || mid !== p.data().owner) throw new StoreError("denied", T("sp.e.ownerDelete"));
         var items = await getDocs(collection(db, "plans", code, "items"));
         for (var i = 0; i < items.docs.length; i += 400) {
           var bi = writeBatch(db);
