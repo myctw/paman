@@ -1,7 +1,7 @@
 // 分帳頁面:入口(建立/加入/我的計畫)與計畫頁(項目/結算/成員)
-import { firebaseConfig } from "./split-config.js";
-import { balances, settle, toCents, fmt } from "./split-calc.js";
-import { PLAN_DAYS, KEEP_DAYS, MAX_MEMBERS, QUOTA_GOOGLE, normCode, validCode, quotaFor } from "./split-store-util.js";
+import { firebaseConfig } from "./split-config.js?v=20261214";
+import { balances, settle, toCents, fmt } from "./split-calc.js?v=20261214";
+import { PLAN_DAYS, KEEP_DAYS, MAX_MEMBERS, QUOTA_GOOGLE, normCode, validCode, quotaFor } from "./split-store-util.js?v=20261214";
 
 var app = document.getElementById("app");
 var T = function (k, v) { return window.I18N ? I18N.t(k, v) : k; };
@@ -24,8 +24,8 @@ mark("程式開始");
 
 // 先載入資料層,再確認登入;畫面不等這兩步就先畫出來
 var storeP = (MODE === "firebase"
-  ? import("./split-store-firebase.js").then(function (m) { return m.createFirebaseStore(firebaseConfig); })
-  : import("./split-store-demo.js").then(function (m) { return m.createDemoStore(); })
+  ? import("./split-store-firebase.js?v=20261214").then(function (m) { return m.createFirebaseStore(firebaseConfig); })
+  : import("./split-store-demo.js?v=20261214").then(function (m) { return m.createDemoStore(); })
 ).then(function (s) { store = s; mark("Firebase 程式就緒"); return s; });
 var ready = storeP.then(function (s) { return s.start(); }).then(function (u) { user = u; mark("登入確認完成"); fillAccount(); return u; });
 var DAY = 864e5;

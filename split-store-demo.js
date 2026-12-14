@@ -1,7 +1,7 @@
 // 分帳資料層:示範模式(還沒設定 Firebase 時使用)
 // 資料只存在這個瀏覽器的 localStorage,規則跟 Firebase 版一樣(8 人上限、4 天後唯讀、PIN 認回)。
 // 測試多人:網址加 ?demoUser=名字,這個分頁就會變成另一位使用者(存在 sessionStorage)。
-import { PLAN_DAYS, MAX_MEMBERS, QUOTA_GUEST, newCode, newId, pinHash, StoreError } from "./split-store-util.js";
+import { PLAN_DAYS, MAX_MEMBERS, QUOTA_GUEST, newCode, newId, pinHash, StoreError } from "./split-store-util.js?v=20261214";
 var T = function (k, v) { return window.I18N ? I18N.t(k, v) : k; };
 
 var KEY = "split-demo-db", DAY = 864e5;
