@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="i18n.js?v=20261214"></script>
-<script src="i18n/common.js?v=20261214"></script>
-<script src="i18n/index.js?v=20261214"></script>
+<script src="i18n.js?v=20261215"></script>
+<script src="i18n/common.js?v=20261215"></script>
+<script src="i18n/index.js?v=20261215"></script>
 <title>多幣別匯率計算機</title>
 <meta name="description" content="輸入一個幣別的金額,同時換算成多個幣別。">
 <link rel="manifest" href="manifest.webmanifest" data-i18n-attr="href:fx.manifest">
@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261214">
+<link rel="stylesheet" href="common.css?v=20261215">
 <style>
 .grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 .grid>*{min-width:0}
@@ -56,6 +56,7 @@
 .row:last-child{margin-bottom:14px}
 .row:nth-child(3n+1){background:color-mix(in srgb,var(--mint) 55%,var(--field))}
 .row .c{font-weight:700}
+.row .v .sym{font-size:.7em;opacity:.65;margin-right:2px}
 .row .v{text-align:right;font:600 clamp(1.3rem,4.5vw,1.8rem)/1.2 var(--rune);font-variant-numeric:tabular-nums;word-break:break-all;color:var(--num)}
 .empty{padding:20px 22px;color:var(--muted)}
 .empty.err{color:var(--err)}
@@ -125,7 +126,7 @@
 </div>
 </div>
 
-<script src="common.js?v=20261214"></script>
+<script src="common.js?v=20261215"></script>
 <script>
 const T = I18N.t, LANG = I18N.lang;
 // 幣別名稱(各語言),找不到就用繁中
@@ -136,6 +137,9 @@ const NAMES_ALL = {
   "ja": {TWD:"台湾ドル",USD:"米ドル",HKD:"香港ドル",GBP:"英ポンド",AUD:"豪ドル",CAD:"カナダドル",SGD:"シンガポールドル",CHF:"スイスフラン",JPY:"日本円",ZAR:"南アフリカランド",SEK:"スウェーデンクローナ",NZD:"NZドル",THB:"タイバーツ",PHP:"フィリピンペソ",IDR:"インドネシアルピア",EUR:"ユーロ",KRW:"韓国ウォン",VND:"ベトナムドン",MYR:"マレーシアリンギット",CNY:"人民元"},
   "ko": {TWD:"대만 달러",USD:"미국 달러",HKD:"홍콩 달러",GBP:"영국 파운드",AUD:"호주 달러",CAD:"캐나다 달러",SGD:"싱가포르 달러",CHF:"스위스 프랑",JPY:"일본 엔",ZAR:"남아공 랜드",SEK:"스웨덴 크로나",NZD:"뉴질랜드 달러",THB:"태국 바트",PHP:"필리핀 페소",IDR:"인도네시아 루피아",EUR:"유로",KRW:"한국 원",VND:"베트남 동",MYR:"말레이시아 링깃",CNY:"중국 위안"}
 };
+// 幣別符號(同為「$」的幣別加前綴以區分)
+const SYM = {TWD:"NT$",USD:"US$",HKD:"HK$",GBP:"£",AUD:"A$",CAD:"C$",SGD:"S$",CHF:"CHF",JPY:"¥",ZAR:"R",SEK:"kr",NZD:"NZ$",THB:"฿",PHP:"₱",IDR:"Rp",EUR:"€",KRW:"₩",VND:"₫",MYR:"RM",CNY:"CN¥"};
+const sym = c => SYM[c] || c;
 const NAMES = Object.assign({}, NAMES_ALL["zh-Hant"], NAMES_ALL[LANG]);
 // 語言決定預設的基礎幣別(幣別 A)和預設換算對象
 const BASE = {
@@ -204,14 +208,14 @@ function renderResults(){
   if (amt === null) { $("list").innerHTML = `<div class="empty">${T("fx.enterAmount")}</div>`; return; }
   $("list").innerHTML = list.map(c => {
     const unit = buy(S.from) / sell(c);
-    return `<div class="row"><div class="c">${NAMES[c]}(${c})</div><div class="v">${nf(amt * unit, digits(c))}</div></div>`;
+    return `<div class="row"><div class="c">${NAMES[c]}(${c})</div><div class="v"><span class="sym">${sym(c)}</span> ${nf(amt * unit, digits(c))}</div></div>`;
   }).join("");
 }
 
 function renderChips(){
   const order = ["TWD", ...Object.keys(S.rates)].filter(c => c !== S.from);
   $("chips").innerHTML = order.map(c =>
-    `<label><input type="checkbox" value="${c}" ${S.picked.has(c)?"checked":""}><span>${NAMES[c]||""} ${c}</span></label>`).join("");
+    `<label><input type="checkbox" value="${c}" ${S.picked.has(c)?"checked":""}><span>${sym(c)} ${NAMES[c]||""} ${c}</span></label>`).join("");
 }
 
 window.shareState = () => ({from:S.from, to:targets().join(","), amt:$("amt").value});
@@ -255,7 +259,7 @@ async function init(){
   if (all.includes(shared.get("from"))) S.from = shared.get("from");
   if (shared.has("to")) S.picked = new Set(shared.get("to").split(",").filter(c => all.includes(c)));
   if (shared.has("amt")) $("amt").value = shared.get("amt").slice(0, 100);
-  $("from").innerHTML = all.map(c => `<option value="${c}">${NAMES[c]||""} ${c}</option>`).join("");
+  $("from").innerHTML = all.map(c => `<option value="${c}">${sym(c)} ${NAMES[c]||""} ${c}</option>`).join("");
   $("from").value = S.from;
   renderChips(); renderResults();
   if ([...shared].length) save();
