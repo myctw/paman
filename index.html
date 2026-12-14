@@ -1,15 +1,18 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-i18n-title="fx.title" data-i18n-desc="fx.desc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="i18n.js"></script>
+<script src="i18n/common.js"></script>
+<script src="i18n/index.js"></script>
 <title>多幣別匯率計算機</title>
 <meta name="description" content="輸入一個幣別的金額,同時換算成多個幣別。">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" data-i18n-attr="href:fx.manifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="多幣別匯率轉換">
+<meta name="apple-mobile-web-app-title" content="多幣別匯率轉換" data-i18n-attr="content:fx.short">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -26,8 +29,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
 <style>
-.grid{display:grid;gap:20px;grid-template-columns:1fr}
-@media (min-width:860px){.grid{grid-template-columns:minmax(340px,5fr) 6fr;align-items:start}.side{position:sticky;top:16px}}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.grid>*{min-width:0}
+@media (min-width:860px){.grid{grid-template-columns:minmax(340px,5fr) minmax(0,6fr);align-items:start}.side{position:sticky;top:16px}}
 .side{padding:24px}
 #amt,select{width:100%;min-height:50px;padding:8px 14px;border:2px solid var(--line);border-radius:16px;background:var(--field)}
 #amt{font:600 1.6rem var(--rune);font-variant-numeric:tabular-nums}
@@ -59,41 +63,41 @@
 </head>
 <body>
 <div class="layout">
-<nav class="sidenav" aria-label="功能選單">
-  <div class="brand">PAMAN 小工具</div>
-  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
   <hr>
-  <a href="index.html" aria-current="page">匯率計算機</a>
-  <a href="hourglass.html">時間沙漏</a>
-  <a href="units.html">單位轉換</a>
-  <a href="split.html">分帳達人</a>
-  <a href="ios.html">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
-  <a href="android.html">加入主畫面教學<small>Android 桌面 App</small></a>
+  <a href="index.html" aria-current="page" data-i18n="nav.fx">匯率計算機</a>
+  <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+  <a href="units.html" data-i18n="nav.units">單位轉換</a>
+  <a href="split.html" data-i18n="nav.split">分帳達人</a>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
   <hr>
-  <a href="feedback.html">意見回饋<small>問題回報・功能建議</small></a>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
 </nav>
 <div class="wrap">
   <header>
     <div class="titlebar">
-      <h1>多幣別匯率計算機</h1>
-      <button type="button" class="share" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>分享連結</button>
+      <h1 data-i18n="fx.title">多幣別匯率計算機</h1>
+      <button type="button" class="share" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-i18n="share.btn">分享連結</span></button>
     </div>
-    <div class="stamp" id="stamp">讀取匯率中…</div>
+    <div class="stamp" id="stamp" data-i18n="fx.loading">讀取匯率中…</div>
   </header>
 
   <div class="grid">
-    <section class="card side" aria-label="輸入">
+    <section class="card side" aria-label="輸入" data-i18n-attr="aria-label:fx.inputAria">
       <div class="field">
-        <label for="from">幣別 A</label>
+        <label for="from" data-i18n="fx.from">幣別 A</label>
         <select id="from"></select>
       </div>
       <div class="field">
-        <label for="amt">金額</label>
-        <input id="amt" type="text" autocomplete="off" spellcheck="false" value="1000" placeholder="例如 1000 或 500*3" aria-describedby="calc">
+        <label for="amt" data-i18n="fx.amount">金額</label>
+        <input id="amt" type="text" autocomplete="off" spellcheck="false" value="1000" placeholder="例如 1000 或 500*3" data-i18n-attr="placeholder:fx.amountPh" aria-describedby="calc">
         <div class="calc" id="calc" aria-live="polite"></div>
       </div>
       <div class="field">
-        <div class="lbl" id="tl">換算成(可多選)</div>
+        <div class="lbl" id="tl" data-i18n="fx.to">換算成(可多選)</div>
         <button type="button" class="toggle" id="toggle" aria-expanded="false" aria-controls="chips" aria-labelledby="tl tsum">
           <span class="sum" id="tsum"></span>
         </button>
@@ -101,8 +105,8 @@
       </div>
     </section>
 
-    <section class="card out" aria-label="換算結果" aria-live="polite">
-      <h2 id="outTitle">換算結果</h2>
+    <section class="card out" aria-label="換算結果" aria-live="polite" data-i18n-attr="aria-label:fx.result">
+      <h2 id="outTitle" data-i18n="fx.result">換算結果</h2>
       <div id="list"></div>
     </section>
   </div>
@@ -110,12 +114,12 @@
   <footer>
     <div>
       <div id="foot-update">上次更新:—</div>
-      <div id="foot-src">資料來源:<a href="https://rate.bot.com.tw/xrt" target="_blank" rel="noopener">臺灣銀行牌告匯率</a>(現金匯率)。<a id="foot-pub" href="https://app.haotool.org/ratewise/" target="_blank" rel="noopener">資料整理:匯率好工具 RateWise</a>。匯率僅供參考,不保證可依此匯率成交,未含手續費。</div>
+      <div id="foot-src" data-i18n-html="fx.source">資料來源:<a href="https://rate.bot.com.tw/xrt" target="_blank" rel="noopener">臺灣銀行牌告匯率</a>(現金匯率)。<a id="foot-pub" href="https://app.haotool.org/ratewise/" target="_blank" rel="noopener">資料整理:匯率好工具 RateWise</a>。匯率僅供參考,不保證可依此匯率成交,未含手續費。</div>
     </div>
-    <span>作者:Paman</span>
-    <div class="theme" role="group" aria-label="佈景主題">
-      <button type="button" data-theme="light" aria-pressed="false">淺色</button>
-      <button type="button" data-theme="dark" aria-pressed="false">深色</button>
+    <span data-i18n="foot.author">作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題" data-i18n-attr="aria-label:theme.aria">
+      <button type="button" data-theme="light" aria-pressed="false" data-i18n="theme.light">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false" data-i18n="theme.dark">深色</button>
     </div>
   </footer>
 </div>
@@ -123,10 +127,30 @@
 
 <script src="common.js"></script>
 <script>
-const NAMES = {TWD:"新臺幣",USD:"美金",HKD:"港幣",GBP:"英鎊",AUD:"澳幣",CAD:"加拿大幣",SGD:"新加坡幣",CHF:"瑞士法郎",JPY:"日圓",ZAR:"南非幣",SEK:"瑞典幣",NZD:"紐西蘭幣",THB:"泰幣",PHP:"菲律賓比索",IDR:"印尼盾",EUR:"歐元",KRW:"韓元",VND:"越南盾",MYR:"馬來幣",CNY:"人民幣"};
+const T = I18N.t, LANG = I18N.lang;
+// 幣別名稱(各語言),找不到就用繁中
+const NAMES_ALL = {
+  "zh-Hant": {TWD:"新臺幣",USD:"美金",HKD:"港幣",GBP:"英鎊",AUD:"澳幣",CAD:"加拿大幣",SGD:"新加坡幣",CHF:"瑞士法郎",JPY:"日圓",ZAR:"南非幣",SEK:"瑞典幣",NZD:"紐西蘭幣",THB:"泰幣",PHP:"菲律賓比索",IDR:"印尼盾",EUR:"歐元",KRW:"韓元",VND:"越南盾",MYR:"馬來幣",CNY:"人民幣"},
+  "zh-Hans": {TWD:"新台币",USD:"美元",HKD:"港币",GBP:"英镑",AUD:"澳元",CAD:"加元",SGD:"新加坡元",CHF:"瑞士法郎",JPY:"日元",ZAR:"南非兰特",SEK:"瑞典克朗",NZD:"新西兰元",THB:"泰铢",PHP:"菲律宾比索",IDR:"印尼盾",EUR:"欧元",KRW:"韩元",VND:"越南盾",MYR:"马来西亚林吉特",CNY:"人民币"},
+  "en": {TWD:"Taiwan Dollar",USD:"US Dollar",HKD:"Hong Kong Dollar",GBP:"British Pound",AUD:"Australian Dollar",CAD:"Canadian Dollar",SGD:"Singapore Dollar",CHF:"Swiss Franc",JPY:"Japanese Yen",ZAR:"South African Rand",SEK:"Swedish Krona",NZD:"New Zealand Dollar",THB:"Thai Baht",PHP:"Philippine Peso",IDR:"Indonesian Rupiah",EUR:"Euro",KRW:"Korean Won",VND:"Vietnamese Dong",MYR:"Malaysian Ringgit",CNY:"Chinese Yuan"},
+  "ja": {TWD:"台湾ドル",USD:"米ドル",HKD:"香港ドル",GBP:"英ポンド",AUD:"豪ドル",CAD:"カナダドル",SGD:"シンガポールドル",CHF:"スイスフラン",JPY:"日本円",ZAR:"南アフリカランド",SEK:"スウェーデンクローナ",NZD:"NZドル",THB:"タイバーツ",PHP:"フィリピンペソ",IDR:"インドネシアルピア",EUR:"ユーロ",KRW:"韓国ウォン",VND:"ベトナムドン",MYR:"マレーシアリンギット",CNY:"人民元"},
+  "ko": {TWD:"대만 달러",USD:"미국 달러",HKD:"홍콩 달러",GBP:"영국 파운드",AUD:"호주 달러",CAD:"캐나다 달러",SGD:"싱가포르 달러",CHF:"스위스 프랑",JPY:"일본 엔",ZAR:"남아공 랜드",SEK:"스웨덴 크로나",NZD:"뉴질랜드 달러",THB:"태국 바트",PHP:"필리핀 페소",IDR:"인도네시아 루피아",EUR:"유로",KRW:"한국 원",VND:"베트남 동",MYR:"말레이시아 링깃",CNY:"중국 위안"}
+};
+const NAMES = Object.assign({}, NAMES_ALL["zh-Hant"], NAMES_ALL[LANG]);
+// 語言決定預設的基礎幣別(幣別 A)和預設換算對象
+const BASE = {
+  "zh-Hant": ["TWD", ["USD","JPY","CNY"]],
+  "zh-Hans": ["CNY", ["USD","HKD","TWD"]],
+  "en":      ["USD", ["EUR","GBP","JPY"]],
+  "ja":      ["JPY", ["USD","TWD","KRW"]],
+  "ko":      ["KRW", ["USD","JPY","TWD"]]
+}[LANG] || ["TWD", ["USD","JPY","CNY"]];
+const LOCALE = {"zh-Hant":"zh-TW","zh-Hans":"zh-CN","en":"en-US","ja":"ja-JP","ko":"ko-KR"}[LANG] || "zh-TW";
+// 每個語言各自記住設定(繁中沿用舊的 "fx")
+const FX_KEY = LANG === "zh-Hant" ? "fx" : "fx:" + LANG;
 const $ = id => document.getElementById(id);
-const S = {rates:{}, from:"TWD", picked:new Set(["USD","JPY","CNY"])};
-const nf = (n, d) => n.toLocaleString("zh-TW", {minimumFractionDigits:d, maximumFractionDigits:d});
+const S = {rates:{}, from:BASE[0], picked:new Set(BASE[1])};
+const nf = (n, d) => n.toLocaleString(LOCALE, {minimumFractionDigits:d, maximumFractionDigits:d});
 const digits = c => ["JPY","KRW","VND","IDR"].includes(c) ? 0 : 2;
 const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } },
@@ -163,21 +187,21 @@ function calc(src){
 function readAmount(){
   const raw = $("amt").value, v = calc(raw), hint = $("calc");
   let msg = "", bad = false;
-  if (Number.isNaN(v)) { msg = "算式無法計算,請檢查符號,且不可除以 0。"; bad = true; }
-  else if (v < 0) { msg = `計算結果是負數(${v.toLocaleString("zh-TW",{maximumFractionDigits:8})}),無法換算。`; bad = true; }
+  if (Number.isNaN(v)) { msg = T("fx.badExpr"); bad = true; }
+  else if (v < 0) { msg = T("fx.negative", {v: v.toLocaleString(LOCALE,{maximumFractionDigits:8})}); bad = true; }
   hint.textContent = msg;
   if (!bad && v !== null && /[-+*/]/.test(normalize(raw)))
-    hint.innerHTML = `計算後金額:<b>${v.toLocaleString("zh-TW",{maximumFractionDigits:8})}</b>`;
+    hint.innerHTML = T("fx.computed", {v: `<b>${v.toLocaleString(LOCALE,{maximumFractionDigits:8})}</b>`});
   hint.className = bad ? "calc err" : "calc";
   return v !== null && v >= 0 ? v : null;
 }
 
 function renderResults(){
   const amt = readAmount(), list = targets();
-  $("outTitle").textContent = `${NAMES[S.from]}(${S.from}) → ${list.length} 種幣別`;
-  $("tsum").innerHTML = `<span class="cnt">已選 ${list.length} 種</span> ${list.map(c => NAMES[c]).join("、")}`;
-  if (!list.length) { $("list").innerHTML = '<div class="empty">請展開「換算成」,至少選一種幣別。</div>'; return; }
-  if (amt === null) { $("list").innerHTML = '<div class="empty">請輸入金額或算式。</div>'; return; }
+  $("outTitle").textContent = T("fx.outTitle", {name: NAMES[S.from], code: S.from, n: list.length});
+  $("tsum").innerHTML = `<span class="cnt">${T("fx.picked", {n: list.length})}</span> ${list.map(c => NAMES[c]).join(T("fx.sep"))}`;
+  if (!list.length) { $("list").innerHTML = `<div class="empty">${T("fx.pickOne")}</div>`; return; }
+  if (amt === null) { $("list").innerHTML = `<div class="empty">${T("fx.enterAmount")}</div>`; return; }
   $("list").innerHTML = list.map(c => {
     const unit = buy(S.from) / sell(c);
     return `<div class="row"><div class="c">${NAMES[c]}(${c})</div><div class="v">${nf(amt * unit, digits(c))}</div></div>`;
@@ -192,7 +216,7 @@ function renderChips(){
 
 window.shareState = () => ({from:S.from, to:targets().join(","), amt:$("amt").value});
 
-function save(){ store.set("fx", {from:S.from, picked:[...S.picked], amt:$("amt").value}); }
+function save(){ store.set(FX_KEY, {from:S.from, picked:[...S.picked], amt:$("amt").value}); }
 
 $("toggle").addEventListener("click", () => {
   const open = $("toggle").getAttribute("aria-expanded") === "true";
@@ -209,16 +233,16 @@ async function init(){
     for (const [c, r] of Object.entries(d.rates || {})) if (r.cashBuy && r.cashSell) S.rates[c] = r;
     if (!Object.keys(S.rates).length) throw new Error("empty");
     const t = d.updatedAt ? new Date(d.updatedAt) : null;
-    const when = t ? t.toLocaleString("zh-TW", {timeZone:"Asia/Taipei", hour12:false, dateStyle:"medium", timeStyle:"short"}) + "(臺北時間)" : "";
-    $("stamp").textContent = t ? "更新於 " + when : "";
-    $("foot-update").textContent = "上次更新:" + (when || "—");
+    const when = t ? T("fx.taipei", {t: t.toLocaleString(LOCALE, {timeZone:"Asia/Taipei", hour12:false, dateStyle:"medium", timeStyle:"short"})}) : "";
+    $("stamp").textContent = t ? T("fx.updated", {t: when}) : "";
+    $("foot-update").textContent = T("fx.lastUpdate", {t: when || "—"});
   } catch (e) {
-    $("stamp").textContent = "無法取得匯率";
-    $("list").innerHTML = '<div class="empty err">目前沒有匯率資料。請到 GitHub 的 Actions 頁面手動執行「Update rates」,再重新整理本頁。</div>';
+    $("stamp").textContent = T("fx.noRates");
+    $("list").innerHTML = `<div class="empty err">${T("fx.noRatesLong")}</div>`;
     return;
   }
   const all = ["TWD", ...Object.keys(S.rates)];
-  const saved = store.get("fx");
+  const saved = store.get(FX_KEY);
   if (saved) {
     if (all.includes(saved.from)) S.from = saved.from;
     S.picked = new Set(saved.picked.filter(c => all.includes(c)));

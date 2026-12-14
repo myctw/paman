@@ -2,6 +2,7 @@
 // 資料只存在這個瀏覽器的 localStorage,規則跟 Firebase 版一樣(8 人上限、4 天後唯讀、PIN 認回)。
 // 測試多人:網址加 ?demoUser=名字,這個分頁就會變成另一位使用者(存在 sessionStorage)。
 import { PLAN_DAYS, MAX_MEMBERS, QUOTA_GUEST, newCode, newId, pinHash, StoreError } from "./split-store-util.js";
+var T = function (k, v) { return window.I18N ? I18N.t(k, v) : k; };
 
 var KEY = "split-demo-db", DAY = 864e5;
 
@@ -25,7 +26,7 @@ function uid() {
 export function createDemoStore() {
   var U = uid();
   function open(p) { return Date.now() < p.createdAt + PLAN_DAYS * DAY; }
-  function plan(db, code) { var p = db.plans[code]; if (!p) throw new StoreError("notfound", "找不到這個計畫"); return p; }
+  function plan(db, code) { var p = db.plans[code]; if (!p) throw new StoreError("notfound", T("sp.notFound")); return p; }
   function memberOf(p) { return p.uids[U] || null; }
   function members(p) {
     return Object.keys(p.members).map(function (id) { return { id: id, name: p.members[id].name, joinedAt: p.members[id].joinedAt }; })
@@ -42,7 +43,7 @@ export function createDemoStore() {
     mode: "demo",
     start: function () { return Promise.resolve(this.me()); },
     me: function () { return { uid: U, google: null }; },
-    linkGoogle: function () { return Promise.reject(new StoreError("demo", "示範模式不能綁定 Google,設定好 Firebase 後就可以")); },
+    linkGoogle: function () { return Promise.reject(new StoreError("demo", T("sp.e.demoGoogle"))); },
     signInGoogle: function () { return this.linkGoogle(); },
     signOut: function () { return Promise.resolve(); },
 
@@ -63,7 +64,7 @@ export function createDemoStore() {
       return later(function () {
         var db = load(), p = db.plans[code];
         if (!p) return;
-        if (memberOf(p) !== p.owner) throw new StoreError("denied", "只有建立者可以刪除計畫");
+        if (memberOf(p) !== p.owner) throw new StoreError("denied", T("sp.e.ownerDelete"));
         delete db.plans[code];
         var u = userRec(db); delete u.plans[code]; u.created = Math.max(0, (u.created || 0) - 1);
         save(db);
@@ -73,7 +74,7 @@ export function createDemoStore() {
     createPlan: async function (o) {
       var db = load(), code;
       var u0 = userRec(db);
-      if ((u0.created || 0) >= QUOTA_GUEST) throw new StoreError("quota", "已達建立上限"); do { code = newCode(); } while (db.plans[code]);
+      if ((u0.created || 0) >= QUOTA_GUEST) throw new StoreError("quota", T("sp.e.quota")); do { code = newCode(); } while (db.plans[code]);
       var mid = newId(), now = Date.now();
       var p = db.plans[code] = { name: o.name, createdAt: now, public: !!o.public, owner: mid, members: {}, pins: {}, uids: {}, items: {} };
       p.members[mid] = { name: o.nick, joinedAt: now };
@@ -92,8 +93,8 @@ export function createDemoStore() {
     join: async function (code, o) {
       var db = load(), p = plan(db, code);
       if (memberOf(p)) return memberOf(p);
-      if (!open(p)) throw new StoreError("denied", "計畫已結束,不能再加入");
-      if (Object.keys(p.members).length >= MAX_MEMBERS) throw new StoreError("denied", "這個計畫已經滿 " + MAX_MEMBERS + " 人了");
+      if (!open(p)) throw new StoreError("denied", T("sp.endedNoJoin"));
+      if (Object.keys(p.members).length >= MAX_MEMBERS) throw new StoreError("denied", T("sp.full", {max: MAX_MEMBERS}));
       var mid = newId();
       p.members[mid] = { name: o.nick, joinedAt: Date.now() };
       p.pins[mid] = await pinHash(code, mid, o.pin);
@@ -103,7 +104,7 @@ export function createDemoStore() {
     },
     reclaim: async function (code, mid, pin) {
       var db = load(), p = plan(db, code);
-      if (!p.pins[mid] || p.pins[mid] !== await pinHash(code, mid, pin)) throw new StoreError("pin", "PIN 不正確");
+      if (!p.pins[mid] || p.pins[mid] !== await pinHash(code, mid, pin)) throw new StoreError("pin", T("sp.e.pin"));
       p.uids[U] = mid; remember(db, code, p); save(db);
       return mid;
     },
@@ -125,7 +126,7 @@ export function createDemoStore() {
     addItem: function (code, it, mid) {
       return later(function () {
         var db = load(), p = plan(db, code);
-        if (memberOf(p) !== mid || !open(p)) throw new StoreError("denied", "計畫已結束或你不是成員");
+        if (memberOf(p) !== mid || !open(p)) throw new StoreError("denied", T("sp.e.endedOrNotMember"));
         p.items[newId()] = { title: it.title, amount: it.amount, payer: it.payer, split: it.split, createdBy: mid, createdAt: Date.now() };
         save(db);
       });
@@ -133,7 +134,7 @@ export function createDemoStore() {
     updateItem: function (code, id, it) {
       return later(function () {
         var db = load(), p = plan(db, code), x = p.items[id];
-        if (!x || !canEdit(p, x) || !open(p)) throw new StoreError("denied", "沒有權限修改這筆");
+        if (!x || !canEdit(p, x) || !open(p)) throw new StoreError("denied", T("sp.e.noEdit"));
         Object.assign(x, { title: it.title, amount: it.amount, payer: it.payer, split: it.split });
         save(db);
       });
@@ -141,14 +142,14 @@ export function createDemoStore() {
     deleteItem: function (code, id) {
       return later(function () {
         var db = load(), p = plan(db, code), x = p.items[id];
-        if (!x || !canEdit(p, x) || !open(p)) throw new StoreError("denied", "沒有權限刪除這筆");
+        if (!x || !canEdit(p, x) || !open(p)) throw new StoreError("denied", T("sp.e.noDelete"));
         delete p.items[id]; save(db);
       });
     },
     setPublic: function (code, on) {
       return later(function () {
         var db = load(), p = plan(db, code);
-        if (memberOf(p) !== p.owner || !open(p)) throw new StoreError("denied", "只有建立者可以修改");
+        if (memberOf(p) !== p.owner || !open(p)) throw new StoreError("denied", T("sp.e.ownerOnly"));
         p.public = !!on; save(db);
       });
     }

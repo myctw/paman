@@ -1,0 +1,23 @@
+{
+  "name": "Multi-Currency Converter",
+  "short_name": "Currency Converter",
+  "description": "Enter an amount in one currency and see it in several currencies at once.",
+  "lang": "en",
+  "start_url": "./?lang=en",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9f2ff",
+  "theme_color": "#ff7a6b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

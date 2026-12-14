@@ -1,8 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-i18n-title="hg.title" data-i18n-desc="hg.desc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="i18n.js"></script>
+<script src="i18n/common.js"></script>
+<script src="i18n/hourglass.js"></script>
 <title>時間沙漏</title>
 <meta name="description" content="選一個時間,看看距離它還有多久,或已經過去多久。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -54,46 +57,46 @@
 </head>
 <body>
 <div class="layout">
-<nav class="sidenav" aria-label="功能選單">
-  <div class="brand">PAMAN 小工具</div>
-  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
   <hr>
-  <a href="index.html">匯率計算機</a>
-  <a href="hourglass.html" aria-current="page">時間沙漏</a>
-  <a href="units.html">單位轉換</a>
-  <a href="split.html">分帳達人</a>
-  <a href="ios.html">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
-  <a href="android.html">加入主畫面教學<small>Android 桌面 App</small></a>
+  <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+  <a href="hourglass.html" aria-current="page" data-i18n="nav.hourglass">時間沙漏</a>
+  <a href="units.html" data-i18n="nav.units">單位轉換</a>
+  <a href="split.html" data-i18n="nav.split">分帳達人</a>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
   <hr>
-  <a href="feedback.html">意見回饋<small>問題回報・功能建議</small></a>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
 </nav>
 <div class="wrap">
   <header>
     <div class="titlebar">
-      <h1>時間沙漏</h1>
-      <button type="button" class="share" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>分享連結</button>
+      <h1 data-i18n="hg.title">時間沙漏</h1>
+      <button type="button" class="share" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-i18n="share.btn">分享連結</span></button>
     </div>
-    <div class="stamp">選一個時間,看看還有多久到來,或已經過去多久。</div>
+    <div class="stamp" data-i18n="hg.lede">選一個時間,看看還有多久到來,或已經過去多久。</div>
   </header>
 
   <div class="grid">
-    <section class="card panel" aria-label="設定">
+    <section class="card panel" aria-label="設定" data-i18n-attr="aria-label:hg.settings">
       <div class="field">
-        <label for="topic">主題</label>
-        <input id="topic" type="text" maxlength="40" placeholder="例如:畢業、結婚紀念日、新年" autocomplete="off">
+        <label for="topic" data-i18n="hg.topic">主題</label>
+        <input id="topic" type="text" maxlength="40" placeholder="例如:畢業、結婚紀念日、新年" data-i18n-attr="placeholder:hg.topicPh" autocomplete="off">
       </div>
       <div class="field">
-        <label for="when">日期與時間</label>
+        <label for="when" data-i18n="hg.when">日期與時間</label>
         <input id="when" type="datetime-local" step="1">
         <div class="presets">
-          <button type="button" data-preset="now">現在</button>
-          <button type="button" data-preset="tomorrow">明天 0 點</button>
-          <button type="button" data-preset="newyear">明年元旦</button>
+          <button type="button" data-preset="now" data-i18n="hg.now">現在</button>
+          <button type="button" data-preset="tomorrow" data-i18n="hg.tomorrow">明天 0 點</button>
+          <button type="button" data-preset="newyear" data-i18n="hg.newyear">明年元旦</button>
         </div>
       </div>
     </section>
 
-    <section class="card show" aria-label="結果">
+    <section class="card show" aria-label="結果" data-i18n-attr="aria-label:hg.result">
       <svg class="glass" id="glass" viewBox="0 0 72 96" aria-hidden="true">
         <path class="sand" d="M14 10h44l-22 30z"/>
         <path class="sand" d="M36 70l20 16H16z"/>
@@ -107,10 +110,10 @@
   </div>
 
   <footer>
-    <span>作者:Paman</span>
-    <div class="theme" role="group" aria-label="佈景主題">
-      <button type="button" data-theme="light" aria-pressed="false">淺色</button>
-      <button type="button" data-theme="dark" aria-pressed="false">深色</button>
+    <span data-i18n="foot.author">作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題" data-i18n-attr="aria-label:theme.aria">
+      <button type="button" data-theme="light" aria-pressed="false" data-i18n="theme.light">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false" data-i18n="theme.dark">深色</button>
     </div>
   </footer>
 </div>
@@ -118,6 +121,7 @@
 
 <script src="common.js"></script>
 <script>
+const T = I18N.t, LOCALE = {"zh-Hant":"zh-TW","zh-Hans":"zh-CN","en":"en-US","ja":"ja-JP","ko":"ko-KR"}[I18N.lang] || "zh-TW";
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
 const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -141,7 +145,7 @@ function presetDate(kind){
 function render(){
   const v = $("when").value;
   if (!v) {
-    $("sentence").innerHTML = '<span class="empty">請先選擇日期與時間。</span>';
+    $("sentence").innerHTML = `<span class="empty">${T("hg.pick")}</span>`;
     $("parts").innerHTML = ""; $("total").innerHTML = "";
     return;
   }
@@ -152,13 +156,14 @@ function render(){
   const days = Math.floor(s / 86400); s %= 86400;
   const hours = Math.floor(s / 3600); s %= 3600;
   const mins = Math.floor(s / 60); const secs = s % 60;
-  const topic = $("topic").value.trim() || "所選時間";
+  const topic = $("topic").value.trim() || T("hg.defaultTopic");
 
   $("glass").classList.toggle("past", past);
-  $("sentence").innerHTML = `距離 <span class="topic">${esc(topic)}</span> ${past ? "已經過去" : "還有"} ${days}天${hours}小時${mins}分鐘${secs}秒`;
-  $("parts").innerHTML = [[days,"天"],[hours,"小時"],[mins,"分鐘"],[secs,"秒"]]
-    .map(([n,u]) => `<div class="part"><b>${n.toLocaleString("zh-TW")}</b><span>${u}</span></div>`).join("");
-  $("total").innerHTML = `${past ? "總共已過去" : "倒數總秒數"}<b>${Math.abs(diff).toLocaleString("zh-TW")} 秒</b>`;
+  const dur = T("hg.dur", {d: days, h: hours, m: mins, s: secs});
+  $("sentence").innerHTML = T(past ? "hg.past" : "hg.future", {topic: `<span class="topic">${esc(topic)}</span>`, dur});
+  $("parts").innerHTML = [[days,"hg.days"],[hours,"hg.hours"],[mins,"hg.mins"],[secs,"hg.secs"]]
+    .map(([n,u]) => `<div class="part"><b>${n.toLocaleString(LOCALE)}</b><span>${T(u)}</span></div>`).join("");
+  $("total").innerHTML = `${T(past ? "hg.totalPast" : "hg.totalFuture")}<b>${T("hg.secN", {n: Math.abs(diff).toLocaleString(LOCALE)})}</b>`;
 }
 
 // 分享連結帶時區(例如 ?t=2028-01-03T15:00:00+08:00),其他時區的人打開會看到同一個時刻

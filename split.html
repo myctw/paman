@@ -1,8 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-i18n-title="sp.title" data-i18n-desc="sp.desc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="i18n.js"></script>
+<script src="i18n/common.js"></script>
+<script src="i18n/split.js"></script>
 <title>分帳達人</title>
 <meta name="description" content="建立分帳計畫,用邀請碼找朋友加入,記下誰先墊了多少錢,最後自動算出誰該付給誰。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -90,32 +93,32 @@ dialog h2{margin:0 0 14px;font:700 1.2rem var(--sans)}
 </head>
 <body>
 <div class="layout">
-<nav class="sidenav" aria-label="功能選單">
-  <div class="brand">PAMAN 小工具</div>
-  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
   <hr>
-  <a href="index.html">匯率計算機</a>
-  <a href="hourglass.html">時間沙漏</a>
-  <a href="units.html">單位轉換</a>
-  <a href="split.html" aria-current="page">分帳達人</a>
-  <a href="ios.html">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
-  <a href="android.html">加入主畫面教學<small>Android 桌面 App</small></a>
+  <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+  <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+  <a href="units.html" data-i18n="nav.units">單位轉換</a>
+  <a href="split.html" aria-current="page" data-i18n="nav.split">分帳達人</a>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
   <hr>
-  <a href="feedback.html">意見回饋<small>問題回報・功能建議</small></a>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
 </nav>
 <div class="wrap">
   <header>
-    <div class="titlebar"><h1>分帳達人</h1></div>
-    <div class="stamp">建立計畫、用邀請碼找朋友加入,記下誰先墊了多少,最後自動算出誰該付給誰。</div>
+    <div class="titlebar"><h1 data-i18n="sp.title">分帳達人</h1></div>
+    <div class="stamp" data-i18n="sp.lede">建立計畫、用邀請碼找朋友加入,記下誰先墊了多少,最後自動算出誰該付給誰。</div>
   </header>
 
-  <div id="app"><div class="card panel muted">載入中…</div></div>
+  <div id="app"><div class="card panel muted" data-i18n="sp.loading">載入中…</div></div>
 
   <footer>
-    <span>作者:Paman</span>
-    <div class="theme" role="group" aria-label="佈景主題">
-      <button type="button" data-theme="light" aria-pressed="false">淺色</button>
-      <button type="button" data-theme="dark" aria-pressed="false">深色</button>
+    <span data-i18n="foot.author">作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題" data-i18n-attr="aria-label:theme.aria">
+      <button type="button" data-theme="light" aria-pressed="false" data-i18n="theme.light">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false" data-i18n="theme.dark">深色</button>
     </div>
   </footer>
 </div>
@@ -123,19 +126,19 @@ dialog h2{margin:0 0 14px;font:700 1.2rem var(--sans)}
 
 <dialog id="itemDlg">
   <form method="dialog" id="itemForm">
-    <h2 id="itemTitle">新增項目</h2>
+    <h2 id="itemTitle" data-i18n="sp.addItem">新增項目</h2>
     <p class="err hidden" id="itemErr"></p>
-    <label class="f"><span class="lbl">項目</span><input name="title" maxlength="60" required placeholder="例如:晚餐、住宿、計程車" autocomplete="off"></label>
-    <label class="f"><span class="lbl">金額</span><input name="amount" class="money" inputmode="decimal" required placeholder="0" autocomplete="off"></label>
-    <label class="f"><span class="lbl">誰先墊的</span><select name="payer"></select></label>
+    <label class="f"><span class="lbl" data-i18n="sp.item">項目</span><input name="title" maxlength="60" required placeholder="例如:晚餐、住宿、計程車" data-i18n-attr="placeholder:sp.itemPh" autocomplete="off"></label>
+    <label class="f"><span class="lbl" data-i18n="sp.amount">金額</span><input name="amount" class="money" inputmode="decimal" required placeholder="0" autocomplete="off"></label>
+    <label class="f"><span class="lbl" data-i18n="sp.payer">誰先墊的</span><select name="payer"></select></label>
     <div class="f">
-      <span class="lbl">誰要分攤(平均分)</span>
+      <span class="lbl" data-i18n="sp.splitWho">誰要分攤(平均分)</span>
       <div class="who" id="splitWho"></div>
-      <p class="hint"><button type="button" class="btn small" id="splitAll">全選</button></p>
+      <p class="hint"><button type="button" class="btn small" id="splitAll" data-i18n="sp.all">全選</button></p>
     </div>
     <div class="btns full">
-      <button type="button" class="btn" value="cancel" id="itemCancel">取消</button>
-      <button type="submit" class="btn primary" id="itemSave">儲存</button>
+      <button type="button" class="btn" value="cancel" id="itemCancel" data-i18n="sp.cancel">取消</button>
+      <button type="submit" class="btn primary" id="itemSave" data-i18n="sp.save">儲存</button>
     </div>
   </form>
 </dialog>
