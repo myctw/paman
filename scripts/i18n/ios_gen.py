@@ -80,7 +80,7 @@ TPL = """
         <div class="phone" aria-hidden="true"><div class="scr">
           <div class="dlg">
             <div class="nav"><span>{dCancel}</span><span>{mAddHome}</span><span class="add hl">{dAdd}</span></div>
-            <div class="box"><span class="ap"></span><div><div class="name">{short}</div><div class="addr">blog.myctw.cc/currencypaman</div></div></div>
+            <div class="box"><span class="ap"></span><div><div class="name">{short}</div><div class="addr">blog.myctw.cc/paman</div></div></div>
             <div class="sw"><span>{dWebApp}</span><span class="tog"></span></div>
           </div>
         </div></div>
