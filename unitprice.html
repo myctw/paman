@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant" data-i18n-title="up.title" data-i18n-desc="up.desc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="i18n.js?v=20261216"></script>
+<script src="i18n/common.js?v=20261216"></script>
+<script src="i18n/unitprice.js?v=20261216"></script>
+<title>比價單價王</title>
+<meta name="description" content="同樣的商品有不同包裝,輸入價格和包裝,換算成相同單位,找出單位價格最划算的那一個。">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ff7a6b">
+<script>
+(function(){
+  var t=null; try{t=localStorage.getItem("theme")}catch(e){}
+  if(t!=="light"&&t!=="dark") t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+  document.documentElement.dataset.theme=t;
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css?v=20261216">
+<script type="module" src="up-app.js?v=20261216"></script>
+<link rel="modulepreload" href="up-calc.js?v=20261216">
+<link rel="modulepreload" href="up-store-cloud.js?v=20261216">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
+<style>
+#upapp{max-width:760px}
+.panel{padding:20px 22px;margin-bottom:16px}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 20px;border:2px solid var(--line);border-radius:16px;background:var(--field);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.primary{border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);box-shadow:0 6px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.btn.small{min-height:36px;padding:4px 14px;border-radius:12px;font-size:.9rem}
+.btn.danger{color:var(--err)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btns.full>*{flex:1 1 120px}
+.f{display:block}
+.f .lbl{display:block;margin-bottom:4px;font-size:.85rem;font-weight:500;color:var(--muted)}
+.f input,.f select{width:100%;min-width:0;min-height:48px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:var(--field)}
+.f input.money{font:600 1.3rem var(--rune);font-variant-numeric:tabular-nums}
+.hint{margin:4px 2px 0;color:var(--muted);font-size:.8rem}
+
+/* 登入卡片 */
+.acct{margin-bottom:16px;padding:16px 20px}
+.acct h2{margin:0 0 8px;font:700 1.05rem var(--sans)}
+.acct ul{margin:0 0 12px;padding-left:1.2em;font-size:.9rem}
+.acct li{margin:2px 0}
+.acct .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.gbtn{gap:10px}
+.gbtn .g{width:20px;height:20px;flex:none}
+.banner{margin-bottom:16px;padding:12px 18px;border-radius:16px;background:color-mix(in srgb,var(--accent2) 22%,var(--field));font-size:.9rem}
+
+/* 分頁籤 */
+.tabs{display:flex;gap:6px;margin-bottom:16px;padding:4px;border-radius:999px;background:var(--field);border:2px solid var(--line)}
+.tabs button{flex:1;min-height:42px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}
+.tabs button[aria-selected=true]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+
+/* 比單價 */
+.cmphead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:14px}
+.chip{display:inline-block;padding:2px 12px;border-radius:999px;background:var(--mint);font-size:.8rem;font-weight:700;color:var(--ink)}
+.chip.new{background:var(--line)}
+.opts{display:grid;gap:12px;margin:16px 0 12px}
+.opt{position:relative;padding:14px 16px;border:2px solid var(--line);border-radius:18px;background:var(--field)}
+.opt.win{border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,var(--field))}
+.opt .oh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.opt .oh b{font-size:.95rem}
+.opt .x{margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;font-size:1.3rem;line-height:1}
+.opt .x:hover{background:var(--line);color:var(--err)}
+.og{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.og .c-price{grid-column:1/-1}
+@media (min-width:600px){
+  .og{grid-template-columns:repeat(6,1fr)}
+  .og .c-brand,.og .c-place,.og .c-qty,.og .c-su{grid-column:span 3}
+  .og .c-price,.og .c-n,.og .c-bu{grid-column:span 2}
+}
+.og input:disabled{opacity:.45}
+.opt .f input,.opt .f select{background:var(--bg1)}
+:root[data-theme=dark] .opt .f input,:root[data-theme=dark] .opt .f select{background:var(--field)}
+.res{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:10px;padding-top:10px;border-top:2px dashed var(--line);font-size:.9rem;color:var(--muted)}
+.res .upv{font:600 1.35rem var(--rune);font-variant-numeric:tabular-nums;color:var(--num)}
+.res .sub{font-size:.85rem}
+.res .tag{margin-left:auto;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
+.res .tag.best{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+.res .tag.more{background:var(--line);color:var(--ink)}
+.res .tag.bad{background:transparent;color:var(--err);padding:0}
+.crown{width:16px;height:16px;vertical-align:-2px;fill:currentColor}
+.addopt{width:100%;border-style:dashed;margin-bottom:16px}
+.hist{margin-top:14px;padding-top:14px;border-top:2px dashed var(--line)}
+.hist h3{margin:0 0 8px;font:700 1rem var(--sans)}
+
+/* 紀錄、大家的價格 */
+.switch{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700}
+.switch input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.search{margin-bottom:12px}
+.list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.rec{min-width:0;border-radius:16px;background:var(--field)}
+.rec .rh{display:flex;align-items:center;gap:10px;padding:12px 14px 12px 16px}
+.rec .main{flex:1;min-width:0}
+.rec .main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec .main .sum,.rec .main .best1{white-space:normal}
+.rec .sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:2px;font-size:.9rem}
+.rec .sum .best1{color:var(--ink)}
+.rec .sum .best1 .crown{color:var(--accent2)}
+.rec .sum .best2{color:var(--muted);font-size:.85rem}
+.rec .sum .v{font:600 1rem var(--rune);color:var(--num)}
+.rec .date{display:block;color:var(--muted);font-size:.8rem}
+.tscroll{overflow-x:auto;margin-bottom:12px}
+.tscroll .otab{margin:0;min-width:480px}
+.rec .chip{margin-left:6px;vertical-align:1px}
+.rec .rd{padding:0 14px 14px}
+.otab{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:.9rem}
+.otab th,.otab td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.otab th{font-size:.8rem;font-weight:500;color:var(--muted)}
+.otab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.otab tr.win td{font-weight:700}
+.otab tr.win td.n{color:var(--num)}
+.empty{padding:18px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+  <hr>
+  <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+  <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+  <a href="units.html" data-i18n="nav.units">單位轉換</a>
+  <a href="split.html" data-i18n="nav.split">分帳達人</a>
+  <a href="unitprice.html" aria-current="page" data-i18n="nav.unitprice">比價單價王</a>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
+  <hr>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
+</nav>
+<div class="wrap">
+  <header>
+    <div class="titlebar"><h1 data-i18n="up.title">比價單價王</h1></div>
+    <div class="stamp" data-i18n="up.lede">同一樣商品總有不同包裝和容量,大包裝不一定比較便宜。輸入每種包裝的價格與規格,比價單價王幫你換算成相同單位,馬上找出最划算的,還能記下來,下次購物直接對照。</div>
+  </header>
+
+  <div id="upapp">
+    <div id="acct"></div>
+
+    <div class="tabs" role="tablist" aria-label="比價單價王">
+      <button type="button" role="tab" id="t-compare" aria-controls="p-compare" aria-selected="true" data-tab="compare" data-i18n="up.tab.compare">比單價</button>
+      <button type="button" role="tab" id="t-records" aria-controls="p-records" aria-selected="false" data-tab="records" data-i18n="up.tab.records">我的紀錄</button>
+      <button type="button" role="tab" id="t-browse" aria-controls="p-browse" aria-selected="false" data-tab="browse" data-i18n="up.tab.browse">大家的價格</button>
+    </div>
+
+    <section class="card panel" role="tabpanel" id="p-compare" aria-labelledby="t-compare">
+      <div class="cmphead">
+        <span class="chip new" id="cmpState" data-i18n="up.newItem">新的比較</span>
+        <button type="button" class="btn small" id="newBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="up.newBtn">新比較商品</span></button>
+      </div>
+      <label class="f"><span class="lbl" data-i18n="up.name">商品</span><input id="pname" maxlength="60" autocomplete="off" required aria-required="true" placeholder="必填,例如:鮮奶、衛生紙、洗衣精" data-i18n-attr="placeholder:up.namePh"></label>
+      <p class="hint" style="margin:12px 2px 0" data-i18n="up.packHint">包裝分兩層:例如衛生紙一袋 12 包、每包 100 抽,就填數量 12、大單位「包」、每包內容量 100、小單位「抽」。單瓶、單盒的數量填 1 或留空。</p>
+      <div class="opts" id="opts"></div>
+      <button type="button" class="btn addopt" id="addOpt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="up.add">新增組合</span></button>
+      <div class="btns full">
+        <button type="button" class="btn primary" id="saveBtn" data-i18n="up.save">儲存</button>
+        <button type="button" class="btn" id="histBtn" aria-expanded="false" aria-controls="hist" data-i18n="up.history">紀錄</button>
+        <button type="button" class="btn" id="clearBtn" data-i18n="up.clear">清除</button>
+      </div>
+      <div class="hist" id="hist" hidden></div>
+    </section>
+
+    <section class="card panel" role="tabpanel" id="p-records" aria-labelledby="t-records" hidden>
+      <label class="switch"><input type="checkbox" id="shareSw" checked><span data-i18n="up.share">分享到「大家的價格」</span></label>
+      <p class="hint" style="margin:6px 0 16px" data-i18n="up.shareHint">開啟後,你儲存的比較會匿名出現在「大家的價格」。只分享商品名稱、價格、規格和購買地點,不會帶上你的帳號或任何能認出你的資料。</p>
+      <label class="f search"><span class="lbl" data-i18n="up.search">搜尋商品</span><input id="recQ" type="search" autocomplete="off"></label>
+      <div class="list" id="recList"></div>
+    </section>
+
+    <section class="card panel" role="tabpanel" id="p-browse" aria-labelledby="t-browse" hidden>
+      <p class="hint" style="margin:0 0 12px" data-i18n="up.brHint">大家匿名分享的比價結果,看看別人在哪裡買到最划算的價格。</p>
+      <div class="cmphead" style="align-items:flex-end">
+        <label class="f search" style="flex:1;margin:0"><span class="lbl" data-i18n="up.search">搜尋商品</span><input id="brQ" type="search" autocomplete="off"></label>
+        <button type="button" class="btn small" id="brRefresh" style="min-height:48px" data-i18n="up.refresh">重新整理</button>
+      </div>
+      <div class="list" id="brList" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+  <footer>
+    <span data-i18n="foot.author">作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題" data-i18n-attr="aria-label:theme.aria">
+      <button type="button" data-theme="light" aria-pressed="false" data-i18n="theme.light">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false" data-i18n="theme.dark">深色</button>
+    </div>
+  </footer>
+</div>
+</div>
+
+<script src="common.js?v=20261216"></script>
+</body>
+</html>

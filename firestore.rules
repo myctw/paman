@@ -169,5 +169,55 @@ service cloud.firestore {
         && existsAfter(uidPath(code))
         && request.resource.data.deleteAt == getAfter(planPath(code)).data.deleteAt;
     }
+
+    // ---------- 比價單價王(unitprice.html) ----------
+    // 選項(組合)內容是字串;只限制數量與大小,不逐項檢查
+    function validUpOpts(o) { return o is list && o.size() >= 1 && o.size() <= 12; }
+    function upPubPath(pid) { return /databases/$(db)/documents/users/$(request.auth.uid)/upPub/$(pid); }
+    function upSharedPath(pid) { return /databases/$(db)/documents/upShared/$(pid); }
+
+    // 我的比較紀錄:只有自己讀寫
+    match /users/{u}/up/{id} {
+      allow read, delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['name', 'opts', 'pub', 'createdAt', 'updatedAt'])
+        && validName(request.resource.data.name, 60)
+        && validUpOpts(request.resource.data.opts)
+        && (request.resource.data.pub == null || request.resource.data.pub is string)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // 「這份公開價格是我分享的」標記:只能和新的公開價格同一批建立,別人的分享不能認領
+    match /users/{u}/upPub/{pid} {
+      allow read, delete: if signedIn() && request.auth.uid == u;
+      allow create: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['rid'])
+        && request.resource.data.rid is string
+        && !exists(upSharedPath(pid)) && existsAfter(upSharedPath(pid));
+    }
+
+    // 分享設定
+    match /upPrefs/{u} {
+      allow read: if signedIn() && request.auth.uid == u;
+      allow write: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['share'])
+        && request.resource.data.share is bool;
+    }
+
+    // 大家的價格:登入(含匿名)就能看;文件裡沒有任何帳號資訊,靠上面的標記證明是誰的
+    function validShared() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'key', 'opts', 'updatedAt'])
+        && validName(d.name, 60) && d.key is string && d.key.size() <= 60
+        && validUpOpts(d.opts)
+        && d.updatedAt == request.time;
+    }
+    match /upShared/{pid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validShared() && existsAfter(upPubPath(pid));
+      allow update: if signedIn() && validShared() && exists(upPubPath(pid));
+      allow delete: if signedIn() && exists(upPubPath(pid));
+    }
   }
 }

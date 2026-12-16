@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="i18n.js?v=20261215"></script>
-<script src="i18n/common.js?v=20261215"></script>
-<script src="i18n/units.js?v=20261215"></script>
+<script src="i18n.js?v=20261216"></script>
+<script src="i18n/common.js?v=20261216"></script>
+<script src="i18n/units.js?v=20261216"></script>
 <title>單位轉換</title>
 <meta name="description" content="長度、重量、時間單位換算:輸入數值與單位,一次看到所有換算結果。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261215">
+<link rel="stylesheet" href="common.css?v=20261216">
 <style>
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:760px}
 .conv{min-width:0}
@@ -55,6 +55,7 @@
   <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
   <a href="units.html" aria-current="page" data-i18n="nav.units">單位轉換</a>
   <a href="split.html" data-i18n="nav.split">分帳達人</a>
+  <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
   <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
   <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
   <hr>
@@ -81,7 +82,7 @@
 </div>
 </div>
 
-<script src="common.js?v=20261215"></script>
+<script src="common.js?v=20261216"></script>
 <script>
 const T = I18N.t, LOCALE = {"zh-Hant":"zh-TW","zh-Hans":"zh-CN","en":"en-US","ja":"ja-JP","ko":"ko-KR"}[I18N.lang] || "zh-TW";
 // 每個單位換算成基準單位(長度:公尺,重量:公斤,時間:秒)的倍數;名稱從字典 un.u.<代號> 取
