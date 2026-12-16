@@ -108,7 +108,9 @@
     code = norm(code); if (!code) return;
     set("lang", code);
     var u = new URL(location.href); u.searchParams.delete("lang");
-    location.replace(u.toString());
+    // 網址帶 #xxx 時,換成同一個網址只會跳錨點、不會重新載入,所以這種情況直接 reload
+    if (u.href === location.href) location.reload();
+    else location.replace(u.toString());
   }
 
   // 選單裡的語言切換(common.js 建好選單後呼叫)
