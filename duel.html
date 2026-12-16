@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-Hant" data-i18n-title="duel.title" data-i18n-desc="duel.desc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="i18n.js?v=20261216b"></script>
+<script src="i18n/common.js?v=20261217b"></script>
+<script src="i18n/duel.js?v=20261217"></script>
+<title>動物射擊對決</title>
+<meta name="description" content="兔子和熊貓的像素風對決小遊戲:在棋盤上移動、射擊、打開木箱拿到炸彈和機關,把對手的三顆心打光就贏了。">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ff7a6b">
+<script>
+(function(){
+  var t=null; try{t=localStorage.getItem("theme")}catch(e){}
+  if(t!=="light"&&t!=="dark") t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+  document.documentElement.dataset.theme=t;
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css?v=20261217">
+<script type="module" src="duel/main.js?v=20261217"></script>
+<link rel="modulepreload" href="duel/sim.js?v=20261217">
+<link rel="modulepreload" href="duel/ai.js?v=20261217">
+<link rel="modulepreload" href="duel/sprites.js?v=20261217">
+<style>
+#duel{max-width:760px}
+[hidden]{display:none!important}
+.panel{padding:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 22px;border:2px solid var(--line);border-radius:16px;background:var(--field);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.primary{border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);box-shadow:0 6px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.btn.big{min-height:60px;font-size:1.2rem;padding:10px 40px}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* 選單 */
+.vs{display:flex;align-items:center;justify-content:center;gap:clamp(12px,6vw,48px);margin:6px 0 18px}
+.vs figure{margin:0;display:grid;justify-items:center;gap:8px}
+.vs .hero{width:clamp(80px,22vw,128px);height:auto;animation:hop 1.6s ease-in-out infinite}
+.vs figure:last-child .hero{animation-delay:-.8s}
+.vs figcaption{font-weight:700}
+.vs .vsTxt{font:600 clamp(1.8rem,7vw,2.6rem) var(--rune);color:var(--accent);letter-spacing:.04em}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.vs .hero{animation:none}}
+.lvlttl{text-align:center;font-weight:700;margin:0 0 8px}
+.lvl{display:flex;justify-content:center;gap:8px;margin:0 auto 20px;padding:5px;border-radius:18px;background:var(--field);width:max-content;max-width:100%}
+.lvl button{min-height:44px;min-width:84px;padding:6px 16px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}
+.lvl button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
+.startrow{display:flex;justify-content:center}
+.howto{margin-top:20px;border-top:1px dashed var(--line);padding-top:14px}
+.howto summary{cursor:pointer;font-weight:700}
+.howto ul{margin:10px 0 0;padding-left:1.2em;line-height:1.8;color:var(--muted)}
+.howto kbd{font:600 .8rem var(--rune);padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+
+/* 對戰畫面 */
+#game{display:grid;justify-items:center;gap:10px}
+.hud{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.side{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--field);border:2px solid transparent;min-width:0}
+.side.you{border-color:var(--team)}
+.side.right{flex-direction:row-reverse;text-align:right}
+.side>canvas{width:32px;height:32px;flex:none}
+.side .info{min-width:0}
+.side .who{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .who b{color:var(--team)}
+.side .hearts,.side .items{display:flex;gap:3px;align-items:center}
+.side.right .hearts,.side.right .items{justify-content:flex-end}
+.side .hearts canvas{width:14px;height:12px}
+.side .items{margin-top:2px}
+.side .items canvas{width:16px;height:16px;opacity:.18;filter:grayscale(1)}
+.side .items canvas.got{opacity:1;filter:none}
+.hud .mid{display:flex;flex-direction:column;align-items:center;gap:3px}
+.clock{font:600 .72rem/1 var(--sans);color:var(--muted);white-space:nowrap}
+.clock.warn{color:#b56ae0}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.iconbtn svg{width:20px;height:20px;fill:currentColor}
+
+.stage{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px #5b4a3a,0 10px 24px rgba(0,0,0,.25);max-width:100%;touch-action:none}
+.stage canvas{display:block;width:100%;height:auto}
+.ov{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.ov[data-kind="pause"],.ov[data-kind="end"]{background:rgba(20,16,30,.6)}
+.ov .num{font:600 clamp(4rem,18vw,7rem)/1 var(--rune)}
+.ov .num.bump{animation:bump .5s ease-out}
+@keyframes bump{from{transform:scale(1.5);opacity:.4}to{transform:scale(1);opacity:1}}
+.ov .whoami{font-size:clamp(1rem,4.4vw,1.4rem);font-weight:900;margin-top:6px;background:rgba(0,0,0,.35);padding:4px 14px;border-radius:999px}
+.ov .whoami b{text-shadow:none;background:#fff;padding:0 8px;border-radius:8px}
+.ov .result{font:900 clamp(2rem,9vw,3.2rem)/1.1 var(--sans);margin-bottom:4px}
+.ov .result[data-r="win"]{color:#ffe066}
+.ov .result[data-r="lose"]{color:#c9d2ff}
+.ov .sub{opacity:.85;margin-bottom:16px}
+.ov .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ov .btn{text-shadow:none}
+.banner{position:absolute;left:50%;top:8px;transform:translate(-50%,-140%);transition:transform .25s;background:rgba(20,16,30,.8);color:#fff;padding:6px 14px;border-radius:999px;font-weight:700;font-size:.9rem;white-space:nowrap;pointer-events:none}
+.banner.show{transform:translate(-50%,0)}
+
+/* 手機按鍵:左手十字鍵、右手三顆攻擊鍵 */
+.pad{display:none;width:100%;max-width:520px;justify-content:space-between;align-items:center;padding:4px 6px 10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+@media (pointer:coarse){.pad{display:flex}.keys{display:none}}
+.dpad{position:relative;width:148px;height:148px;touch-action:none}
+.dpad i{position:absolute;width:50px;height:50px;background:#4a4f5c;border:3px solid #2d313a;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.dpad i::after{content:"";position:absolute;left:50%;top:50%;border:9px solid transparent;transform:translate(-50%,-50%)}
+.dpad .u{left:49px;top:0;border-radius:10px 10px 0 0}.dpad .u::after{border-bottom-color:#cfd5e2;margin-top:-5px}
+.dpad .d{left:49px;bottom:0;border-radius:0 0 10px 10px}.dpad .d::after{border-top-color:#cfd5e2;margin-top:5px}
+.dpad .l{left:0;top:49px;border-radius:10px 0 0 10px}.dpad .l::after{border-right-color:#cfd5e2;margin-left:-5px}
+.dpad .r{right:0;top:49px;border-radius:0 10px 10px 0}.dpad .r::after{border-left-color:#cfd5e2;margin-left:5px}
+.dpad .c{left:49px;top:49px;border-width:0 0;background:#4a4f5c;box-shadow:none}
+.dpad .c::after{display:none}
+.dpad[data-dir="up"] .u,.dpad[data-dir="down"] .d,.dpad[data-dir="left"] .l,.dpad[data-dir="right"] .r{background:var(--accent);box-shadow:none}
+.acts{position:relative;width:176px;height:150px}
+.act{position:absolute;border-radius:50%;border:3px solid #2d313a;display:grid;place-items:center;font-weight:900;color:#fff;cursor:pointer;touch-action:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+.act.on{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.act.shoot{right:0;bottom:4px;width:96px;height:96px;background:#e2574c;font-size:1.05rem}
+.act.small{width:58px;height:58px;background:#5c6475;font-size:.7rem;line-height:1}
+.act.small .ico canvas{width:28px;height:28px;display:block;margin:0 auto 1px}
+.act.bomb{left:0;bottom:0}
+.act.turret{left:30px;top:0}
+.act.locked{background:#3a3e48;color:#9aa1b0}
+.act.locked .ico{opacity:.35;filter:grayscale(1)}
+.act.locked::before{content:"";position:absolute;right:-2px;top:-2px;width:18px;height:18px;border-radius:50%;background:#2d313a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23cfd5e2' d='M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/12px no-repeat}
+.keys{font-size:.85rem;color:var(--muted);text-align:center;line-height:1.7}
+.keys kbd{font:600 .78rem var(--rune);padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+body.playing header .stamp{display:none}
+body.playing .totop{display:none!important}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+  <hr>
+  <details class="navgroup" data-group="games" open>
+    <summary data-i18n="nav.g.games">遊戲區</summary>
+    <a href="duel.html" aria-current="page" data-i18n="nav.duel">動物射擊對決</a>
+  </details>
+  <details class="navgroup" data-group="tools" open>
+    <summary data-i18n="nav.g.tools">工具區</summary>
+    <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+    <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+    <a href="units.html" data-i18n="nav.units">單位轉換</a>
+    <a href="split.html" data-i18n="nav.split">分帳達人</a>
+    <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
+  </details>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
+  <hr>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
+</nav>
+<div class="wrap">
+  <header>
+    <div class="titlebar"><h1 data-i18n="duel.title">動物射擊對決</h1></div>
+    <div class="stamp" data-i18n="duel.lede">兔子和熊貓在棋盤上一決勝負:只能上下左右移動,用手槍射擊對手,打開木箱拿到炸彈和機關。子彈飛得不快,看到了就躲得掉。先把對手的三顆心打光就贏了。</div>
+  </header>
+
+  <div id="duel">
+    <section class="card panel" id="menu">
+      <div class="vs">
+        <figure><canvas id="mRabbit"></canvas><figcaption data-i18n="duel.a.rabbit">兔子</figcaption></figure>
+        <b class="vsTxt">VS</b>
+        <figure><canvas id="mPanda"></canvas><figcaption data-i18n="duel.a.panda">熊貓</figcaption></figure>
+      </div>
+      <p class="lvlttl" id="lvlTtl" data-i18n="duel.level">難度</p>
+      <div class="lvl" id="lvl" role="radiogroup" aria-labelledby="lvlTtl">
+        <button type="button" role="radio" data-lv="easy" data-i18n="duel.lv.easy">簡單</button>
+        <button type="button" role="radio" data-lv="normal" data-i18n="duel.lv.normal">普通</button>
+        <button type="button" role="radio" data-lv="hard" data-i18n="duel.lv.hard">困難</button>
+      </div>
+      <div class="startrow"><button type="button" class="btn primary big" id="startBtn" data-i18n="duel.start">開始遊戲</button></div>
+      <details class="howto">
+        <summary data-i18n="duel.howto">怎麼玩</summary>
+        <ul>
+          <li data-i18n="duel.h1">開始後隨機分配你是兔子或熊貓,倒數 5 秒後開打,對手由電腦控制。</li>
+          <li data-i18n="duel.h2">只能上下左右一格一格移動。手槍朝面向的方向射擊,子彈速度不快,看到就閃開。</li>
+          <li data-i18n="duel.h3">打破木箱可能拿到炸彈或機關,拿到後這一局可以無限使用。炸彈會往四個方向噴火 2 格,小心別炸到自己;機關放在面前,每 2 秒自動朝同一個方向發射。</li>
+          <li data-i18n="duel.h4">每人 3 顆心,先把對手打倒就贏了。開打 90 秒後最外圈會出現毒霧,待在裡面超過 3 秒就扣 1 顆心。</li>
+          <li data-i18n-html="duel.h5">鍵盤:<kbd>方向鍵</kbd>/<kbd>WASD</kbd> 移動、<kbd>空白</kbd>/<kbd>J</kbd> 射擊、<kbd>K</kbd> 炸彈、<kbd>L</kbd> 機關、<kbd>P</kbd> 暫停。手機會出現十字鍵和攻擊鍵。</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="game" hidden>
+      <div class="hud" id="hud">
+        <div class="side" id="hud0"></div>
+        <div class="mid"><button type="button" class="iconbtn" id="pauseBtn" aria-label="暫停" data-i18n-attr="aria-label:duel.pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button><span class="clock" id="clock"></span></div>
+        <div class="side right" id="hud1"></div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="cv" width="208" height="176" role="img" aria-label="對戰畫面" data-i18n-attr="aria-label:duel.board"></canvas>
+        <div class="banner" id="banner" role="status" aria-live="polite"></div>
+        <div class="ov" id="ov" hidden>
+          <div id="ovCount"><div class="num" id="ovNum">5</div><div class="whoami" id="ovWho"></div></div>
+          <div id="ovPause">
+            <div class="result" data-i18n="duel.paused">已暫停</div>
+            <div class="btns" style="margin-top:14px">
+              <button type="button" class="btn primary" id="resumeBtn" data-i18n="duel.resume">繼續</button>
+              <button type="button" class="btn" id="quitBtn" data-i18n="duel.quit">回到選單</button>
+            </div>
+          </div>
+          <div id="ovEnd">
+            <div class="result" id="ovResult"></div>
+            <div class="sub" id="ovLevel"></div>
+            <div class="btns">
+              <button type="button" class="btn primary" id="againBtn" data-i18n="duel.again">再玩一次</button>
+              <button type="button" class="btn" id="menuBtn" data-i18n="duel.quit">回到選單</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pad" id="pad">
+        <div class="dpad" id="dpad" role="group" aria-label="移動" data-i18n-attr="aria-label:duel.move"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><i class="c"></i></div>
+        <div class="acts">
+          <button type="button" class="act small turret locked" id="bTurret" aria-label="機關" data-i18n-attr="aria-label:duel.item.turret"><span><span class="ico"></span><span data-i18n="duel.item.turret">機關</span></span></button>
+          <button type="button" class="act small bomb locked" id="bBomb" aria-label="炸彈" data-i18n-attr="aria-label:duel.item.bomb"><span><span class="ico"></span><span data-i18n="duel.item.bomb">炸彈</span></span></button>
+          <button type="button" class="act shoot" id="bShoot" data-i18n="duel.shoot">射擊</button>
+        </div>
+      </div>
+      <p class="keys" data-i18n-html="duel.keys"><kbd>方向鍵</kbd>/<kbd>WASD</kbd> 移動・<kbd>空白</kbd>/<kbd>J</kbd> 射擊・<kbd>K</kbd> 炸彈・<kbd>L</kbd> 機關・<kbd>P</kbd> 暫停</p>
+    </section>
+  </div>
+
+  <footer>
+    <span data-i18n="foot.author">作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題" data-i18n-attr="aria-label:theme.aria">
+      <button type="button" data-theme="light" aria-pressed="false" data-i18n="theme.light">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false" data-i18n="theme.dark">深色</button>
+    </div>
+  </footer>
+</div>
+</div>
+
+<script src="common.js?v=20261217b"></script>
+</body>
+</html>

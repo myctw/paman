@@ -63,6 +63,16 @@
     tog.innerHTML = '<svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' + T("nav.toggle");
     nav.insertBefore(tog, nav.firstChild);
     if (window.I18N) menu.appendChild(I18N.switcher()); // 語言切換放在選單最下面
+    // 選單分類:記住使用者展開或收合的狀態(各頁共用);目前這頁所在的分類一定展開
+    menu.querySelectorAll("details.navgroup").forEach(function(d){
+      var key = "navgroup-" + d.dataset.group, v = null;
+      try { v = localStorage.getItem(key); } catch(e){}
+      if (d.querySelector("[aria-current=page]")) d.open = true;
+      else if (v === "1" || v === "0") d.open = v === "1";
+      d.querySelector("summary").addEventListener("click", function(){
+        setTimeout(function(){ try { localStorage.setItem(key, d.open ? "1" : "0"); } catch(e){} }, 0);
+      });
+    });
     nav.appendChild(menu);
     function setOpen(on){ nav.classList.toggle("open", on); tog.setAttribute("aria-expanded", on); }
     tog.addEventListener("click", function(){ setOpen(!nav.classList.contains("open")); });

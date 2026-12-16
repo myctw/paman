@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="i18n.js?v=20261216b"></script>
-<script src="i18n/common.js?v=20261216"></script>
+<script src="i18n/common.js?v=20261217b"></script>
 <script src="i18n/android.js?v=20261216"></script>
 <title>Android 加入主畫面教學|多幣別匯率計算機</title>
 <meta name="description" content="用 Android 手機的 Chrome,把多幣別匯率計算機加到主畫面,像 App 一樣一點就開。">
@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261216">
+<link rel="stylesheet" href="common.css?v=20261217">
 <style>
 /* 與 index.html 相同的夏日色票 */
 :root{
@@ -165,11 +165,18 @@ footer{margin-top:28px;color:var(--muted);font-size:.85rem;display:flex;flex-wra
   <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
   <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
   <hr>
-  <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
-  <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
-  <a href="units.html" data-i18n="nav.units">單位轉換</a>
-  <a href="split.html" data-i18n="nav.split">分帳達人</a>
-  <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
+  <details class="navgroup" data-group="games" open>
+    <summary data-i18n="nav.g.games">遊戲區</summary>
+    <a href="duel.html" data-i18n="nav.duel">動物射擊對決</a>
+  </details>
+  <details class="navgroup" data-group="tools" open>
+    <summary data-i18n="nav.g.tools">工具區</summary>
+    <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+    <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+    <a href="units.html" data-i18n="nav.units">單位轉換</a>
+    <a href="split.html" data-i18n="nav.split">分帳達人</a>
+    <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
+  </details>
   <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
   <a href="android.html" aria-current="page" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
   <hr>
@@ -303,6 +310,6 @@ footer{margin-top:28px;color:var(--muted);font-size:.85rem;display:flex;flex-wra
   </footer>
 </div>
 </div>
-<script src="common.js?v=20261216"></script>
+<script src="common.js?v=20261217b"></script>
 </body>
 </html>
