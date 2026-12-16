@@ -6,7 +6,10 @@ var T = function (k, v) { return window.I18N ? I18N.t(k, v) : k; };
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function say(msg, ms) { if (window.toast) window.toast(msg, ms); }
-function day(t) { return new Date(t).toLocaleDateString("zh-TW", { year: "numeric", month: "numeric", day: "numeric" }); }
+var LOCALE = { "zh-Hant": "zh-TW", "zh-Hans": "zh-CN", en: "en-US", ja: "ja-JP", ko: "ko-KR" }[window.I18N ? I18N.lang : "zh-Hant"] || "zh-TW";
+function day(t) { return new Date(t).toLocaleDateString(LOCALE, { year: "numeric", month: "numeric", day: "numeric" }); }
+// 「每包」這類說法用單數(英文 pack 而不是 packs);沒有單數字串的語言就用一般名稱
+function buOne(k) { var s = T("up.bu1." + k); return s === "up.bu1." + k ? T("up.bu." + k) : s; }
 function errText(e) { return (e && (e.code || e.message)) || String(e); }
 
 var store = createLocalStore(), records = [], shared = null, tab = "compare";
@@ -40,14 +43,14 @@ function smallSelect(sel) {
   }).join("");
 }
 var CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
-function perLabel(up, o) { return up.group === "each" ? T("up.perBig", { bu: T("up.bu." + o.bu) }) : T("up.per." + up.group, { u: T("up.su." + o.su) }); }
+function perLabel(up, o) { return up.group === "each" ? T("up.perBig", { bu: buOne(o.bu) }) : T("up.per." + up.group, { u: T("up.su." + o.su) }); }
 // 包裝:「12 包 × 100 抽」;沒填小單位時只有「10 顆」
 function packText(o) {
   var s = (o.n || "1") + " " + T("up.bu." + o.bu);
   if (o.su) s += " × " + o.qty + " " + T("up.su." + o.su);
   return s;
 }
-// 最划算的組合寫成一句話:在全聯買的林鳳營鮮奶(1 瓶 × 936 毫升)最便宜
+// 最划算的組合寫成一句話:在好市多買的五月花衛生紙(24 包 × 110 抽)最便宜
 function bestLine(rec) {
   var opts = rec.opts.map(normOpt), r = rank(opts);
   if (!r.best.length) return "";
@@ -92,7 +95,7 @@ function renderOpts() {
       field("c-price", "price", esc(T("up.price")), 'class="money" inputmode="decimal" placeholder="$"', o.price) +
       field("c-n", "n", esc(T("up.n")), 'class="money" inputmode="decimal" placeholder="1"', o.n) +
       '<label class="f c-bu"><span class="lbl">' + esc(T("up.bu")) + '</span><select data-f="bu">' + bigSelect(o.bu) + "</select></label>" +
-      field("c-qty", "qty", '<span class="perbu">' + esc(T("up.qty", { bu: T("up.bu." + o.bu) })) + "</span>", 'class="money" inputmode="decimal"' + (o.su ? "" : " disabled"), o.qty) +
+      field("c-qty", "qty", '<span class="perbu">' + esc(T("up.qty", { bu: buOne(o.bu) })) + "</span>", 'class="money" inputmode="decimal"' + (o.su ? "" : " disabled"), o.qty) +
       '<label class="f c-su"><span class="lbl">' + esc(T("up.su")) + '</span><select data-f="su">' + smallSelect(o.su) + "</select></label>" +
       '</div><div class="res" aria-live="polite"></div></div>';
   }).join("");
@@ -106,7 +109,7 @@ function renderResults() {
     if (!row.up) { box.innerHTML = "<span>" + esc(T("up.incomplete")) + "</span>"; return; }
     var o = draft.opts[i];
     var head = "<span>" + esc(perLabel(row.up, o)) + '</span><span class="upv">$' + money(row.up.value) + "</span>" +
-      (o.su && row.up.each !== row.up.value && (Number(o.n) || 1) > 1 ? '<span class="sub">' + esc(T("up.perBig", { bu: T("up.bu." + o.bu) })) + " $" + money(row.up.each) + "</span>" : "");
+      (o.su && row.up.each !== row.up.value && (Number(o.n) || 1) > 1 ? '<span class="sub">' + esc(T("up.perBig", { bu: buOne(o.bu) })) + " $" + money(row.up.each) + "</span>" : "");
     if (row.mismatch) box.innerHTML = head + '<span class="tag bad">' + esc(T("up.mismatch")) + "</span>";
     else if (r.valid < 2) box.innerHTML = head;
     else if (row.best) box.innerHTML = head + '<span class="tag best">' + CROWN + " " + esc(T("up.best")) + "</span>";
@@ -121,7 +124,7 @@ $("opts").addEventListener("input", function (e) {
   if (!f || !card) return;
   var o = draft.opts[+card.dataset.i];
   o[f] = e.target.value;
-  if (f === "bu") card.querySelector(".perbu").textContent = T("up.qty", { bu: T("up.bu." + o.bu) });
+  if (f === "bu") card.querySelector(".perbu").textContent = T("up.qty", { bu: buOne(o.bu) });
   if (f === "su") card.querySelector("[data-f=qty]").disabled = !o.su;
   touch(); renderResults();
 });
@@ -154,6 +157,15 @@ $("addOpt").addEventListener("click", function () {
 function confirmDiscard() { return !draft.dirty || confirm(T("up.confirmNew")); }
 function startDraft(d) { draft = Object.assign(blankDraft(), d || {}); keepDraft(); renderCompare(); }
 $("newBtn").addEventListener("click", function () { if (confirmDiscard()) { startDraft(); $("pname").focus(); } });
+// 範例:同一種衛生紙、不同品牌和包裝(價格僅供示意)
+$("exampleBtn").addEventListener("click", function () {
+  if (!confirmDiscard()) return;
+  startDraft({ name: T("up.exampleName"), opts: [
+    { price: "239", n: "12", bu: "pack", qty: "100", su: "draw", brand: T("up.ex.b1"), place: T("up.ex.p1") },
+    { price: "499", n: "24", bu: "pack", qty: "110", su: "draw", brand: T("up.ex.b2"), place: T("up.ex.p2") }
+  ] });
+  say(T("up.exampleToast"), 4000);
+});
 // 清除:欄位回到預設,但仍是同一筆紀錄(編輯中的話,儲存會覆蓋那一筆)
 $("clearBtn").addEventListener("click", function () {
   if (!confirmDiscard()) return;

@@ -150,7 +150,7 @@
   <div id="upapp">
     <div id="acct"></div>
 
-    <div class="tabs" role="tablist" aria-label="比價單價王">
+    <div class="tabs" role="tablist" aria-label="比價單價王" data-i18n-attr="aria-label:up.title">
       <button type="button" role="tab" id="t-compare" aria-controls="p-compare" aria-selected="true" data-tab="compare" data-i18n="up.tab.compare">比單價</button>
       <button type="button" role="tab" id="t-records" aria-controls="p-records" aria-selected="false" data-tab="records" data-i18n="up.tab.records">我的紀錄</button>
       <button type="button" role="tab" id="t-browse" aria-controls="p-browse" aria-selected="false" data-tab="browse" data-i18n="up.tab.browse">大家的價格</button>
@@ -159,7 +159,10 @@
     <section class="card panel" role="tabpanel" id="p-compare" aria-labelledby="t-compare">
       <div class="cmphead">
         <span class="chip new" id="cmpState" data-i18n="up.newItem">新的比較</span>
+        <span class="btns">
+        <button type="button" class="btn small" id="exampleBtn" data-i18n="up.example">看範例</button>
         <button type="button" class="btn small" id="newBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="up.newBtn">新比較商品</span></button>
+        </span>
       </div>
       <label class="f"><span class="lbl" data-i18n="up.name">商品</span><input id="pname" maxlength="60" autocomplete="off" required aria-required="true" placeholder="必填,例如:鮮奶、衛生紙、洗衣精" data-i18n-attr="placeholder:up.namePh"></label>
       <p class="hint" style="margin:12px 2px 0" data-i18n="up.packHint">包裝分兩層:例如衛生紙一袋 12 包、每包 100 抽,就填數量 12、大單位「包」、每包內容量 100、小單位「抽」。單瓶、單盒的數量填 1 或留空。</p>
