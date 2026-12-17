@@ -6,8 +6,8 @@ export var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export var DIR_NAMES = ["up", "down", "left", "right"];
 
 export var RULES = {
-  walk: 0.2,        // 每 tick 走 0.2 格 = 每秒 4 格
-  bullet: 0.25,     // 子彈每 tick 0.25 格 = 每秒 5 格,看得到就躲得掉
+  walk: 0.25,       // 每 tick 走 0.25 格 = 每秒 5 格
+  bullet: 0.3,      // 子彈每 tick 0.3 格 = 每秒 6 格,看得到就躲得掉
   gunCd: 10,        // 手槍 0.5 秒一發
   fuse: 50,         // 炸彈 2.5 秒爆炸
   flame: 10,        // 火焰停留 0.5 秒
@@ -15,6 +15,7 @@ export var RULES = {
   turretCd: 40,     // 機關每 2 秒發射
   turretFirst: 16,  // 放下後第一發的等待時間
   turretHp: 2,
+  turretLife: 100,  // 機關放下後 5 秒就會消失
   maxTurrets: 2,    // 每人同時最多 2 座,放第 3 座時最舊的會消失
   hp: 3,
   inv: 30,          // 受傷後 1.5 秒無敵
@@ -125,6 +126,11 @@ export function walkable(s, x, y, self) {
 function ev(s, type, data) { data = data || {}; data.type = type; s.events.push(data); }
 
 function move(s, p, dir) {
+  // 走到一半按相反方向:立刻掉頭走回去,不用等走完這一格
+  if (dir && moving(p) && p.tx - p.x === -DIRS[dir][0] && p.ty - p.y === -DIRS[dir][1]) {
+    var ox = p.x, oy = p.y;
+    p.x = p.tx; p.y = p.ty; p.tx = ox; p.ty = oy; p.t = 1 - p.t; p.face = dir;
+  }
   if (moving(p)) {
     p.t += RULES.walk;
     if (p.t < 1 - 1e-6) return;
@@ -208,7 +214,7 @@ function placeTurret(s, p) {
   if (!walkable(s, x, y, p) || pickupAt(s, x, y) >= 0) { ev(s, "blocked", { n: p.n }); return; }
   var mine = s.turrets.filter(function (t) { return t.owner === p.n; });
   if (mine.length >= RULES.maxTurrets) s.turrets.splice(s.turrets.indexOf(mine[0]), 1);
-  s.turrets.push({ id: s.nextId++, owner: p.n, x: x, y: y, dir: p.face, cd: RULES.turretFirst, hp: RULES.turretHp });
+  s.turrets.push({ id: s.nextId++, owner: p.n, x: x, y: y, dir: p.face, cd: RULES.turretFirst, hp: RULES.turretHp, life: RULES.turretLife });
   ev(s, "place", { n: p.n, kind: "turret" });
 }
 
@@ -264,7 +270,8 @@ export function step(s, inputs) {
     if (inp.turret && p.hasTurret) placeTurret(s, p);
   });
 
-  s.turrets.forEach(function (t) {
+  s.turrets.slice().forEach(function (t) {
+    if (--t.life <= 0) { s.turrets.splice(s.turrets.indexOf(t), 1); ev(s, "turretDown", { x: t.x, y: t.y }); return; }
     if (--t.cd > 0) return;
     t.cd = RULES.turretCd;
     fire(s, t.owner, t.x, t.y, t.dir, t.id);

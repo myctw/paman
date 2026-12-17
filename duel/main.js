@@ -295,6 +295,7 @@ function render(alpha, now) {
   });
   s.turrets.forEach(function (t) {
     var who = s.players[t.owner].animal;
+    if (t.life < 20 && (t.life >> 1) & 1) return;   // 快消失時閃爍
     blit(SP.turret[who][t.dir], t.x * TILE, t.y * TILE);
     if (t.hp < 2) box(t.x * TILE + 7, t.y * TILE + 7, 2, 2, "#2f3136");
   });

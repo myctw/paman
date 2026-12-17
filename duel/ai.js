@@ -4,9 +4,9 @@ import { W, H, RULES, DIRS, DIR_NAMES, FLOOR, CRATE, ROCK, idx, inside, pos, cel
 // react:每隔幾個 tick 才重新判斷(越大越遲鈍);aim:看到能打時真的開槍的機率
 // dodge:會不會把子彈算進危險;bomb/turret:有機會時用道具的機率;wander:亂走的機率
 var LEVELS = {
-  easy:   { react: 7, aim: 0.35, dodge: 0.45, bomb: 0.35, turret: 0.25, wander: 0.25, range: 5 },
-  normal: { react: 3, aim: 0.7,  dodge: 0.85, bomb: 0.75, turret: 0.6,  wander: 0.06, range: 7 },
-  hard:   { react: 1, aim: 1,    dodge: 1,    bomb: 1,    turret: 0.9,  wander: 0,    range: 10 }
+  easy:   { react: 9,    aim: 0.26, dodge: 0.34, bomb: 0.26, turret: 0.19, wander: 0.31, range: 4 },
+  normal: { react: 4,    aim: 0.53, dodge: 0.64, bomb: 0.56, turret: 0.45, wander: 0.08, range: 5 },
+  hard:   { react: 1.33, aim: 0.75, dodge: 0.75, bomb: 0.75, turret: 0.68, wander: 0.05, range: 8 }
 };
 var STEP = Math.round(1 / RULES.walk); // 走一格要幾個 tick
 
@@ -119,7 +119,7 @@ export function think(ai, s) {
   var arriving = moving(me) && me.t + RULES.walk >= 1 - 1e-6;
   if (moving(me) && !arriving) return out;
   if (ai.wait > 0) { ai.wait--; return out; }
-  ai.wait = cfg.react - 1;
+  var w = cfg.react - 1; ai.wait = Math.floor(w) + (r() < w % 1 ? 1 : 0);
 
   var here = arriving ? { x: me.tx, y: me.ty } : { x: me.x, y: me.y }, hi = idx(here.x, here.y);
   var map = dangerMap(s, me, r() < cfg.dodge, null);
