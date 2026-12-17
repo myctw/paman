@@ -221,27 +221,40 @@ service cloud.firestore {
     }
 
     // ---------- 動物射擊對決 連線對戰(duel.html) ----------
-    // 房間只用來交換一次連線資訊(SDP);連上後兩台裝置直接傳資料,房主會刪掉這份文件
+    // 房間只用來交換一次連線資訊(SDP);連上後兩台裝置直接傳資料,房主會刪掉這份文件。
+    // 房間 5 分鐘到期(expireAt):到期後不能加入,任何人都可以刪掉;另外在 Firestore「TTL」設定 expireAt,
+    // 讓伺服器自動清掉房主沒刪到的房間。
+    // pub = true 是隨機配對用的公開房間:只能查詢公開房間,私人房間要知道代碼才讀得到。
     match /duelRooms/{code} {
-      // 知道代碼才查得到單一房間;不能列出所有房間
       allow get: if signedIn();
-      allow list: if false;
+      allow list: if signedIn() && resource.data.pub == true;
       allow create: if signedIn()
         && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$')
-        && request.resource.data.keys().hasOnly(['host', 'offer', 'answer', 'guest', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['host', 'offer', 'answer', 'guest', 'pub', 'createdAt', 'alive', 'expireAt'])
         && request.resource.data.host == request.auth.uid
         && request.resource.data.offer is string && request.resource.data.offer.size() < 20000
         && request.resource.data.answer == null
         && request.resource.data.guest == null
-        && request.resource.data.createdAt == request.time;
-      // 加入:只能寫一次回覆,房間建立 1 小時內有效
+        && request.resource.data.pub is bool
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.alive == request.time
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt > request.time + duration.value(1, 'm')
+        && request.resource.data.expireAt < request.time + duration.value(10, 'm');
+      // 加入:只能寫一次回覆,而且房間還沒到期
       allow update: if signedIn()
         && resource.data.answer == null
-        && request.time < resource.data.createdAt + duration.value(1, 'h')
+        && request.time < resource.data.expireAt
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'guest'])
         && request.resource.data.guest == request.auth.uid
         && request.resource.data.answer is string && request.resource.data.answer.size() < 20000;
-      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+      // 房主每 20 秒回報「我還在」(只有公開房間會用)
+      allow update: if signedIn()
+        && resource.data.host == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['alive'])
+        && request.resource.data.alive == request.time;
+      allow delete: if signedIn()
+        && (resource.data.host == request.auth.uid || request.time > resource.data.expireAt);
     }
   }
 }

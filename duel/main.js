@@ -3,7 +3,7 @@ import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./spr
 import { W, H, TPS, RULES, newGame, step, pos, moving, ring } from "./sim.js";
 import { createAI, think } from "./ai.js";
 import { qrCanvas } from "./qr.js";
-import { host, join, validCode } from "./net.js";
+import { host, join, quick, validCode, ROOM_MS } from "./net.js";
 
 var T = window.I18N ? I18N.t : function (k) { return k; };
 function $(id) { return document.getElementById(id); }
@@ -533,13 +533,46 @@ function dropRoomParam() {
   u.searchParams.delete("room");
   history.replaceState(null, "", u.toString());
 }
-function closeRoom() { if (cancelRoom) { cancelRoom(); cancelRoom = null; } }
+function closeRoom() { if (cancelRoom) { cancelRoom(); cancelRoom = null; } stopDeadline(); }
+
+// 房間(和隨機配對)5 分鐘內沒開始就自動關閉:刪掉伺服器上的房間,回到遊戲主頁
+var roomKind = "", roomEnd = 0, roomTimer = 0;
+function startDeadline() { roomEnd = Date.now() + ROOM_MS; resumeDeadline(); }
+function resumeDeadline() { clearInterval(roomTimer); roomTimer = setInterval(tickDeadline, 1000); tickDeadline(); }
+function pauseDeadline() { clearInterval(roomTimer); roomTimer = 0; $("roomTimer").hidden = true; }
+function stopDeadline() { pauseDeadline(); roomEnd = 0; }
+function tickDeadline() {
+  var left = Math.max(0, Math.ceil((roomEnd - Date.now()) / 1000));
+  $("roomTimer").hidden = false;
+  $("roomTimer").textContent = T(roomKind === "quick" ? "duel.net.quickLeft" : "duel.net.closeIn", { t: Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") });
+  if (left > 0) return;
+  var msg = T(roomKind === "quick" ? "duel.net.noMatch" : "duel.net.expired");
+  closeRoom(); dropRoomParam();
+  show("menu");
+  $("netNote").textContent = msg; $("netNote").hidden = false;
+  if (window.toast) toast(msg, 5000);
+}
+function roomScreen(kind, title) {
+  closeRoom();
+  roomKind = kind;
+  $("netNote").hidden = true;
+  show("room");
+  $("roomTtl").textContent = title;
+  $("roomHost").hidden = true; $("roomRetry").hidden = true;
+}
+function netStart(conn) {
+  cancelRoom = null; stopDeadline(); dropRoomParam();
+  var net = { conn: conn, role: conn.role }; wire(net);
+  if (conn.role === "host") hostStart(net); else roomStatus(T("duel.net.waitStart"), true);
+}
+function netFail(key) {
+  cancelRoom = null; stopDeadline(); dropRoomParam();
+  $("roomHost").hidden = true; $("roomRetry").hidden = roomKind === "join";
+  roomStatus(T("duel.net.e." + key), false, true);
+}
 
 function startHost() {
-  closeRoom();
-  show("room");
-  $("roomTtl").textContent = T("duel.net.hostTtl");
-  $("roomHost").hidden = true; $("roomRetry").hidden = true;
+  roomScreen("host", T("duel.net.hostTtl"));
   roomStatus(T("duel.net.making"), true);
   cancelRoom = host({
     ready: function (code) {
@@ -550,35 +583,34 @@ function startHost() {
       $("qr").replaceChildren(q);
       $("roomHost").hidden = false;
       roomStatus(T("duel.net.waiting"), true);
+      startDeadline();
     },
-    joined: function () { roomStatus(T("duel.net.connecting"), true); },
-    open: function (conn) { cancelRoom = null; var net = { conn: conn, role: "host" }; wire(net); hostStart(net); },
-    fail: function (key) {
-      cancelRoom = null;
-      $("roomHost").hidden = true; $("roomRetry").hidden = false;
-      roomStatus(T("duel.net.e." + key), false, true);
-    }
+    joined: function () { pauseDeadline(); roomStatus(T("duel.net.connecting"), true); },
+    open: netStart, fail: netFail
+  });
+}
+
+function startQuick() {
+  roomScreen("quick", T("duel.net.quickTtl"));
+  roomStatus(T("duel.net.searching"), true);
+  startDeadline();
+  cancelRoom = quick({
+    searching: function () { if (!roomTimer && roomEnd) resumeDeadline(); roomStatus(T("duel.net.searching"), true); },
+    waiting: function () { roomStatus(T("duel.net.waitRandom"), true); },
+    joined: function () { pauseDeadline(); roomStatus(T("duel.net.connecting"), true); },
+    open: netStart, fail: netFail
   });
 }
 
 function startJoin(code) {
-  closeRoom();
-  show("room");
-  $("roomTtl").textContent = T("duel.net.joinTtl", { c: code });
-  $("roomHost").hidden = true; $("roomRetry").hidden = true;
+  roomScreen("join", T("duel.net.joinTtl", { c: code }));
   roomStatus(T("duel.net.joining"), true);
-  cancelRoom = join(code, {
-    open: function (conn) {
-      cancelRoom = null; dropRoomParam();
-      var net = { conn: conn, role: "guest" }; wire(net);
-      roomStatus(T("duel.net.waitStart"), true);
-    },
-    fail: function (key) { cancelRoom = null; dropRoomParam(); roomStatus(T("duel.net.e." + key), false, true); }
-  });
+  cancelRoom = join(code, { open: netStart, fail: netFail });
 }
 
 $("hostBtn").addEventListener("click", startHost);
-$("roomRetry").addEventListener("click", startHost);
+$("quickBtn").addEventListener("click", startQuick);
+$("roomRetry").addEventListener("click", function () { if (roomKind === "quick") startQuick(); else startHost(); });
 $("roomCancel").addEventListener("click", function () { closeRoom(); dropRoomParam(); show("menu"); $("hostBtn").focus(); });
 $("joinForm").addEventListener("submit", function (e) {
   e.preventDefault();
