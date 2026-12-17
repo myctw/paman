@@ -1,9 +1,10 @@
+// 遊戲各檔案互相 import 時都帶同一個 ?v= 版本號:改了任何一個檔案就把全部(含 duel.html)一起換新版本,避免瀏覽器混用新舊檔案
 // 動物射擊對決:畫面、操作、遊戲流程(選單 → 倒數 5 秒 → 對戰 → 結果)
-import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js";
-import { W, H, TPS, RULES, newGame, step, pos, moving, ring } from "./sim.js";
-import { createAI, think } from "./ai.js";
-import { qrCanvas } from "./qr.js";
-import { host, join, quick, validCode, ROOM_MS } from "./net.js";
+import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js?v=20261217d";
+import { W, H, TPS, RULES, newGame, step, pos, moving, ring } from "./sim.js?v=20261217d";
+import { createAI, think } from "./ai.js?v=20261217d";
+import { qrCanvas } from "./qr.js?v=20261217d";
+import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261217d";
 
 var T = window.I18N ? I18N.t : function (k) { return k; };
 function $(id) { return document.getElementById(id); }
