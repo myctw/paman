@@ -6,8 +6,8 @@ export var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export var DIR_NAMES = ["up", "down", "left", "right"];
 
 export var RULES = {
-  walk: 0.25,       // 每 tick 走 0.25 格 = 每秒 5 格
-  bullet: 0.3,      // 子彈每 tick 0.3 格 = 每秒 6 格,看得到就躲得掉
+  walk: 0.3125,     // 每 tick 走 0.3125 格 = 每秒 6.25 格
+  bullet: 0.375,    // 子彈每 tick 0.375 格 = 每秒 7.5 格,看得到就躲得掉
   gunCd: 10,        // 手槍 0.5 秒一發
   fuse: 50,         // 炸彈 2.5 秒爆炸
   flame: 10,        // 火焰停留 0.5 秒
@@ -126,6 +126,7 @@ export function walkable(s, x, y, self) {
 function ev(s, type, data) { data = data || {}; data.type = type; s.events.push(data); }
 
 function move(s, p, dir) {
+  var carry = 0;
   // 走到一半按相反方向:立刻掉頭走回去,不用等走完這一格
   if (dir && moving(p) && p.tx - p.x === -DIRS[dir][0] && p.ty - p.y === -DIRS[dir][1]) {
     var ox = p.x, oy = p.y;
@@ -134,12 +135,13 @@ function move(s, p, dir) {
   if (moving(p)) {
     p.t += RULES.walk;
     if (p.t < 1 - 1e-6) return;
+    carry = Math.max(0, p.t - 1);                       // 多走的那一點接到下一格,速度才平順
     p.x = p.tx; p.y = p.ty; p.t = 0;
   }
   if (!dir) return;
   p.face = dir;
   var nx = p.x + DIRS[dir][0], ny = p.y + DIRS[dir][1];
-  if (walkable(s, nx, ny, p)) { p.tx = nx; p.ty = ny; p.t = 0; }
+  if (walkable(s, nx, ny, p)) { p.tx = nx; p.ty = ny; p.t = carry; }
 }
 
 function fire(s, owner, x, y, dir, from) {

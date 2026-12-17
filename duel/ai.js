@@ -4,11 +4,11 @@ import { W, H, RULES, DIRS, DIR_NAMES, FLOOR, CRATE, ROCK, idx, inside, pos, cel
 // react:每隔幾個 tick 才重新判斷(越大越遲鈍);aim:看到能打時真的開槍的機率
 // dodge:會不會把子彈算進危險;bomb/turret:有機會時用道具的機率;wander:亂走的機率
 var LEVELS = {
-  easy:   { react: 9,    aim: 0.26, dodge: 0.34, bomb: 0.26, turret: 0.19, wander: 0.31, range: 4 },
-  normal: { react: 4,    aim: 0.53, dodge: 0.64, bomb: 0.56, turret: 0.45, wander: 0.08, range: 5 },
-  hard:   { react: 1.33, aim: 0.75, dodge: 0.75, bomb: 0.75, turret: 0.68, wander: 0.05, range: 8 }
+  easy:   { react: 11,   aim: 0.21, dodge: 0.27, bomb: 0.21, turret: 0.15, wander: 0.39, range: 3 },
+  normal: { react: 5,    aim: 0.42, dodge: 0.51, bomb: 0.45, turret: 0.36, wander: 0.1,  range: 4 },
+  hard:   { react: 1.67, aim: 0.6,  dodge: 0.6,  bomb: 0.6,  turret: 0.54, wander: 0.06, range: 6 }
 };
-var STEP = Math.round(1 / RULES.walk); // 走一格要幾個 tick
+var STEP = 1 / RULES.walk; // 走一格要幾個 tick
 
 export function createAI(level, n) {
   return { cfg: LEVELS[level] || LEVELS.normal, n: n, wait: 0, last: { dir: null }, goalDir: null, r: Math.random };

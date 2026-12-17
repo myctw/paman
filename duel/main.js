@@ -339,6 +339,7 @@ function render(alpha, now) {
     // 手槍:畫在面向的那一側
     var g = { right: [13, 10, 3, 2], left: [0, 10, 3, 2], down: [11, 13, 2, 3], up: [11, 3, 2, 3] }[p.face];
     box(x + g[0], y + g[1] + bob, g[2], g[3], "#3a3d44");
+    if (n === game.you) game.youAt = { x: x, y: y, team: team, bob: bob, p: p };
     if (n === game.you) {                              // 「你」的標記
       var big = game.phase === "count", hop = Math.round(Math.sin(now / 160) * (big ? 2 : 1));
       var ty = y - (big ? 9 : 6) + hop;
@@ -376,7 +377,22 @@ function render(alpha, now) {
   });
 
   // 倒數時把地圖壓暗一點,角色標記更明顯
-  if (game.phase === "count" || game.phase === "paused") box(0, 0, LW, LH, "rgba(20,16,30,.28)");
+  if (game.phase === "count" || game.phase === "paused") box(0, 0, LW, LH, "rgba(20,16,30," + (game.phase === "count" ? ".5" : ".28") + ")");
+  // 倒數時:把「你」的角色重畫在暗幕上面,外面加一圈閃動的光圈和大大的「你」
+  if (game.phase === "count" && game.youAt) {
+    var ya = game.youAt, pulse = (Math.sin(now / 140) + 1) / 2, g2 = Math.round(2 + pulse * 3);
+    ctx.fillStyle = "rgba(255,255,255," + (0.18 + pulse * 0.2) + ")";
+    ctx.fillRect(R(ya.x - g2), R(ya.y - g2), R(16 + g2 * 2) - R(0), R(16 + g2 * 2));
+    [[-g2, -g2, 16 + g2 * 2, 1], [-g2, 15 + g2, 16 + g2 * 2, 1], [-g2, -g2, 1, 16 + g2 * 2], [15 + g2, -g2, 1, 16 + g2 * 2]].forEach(function (b) { box(ya.x + b[0], ya.y + b[1], b[2], b[3], "#fff"); });
+    blit(SP[ya.p.animal], ya.x, ya.y + ya.bob);
+    var gg = { right: [13, 10, 3, 2], left: [0, 10, 3, 2], down: [11, 13, 2, 3], up: [11, 3, 2, 3] }[ya.p.face];
+    box(ya.x + gg[0], ya.y + gg[1] + ya.bob, gg[2], gg[3], "#3a3d44");
+    var label = T("duel.you"), fs = Math.round(S * 7), up = ya.y > 22;
+    ctx.font = "800 " + fs + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var lx = (ya.x + 8) * S, ly = (up ? ya.y - 12 : ya.y + 28) * S + Math.round(Math.sin(now / 160) * S * 1.5);
+    ctx.lineWidth = Math.max(2, S * 1.6); ctx.strokeStyle = ya.team; ctx.lineJoin = "round"; ctx.strokeText(label, lx, ly);
+    ctx.fillStyle = "#fff"; ctx.fillText(label, lx, ly);
+  }
 }
 
 // ---------- 版面:畫面寬度跟著螢幕,手機上留空間給按鍵 ----------
