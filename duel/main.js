@@ -2,6 +2,8 @@
 import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js";
 import { W, H, TPS, RULES, newGame, step, pos, moving, ring } from "./sim.js";
 import { createAI, think } from "./ai.js";
+import { qrCanvas } from "./qr.js";
+import { host, join, validCode } from "./net.js";
 
 var T = window.I18N ? I18N.t : function (k) { return k; };
 function $(id) { return document.getElementById(id); }
@@ -41,25 +43,27 @@ $("lvl").addEventListener("keydown", function (e) {
   document.querySelector('[data-lv="' + level + '"]').focus();
   try { localStorage.setItem("duel-level", level); } catch (err) {}
 });
-$("startBtn").addEventListener("click", start);
-$("againBtn").addEventListener("click", start);
+$("startBtn").addEventListener("click", function () { begin((Math.random() * 4294967296) | 0, Math.random() < 0.5 ? 0 : 1, null); });
+$("againBtn").addEventListener("click", again);
 $("menuBtn").addEventListener("click", toMenu);
 $("quitBtn").addEventListener("click", toMenu);
 $("resumeBtn").addEventListener("click", resume);
 $("pauseBtn").addEventListener("click", pause);
 
 function show(id) {
-  $("menu").hidden = id !== "menu"; $("game").hidden = id !== "game";
+  ["menu", "room", "game"].forEach(function (k) { $(k).hidden = k !== id; });
   document.body.classList.toggle("playing", id === "game");
 }
 
-function start() {
-  var you = Math.random() < 0.5 ? 0 : 1;       // 隨機分配角色;兔子固定左上、熊貓固定右下
-  var s = newGame((Math.random() * 4294967296) | 0, ANIMALS);
+// 開一局。you:玩家是幾號(0 = 兔子左上、1 = 熊貓右下,隨機分配);net:連線對戰時的連線狀態
+function begin(seed, you, net) {
+  var s = newGame(seed, ANIMALS);
   game = {
-    s: s, you: you, ai: createAI(level, 1 - you), phase: "count", countLeft: COUNT * 1000,
-    acc: 0, last: performance.now(), prev: null, fx: [], endAt: 0, banner: null
+    s: s, you: you, ai: net ? null : createAI(level, 1 - you), net: net, phase: "count", countLeft: COUNT * 1000,
+    acc: 0, last: performance.now(), prev: null, fx: [], endAt: 0, banner: null,
+    rIn: { dir: null, tap: null, shoot: false, pShoot: false, pBomb: false, pTurret: false }, recvAt: 0
   };
+  if (net) net.again = { me: false, foe: false };
   resetInput();
   buildHud();
   show("game");
@@ -69,7 +73,23 @@ function start() {
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 
+function again() {
+  if (!game || !game.net) return begin((Math.random() * 4294967296) | 0, Math.random() < 0.5 ? 0 : 1, null);
+  if (game.phase === "left") return;
+  game.net.again.me = true;
+  game.net.conn.send({ t: "again" });
+  $("againBtn").disabled = true;
+  $("ovLevel").textContent = T("duel.net.waitAgain");
+  maybeRematch();
+}
+// 房主:兩邊都按了「再來一局」就開新的一局
+function maybeRematch() {
+  var n = game && game.net;
+  if (n && n.role === "host" && n.again.me && n.again.foe) hostStart(n);
+}
+
 function toMenu() {
+  if (game && game.net) game.net.conn.close();
   game = null; cancelAnimationFrame(raf);
   overlay(null); show("menu");
   $("startBtn").focus();
@@ -86,7 +106,7 @@ addEventListener("keydown", function (e) {
   if (!game || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.closest && e.target.closest("input,textarea,select")) return;
   var d = KEY_DIR[e.code], used = true;
-  if (e.code === "KeyP" || e.code === "Escape") { if (game.phase === "paused") resume(); else pause(); }
+  if (e.code === "KeyP" || e.code === "Escape") { if (game.phase === "paused" || game.netMenu) resume(); else pause(); }
   else if (d) { if (held.indexOf(d) < 0) held.push(d); tap = d; }
   else if (e.code === "Space" || e.code === "KeyJ") { shootHeld = true; press.shoot = true; }
   else if (e.code === "KeyK" || e.code === "KeyB") act("bomb");
@@ -141,7 +161,7 @@ function buildHud() {
     box.appendChild(charCanvas(p.animal, 2));
     var info = document.createElement("div");
     info.className = "info";
-    info.innerHTML = '<div class="who"><b>' + T(n === game.you ? "duel.you" : "duel.cpu") + "</b> " + T("duel.a." + p.animal) + '</div><div class="hearts"></div><div class="items"></div>';
+    info.innerHTML = '<div class="who"><b>' + T(n === game.you ? "duel.you" : game.net ? "duel.foe" : "duel.cpu") + "</b> " + T("duel.a." + p.animal) + '</div><div class="hearts"></div><div class="items"></div>';
     box.appendChild(info);
     var items = info.querySelector(".items");
     ["bomb", "turret"].forEach(function (k) {
@@ -185,17 +205,26 @@ function overlay(kind, data) {
   $("ovCount").hidden = kind !== "count";
   $("ovPause").hidden = kind !== "pause";
   $("ovEnd").hidden = kind !== "end";
+  if (kind !== "pause" && game) game.netMenu = false;
+  if (kind === "pause") {
+    $("ovPauseTtl").textContent = T(game.net ? "duel.net.leaveQ" : "duel.paused");
+    $("resumeBtn").textContent = T(game.net ? "duel.net.stay" : "duel.resume");
+    setTimeout(function () { $("resumeBtn").focus(); }, 50);
+  }
   if (kind === "count") {
     var me = game.s.players[game.you];
     $("ovWho").innerHTML = T("duel.youAre", { a: '<b style="color:' + TEAM[me.animal] + '">' + T("duel.a." + me.animal) + "</b>" });
     $("ovNum").textContent = COUNT;
   }
   if (kind === "end") {
-    var w = data, txt = w === -1 ? "duel.draw" : w === game.you ? "duel.win" : "duel.lose";
+    var w = data, left = w === "left", txt = left ? "duel.net.left" : w === -1 ? "duel.draw" : w === game.you ? "duel.win" : "duel.lose";
     $("ovResult").textContent = T(txt);
-    $("ovResult").dataset.r = w === -1 ? "draw" : w === game.you ? "win" : "lose";
-    $("ovLevel").textContent = T("duel.lvTag", { lv: T("duel.lv." + level) });
-    setTimeout(function () { $("againBtn").focus(); }, 50);
+    $("ovResult").dataset.r = left ? "left" : w === -1 ? "draw" : w === game.you ? "win" : "lose";
+    $("ovLevel").textContent = left ? "" : game.net ? T(game.net.again.foe ? "duel.net.foeAgain" : "duel.net.tag") : T("duel.lvTag", { lv: T("duel.lv." + level) });
+    $("againBtn").hidden = left;
+    $("againBtn").disabled = false;
+    $("againBtn").textContent = T(game.net ? "duel.net.again" : "duel.again");
+    setTimeout(function () { (left ? $("menuBtn") : $("againBtn")).focus(); }, 50);
   }
 }
 var sayTimer = 0;
@@ -206,15 +235,19 @@ function say(msg) {
 
 function pause() {
   if (!game || (game.phase !== "play" && game.phase !== "count")) return;
+  if (game.net) {                     // 連線對戰不能暫停:只打開「要離開嗎」,遊戲照常進行
+    game.netMenu = true; overlay("pause"); return;
+  }
   game.paused = game.phase; game.phase = "paused";
   resetInput(); overlay("pause");
 }
 function resume() {
+  if (game && game.netMenu) { game.netMenu = false; overlay(game.phase === "count" ? "count" : null); return; }
   if (!game || game.phase !== "paused") return;
   game.phase = game.paused; game.last = performance.now(); game.acc = 0;
   overlay(game.phase === "count" ? "count" : null);
 }
-document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); });
+document.addEventListener("visibilitychange", function () { if (document.hidden && game && !game.net) pause(); });
 
 // ---------- 主迴圈 ----------
 function snapshot(s) {
@@ -232,26 +265,44 @@ function frame(now) {
     game.countLeft -= dt;
     var n = Math.ceil(game.countLeft / 1000);
     if (n > 0) { if ($("ovNum").textContent !== String(n)) { $("ovNum").textContent = n; bump($("ovNum")); } }
-    else { game.phase = "play"; game.acc = 0; overlay(null); say(T("duel.go")); }
+    else go();
   } else if (game.phase === "play") {
     game.acc += dt;
-    while (game.acc >= MS && game.phase === "play") { game.acc -= MS; tick(); }
+    while (game.acc >= MS && game.phase === "play") { game.acc -= MS; if (guest()) sendInput(); else tick(); }
   } else if (game.phase === "over" && now >= game.endAt && !game.shown) {
     game.shown = true; overlay("end", game.s.winner);
   }
-  render(game.phase === "play" ? game.acc / MS : 1, now);
+  var alpha = game.phase !== "play" ? 1 : guest() ? Math.min(1, (now - game.recvAt) / MS) : game.acc / MS;
+  render(alpha, now);
 }
+function go() { game.phase = "play"; game.acc = 0; game.recvAt = performance.now(); overlay(null); say(T("duel.go")); }
+function guest() { return game.net && game.net.role === "guest"; }
 function bump(el) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+
+// 角色這個 tick 能不能接受新方向(點一下的方向在這時才算用掉)
+function ready(p) { return !moving(p) || p.t + RULES.walk >= 1 - 1e-6; }
 
 function tick() {
   var s = game.s, inputs = [];
   game.prev = snapshot(s);
   inputs[game.you] = { dir: curDir(), shoot: shootHeld || !!press.shoot, bomb: !!press.bomb, turret: !!press.turret };
-  inputs[1 - game.you] = think(game.ai, s);
+  if (game.net) {                                   // 連線對戰:對手的指令從網路來
+    var r = game.rIn;
+    inputs[1 - game.you] = { dir: r.dir || r.tap, shoot: r.shoot || r.pShoot, bomb: r.pBomb, turret: r.pTurret };
+    r.pShoot = r.pBomb = r.pTurret = false;
+    if (ready(s.players[1 - game.you])) r.tap = null;
+  } else inputs[1 - game.you] = think(game.ai, s);
   press = {};
-  var me = s.players[game.you];
-  if (!moving(me) || me.t + RULES.walk >= 1 - 1e-6) tap = null;   // 這個 tick 角色能接受方向,點一下的方向就算用掉了
+  if (ready(s.players[game.you])) tap = null;
   step(s, inputs);
+  if (game.net) {                                   // 房主算完這一刻,把整個狀態傳給對手(木箱裡的道具位置不傳)
+    var o = Object.assign({}, s); delete o.items;
+    game.net.conn.send({ t: "s", s: o });
+  }
+  afterStep(s);
+}
+
+function afterStep(s) {
   var hud = false, now = performance.now();
   s.events.forEach(function (e) {
     if (e.type === "crate") game.fx.push({ k: "puff", x: e.x, y: e.y, t0: now, d: 350 });
@@ -409,4 +460,148 @@ function resize() {
 }
 addEventListener("resize", function () { if (game) resize(); });
 
+// ---------- 連線對戰 ----------
+// 房主(建立房間的人)負責跑遊戲規則,每一刻把狀態傳給對手;對手只送出自己的操作,收到狀態就畫出來
+var cancelRoom = null, DIRSET = { up: 1, down: 1, left: 1, right: 1 };
 
+function wire(net) {
+  net.conn.onmessage = function (m) { onNet(net, m); };
+  net.conn.onclose = function () { onLost(net); };
+}
+
+function hostStart(net) {
+  var seed = (Math.random() * 4294967296) | 0, hostSlot = Math.random() < 0.5 ? 0 : 1;
+  net.conn.send({ t: "start", seed: seed, you: 1 - hostSlot });
+  begin(seed, hostSlot, net);
+}
+
+function sendInput() {
+  game.net.conn.send({
+    t: "in", d: touchDir || held[held.length - 1] || null, tap: tap,
+    s: shootHeld || !!press.shoot, b: !!press.bomb, u: !!press.turret
+  });
+  press = {}; tap = null;
+}
+
+function onNet(net, m) {
+  if (m.t === "start" && net.role === "guest" && (m.you === 0 || m.you === 1)) return begin(m.seed | 0, m.you, net);
+  if (!game || game.net !== net) return;
+  if (m.t === "in" && net.role === "host") {
+    var r = game.rIn;
+    r.dir = DIRSET[m.d] ? m.d : null;
+    r.shoot = !!m.s;
+    if (m.s) r.pShoot = true;
+    if (m.b) r.pBomb = true;
+    if (m.u) r.pTurret = true;
+    if (DIRSET[m.tap]) r.tap = m.tap;
+  } else if (m.t === "s" && net.role === "guest" && m.s && m.s.players) {
+    if (game.phase === "count") go();
+    if (game.phase !== "play") return;
+    game.prev = snapshot(game.s);
+    game.s = m.s; game.s.items = {};
+    game.recvAt = performance.now();
+    afterStep(game.s);
+  } else if (m.t === "again") {
+    net.again.foe = true;
+    if (game.shown && !net.again.me) $("ovLevel").textContent = T("duel.net.foeAgain");
+    maybeRematch();
+  }
+}
+
+function onLost(net) {
+  if (game && game.net === net) {
+    game.phase = "left"; game.shown = true;
+    resetInput(); overlay("end", "left");
+  } else if (!$("room").hidden) roomStatus(T("duel.net.e.lost"), false, true);
+}
+
+function roomStatus(msg, busy, bad) {
+  $("roomMsg").textContent = msg;
+  $("roomSpin").hidden = !busy;
+  $("roomStatus").classList.toggle("bad", !!bad);
+}
+function roomUrl(code) {
+  var u = new URL(location.href), sig = u.searchParams.get("sig");
+  u.search = ""; u.hash = "";
+  u.searchParams.set("room", code);
+  if (sig) u.searchParams.set("sig", sig);
+  return u.toString();
+}
+function dropRoomParam() {
+  var u = new URL(location.href);
+  if (!u.searchParams.has("room")) return;
+  u.searchParams.delete("room");
+  history.replaceState(null, "", u.toString());
+}
+function closeRoom() { if (cancelRoom) { cancelRoom(); cancelRoom = null; } }
+
+function startHost() {
+  closeRoom();
+  show("room");
+  $("roomTtl").textContent = T("duel.net.hostTtl");
+  $("roomHost").hidden = true; $("roomRetry").hidden = true;
+  roomStatus(T("duel.net.making"), true);
+  cancelRoom = host({
+    ready: function (code) {
+      var url = roomUrl(code);
+      $("roomCode").textContent = code;
+      $("roomUrl").value = url;
+      var q = qrCanvas(url, 6); q.setAttribute("role", "img"); q.setAttribute("aria-label", T("duel.net.qr"));
+      $("qr").replaceChildren(q);
+      $("roomHost").hidden = false;
+      roomStatus(T("duel.net.waiting"), true);
+    },
+    joined: function () { roomStatus(T("duel.net.connecting"), true); },
+    open: function (conn) { cancelRoom = null; var net = { conn: conn, role: "host" }; wire(net); hostStart(net); },
+    fail: function (key) {
+      cancelRoom = null;
+      $("roomHost").hidden = true; $("roomRetry").hidden = false;
+      roomStatus(T("duel.net.e." + key), false, true);
+    }
+  });
+}
+
+function startJoin(code) {
+  closeRoom();
+  show("room");
+  $("roomTtl").textContent = T("duel.net.joinTtl", { c: code });
+  $("roomHost").hidden = true; $("roomRetry").hidden = true;
+  roomStatus(T("duel.net.joining"), true);
+  cancelRoom = join(code, {
+    open: function (conn) {
+      cancelRoom = null; dropRoomParam();
+      var net = { conn: conn, role: "guest" }; wire(net);
+      roomStatus(T("duel.net.waitStart"), true);
+    },
+    fail: function (key) { cancelRoom = null; dropRoomParam(); roomStatus(T("duel.net.e." + key), false, true); }
+  });
+}
+
+$("hostBtn").addEventListener("click", startHost);
+$("roomRetry").addEventListener("click", startHost);
+$("roomCancel").addEventListener("click", function () { closeRoom(); dropRoomParam(); show("menu"); $("hostBtn").focus(); });
+$("joinForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var c = $("joinCode").value.trim().toUpperCase();
+  if (!validCode(c)) { $("joinCode").setCustomValidity(T("duel.net.badCode")); $("joinCode").reportValidity(); return; }
+  startJoin(c);
+});
+$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.toUpperCase(); });
+$("copyBtn").addEventListener("click", async function () {
+  var url = $("roomUrl").value;
+  try { await navigator.clipboard.writeText(url); if (window.toast) toast(T("duel.net.copied")); }
+  catch (e) { $("roomUrl").select(); }
+});
+if (navigator.share) {
+  $("shareBtn").hidden = false;
+  $("shareBtn").addEventListener("click", function () {
+    navigator.share({ title: T("duel.title"), text: T("duel.net.invite"), url: $("roomUrl").value }).catch(function () {});
+  });
+}
+addEventListener("pagehide", function () { closeRoom(); if (game && game.net) game.net.conn.close(); });
+
+// 打開別人分享的房間網址:直接加入
+(function () {
+  var c = new URLSearchParams(location.search).get("room");
+  if (c) { c = c.toUpperCase(); if (validCode(c)) startJoin(c); else dropRoomParam(); }
+})();

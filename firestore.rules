@@ -219,5 +219,29 @@ service cloud.firestore {
       allow update: if signedIn() && validShared() && exists(upPubPath(pid));
       allow delete: if signedIn() && exists(upPubPath(pid));
     }
+
+    // ---------- 動物射擊對決 連線對戰(duel.html) ----------
+    // 房間只用來交換一次連線資訊(SDP);連上後兩台裝置直接傳資料,房主會刪掉這份文件
+    match /duelRooms/{code} {
+      // 知道代碼才查得到單一房間;不能列出所有房間
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['host', 'offer', 'answer', 'guest', 'createdAt'])
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.offer is string && request.resource.data.offer.size() < 20000
+        && request.resource.data.answer == null
+        && request.resource.data.guest == null
+        && request.resource.data.createdAt == request.time;
+      // 加入:只能寫一次回覆,房間建立 1 小時內有效
+      allow update: if signedIn()
+        && resource.data.answer == null
+        && request.time < resource.data.createdAt + duration.value(1, 'h')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'guest'])
+        && request.resource.data.guest == request.auth.uid
+        && request.resource.data.answer is string && request.resource.data.answer.size() < 20000;
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+    }
   }
 }

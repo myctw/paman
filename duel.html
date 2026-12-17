@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261217b"></script>
-<script src="i18n/duel.js?v=20261217"></script>
+<script src="i18n/duel.js?v=20261217b"></script>
 <title>動物射擊對決</title>
 <meta name="description" content="兔子和熊貓的像素風對決小遊戲:在棋盤上移動、射擊、打開木箱拿到炸彈和機關,把對手的三顆心打光就贏了。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -22,10 +22,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261217">
-<script type="module" src="duel/main.js?v=20261217"></script>
+<script type="module" src="duel/main.js?v=20261217b"></script>
 <link rel="modulepreload" href="duel/sim.js?v=20261217">
 <link rel="modulepreload" href="duel/ai.js?v=20261217">
 <link rel="modulepreload" href="duel/sprites.js?v=20261217">
+<link rel="modulepreload" href="duel/net.js">
+<link rel="modulepreload" href="duel/qr.js">
 <style>
 #duel{max-width:760px}
 [hidden]{display:none!important}
@@ -49,6 +51,30 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .lvl button{min-height:44px;min-width:84px;padding:6px 16px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}
 .lvl button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
 .startrow{display:flex;justify-content:center}
+/* 連線對戰 */
+.online{margin-top:22px;border-top:1px dashed var(--line);padding-top:16px;display:grid;justify-items:center;gap:10px}
+.online .lvlttl{margin:0}
+.online .hint{margin:0;color:var(--muted);font-size:.88rem;text-align:center}
+.onrow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.joinf{display:flex;gap:6px}
+.joinf input{width:8.5em;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:16px;background:var(--field);color:var(--ink);font:600 1.05rem var(--rune);letter-spacing:.12em;text-transform:uppercase}
+.joinf input::placeholder{letter-spacing:0;font-family:var(--sans);font-weight:400;font-size:.95rem;text-transform:none}
+#room{display:grid;justify-items:center;gap:12px;text-align:center}
+#room h2{margin:0;font-size:1.25rem}
+#roomHost{display:grid;justify-items:center;gap:10px;width:100%}
+#roomHost .lead{margin:0;color:var(--muted)}
+.qr canvas{display:block;width:min(240px,64vw);height:auto;border-radius:12px;box-shadow:0 0 0 2px var(--line)}
+.rcode{font-size:.95rem;color:var(--muted)}
+.rcode b{font:600 1.6rem var(--rune);letter-spacing:.14em;color:var(--ink);margin-left:6px}
+.linkrow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:460px}
+.linkrow input{flex:1 1 220px;min-width:0;min-height:44px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font-size:.85rem}
+.linkrow .btn{min-height:44px;padding:6px 16px}
+.rstatus{display:flex;align-items:center;justify-content:center;gap:8px;min-height:1.6em;margin:0;font-weight:700}
+.rstatus.bad{color:#d6455d}
+.spin{width:16px;height:16px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ov .result[data-r="left"]{font-size:clamp(1.4rem,6vw,2.2rem)}
 .howto{margin-top:20px;border-top:1px dashed var(--line);padding-top:14px}
 .howto summary{cursor:pointer;font-weight:700}
 .howto ul{margin:10px 0 0;padding-left:1.2em;line-height:1.8;color:var(--muted)}
@@ -167,16 +193,47 @@ body.playing .totop{display:none!important}
         <button type="button" role="radio" data-lv="hard" data-i18n="duel.lv.hard">困難</button>
       </div>
       <div class="startrow"><button type="button" class="btn primary big" id="startBtn" data-i18n="duel.start">開始遊戲</button></div>
+      <div class="online">
+        <p class="lvlttl" data-i18n="duel.net.ttl">和朋友連線對戰</p>
+        <p class="hint" data-i18n="duel.net.hint">建立房間後把連結或 QR Code 傳給朋友,對方打開就能加入。</p>
+        <div class="onrow">
+          <button type="button" class="btn primary" id="hostBtn" data-i18n="duel.net.host">建立房間</button>
+          <form class="joinf" id="joinForm" novalidate>
+            <input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-i18n-attr="placeholder:duel.net.code;aria-label:duel.net.code">
+            <button class="btn" data-i18n="duel.net.join">加入</button>
+          </form>
+        </div>
+      </div>
       <details class="howto">
         <summary data-i18n="duel.howto">怎麼玩</summary>
         <ul>
           <li data-i18n="duel.h1">開始後隨機分配你是兔子或熊貓,倒數 5 秒後開打,對手由電腦控制。</li>
           <li data-i18n="duel.h2">只能上下左右一格一格移動。手槍朝面向的方向射擊,子彈速度不快,看到就閃開。</li>
           <li data-i18n="duel.h3">打破木箱可能拿到炸彈或機關,拿到後這一局可以無限使用。炸彈會往四個方向噴火 2 格,小心別炸到自己;機關放在面前,每 2 秒自動朝同一個方向發射,5 秒後會自己消失。</li>
+          <li data-i18n="duel.h6">連線對戰:一人建立房間,把連結或 QR Code 傳給朋友,對方打開後就會自動連線開打。兩邊網路越好越順暢;部分公司或電信網路可能連不上,換成 Wi-Fi 再試試看。</li>
           <li data-i18n="duel.h4">每人 3 顆心,先把對手打倒就贏了。開打 90 秒後最外圈會出現毒霧,待在裡面超過 3 秒就扣 1 顆心。</li>
           <li data-i18n-html="duel.h5">鍵盤:<kbd>方向鍵</kbd>/<kbd>WASD</kbd> 移動、<kbd>空白</kbd>/<kbd>J</kbd> 射擊、<kbd>K</kbd> 炸彈、<kbd>L</kbd> 機關、<kbd>P</kbd> 暫停。手機會出現十字鍵和攻擊鍵。</li>
         </ul>
       </details>
+    </section>
+
+    <section class="card panel" id="room" hidden>
+      <h2 id="roomTtl"></h2>
+      <div id="roomHost" hidden>
+        <p class="lead" data-i18n="duel.net.share">把連結或 QR Code 傳給朋友,對方打開就會加入</p>
+        <div class="qr" id="qr"></div>
+        <div class="rcode"><span data-i18n="duel.net.code">房間代碼</span><b id="roomCode"></b></div>
+        <div class="linkrow">
+          <input id="roomUrl" readonly aria-label="房間連結" data-i18n-attr="aria-label:duel.net.link">
+          <button type="button" class="btn" id="copyBtn" data-i18n="duel.net.copy">複製連結</button>
+          <button type="button" class="btn" id="shareBtn" hidden data-i18n="duel.net.shareBtn">分享</button>
+        </div>
+      </div>
+      <p class="rstatus" id="roomStatus" role="status" aria-live="polite"><span class="spin" id="roomSpin"></span><span id="roomMsg"></span></p>
+      <div class="rbtns">
+        <button type="button" class="btn primary" id="roomRetry" hidden data-i18n="duel.net.retry">重新建立房間</button>
+        <button type="button" class="btn" id="roomCancel" data-i18n="duel.net.back">返回</button>
+      </div>
     </section>
 
     <section id="game" hidden>
@@ -191,7 +248,7 @@ body.playing .totop{display:none!important}
         <div class="ov" id="ov" hidden>
           <div id="ovCount"><div class="num" id="ovNum">5</div><div class="whoami" id="ovWho"></div></div>
           <div id="ovPause">
-            <div class="result" data-i18n="duel.paused">已暫停</div>
+            <div class="result" id="ovPauseTtl">已暫停</div>
             <div class="btns" style="margin-top:14px">
               <button type="button" class="btn primary" id="resumeBtn" data-i18n="duel.resume">繼續</button>
               <button type="button" class="btn" id="quitBtn" data-i18n="duel.quit">回到選單</button>
