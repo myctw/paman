@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261217b"></script>
-<script src="i18n/index.js?v=20261216"></script>
+<script src="i18n/index.js?v=20261218"></script>
 <title>多幣別匯率計算機</title>
 <meta name="description" content="輸入一個幣別的金額,同時換算成多個幣別。">
 <link rel="manifest" href="manifest.webmanifest" data-i18n-attr="href:fx.manifest">
@@ -35,6 +35,10 @@
 .side{padding:24px}
 #amt,select{width:100%;min-height:50px;padding:8px 14px;border:2px solid var(--line);border-radius:16px;background:var(--field)}
 #amt{font:600 1.6rem var(--rune);font-variant-numeric:tabular-nums}
+.amtrow{display:flex;gap:8px;align-items:stretch}
+.amtrow #amt{flex:1;min-width:0}
+.reset{flex:none;min-height:50px;padding:6px 16px;border:2px solid var(--line);border-radius:16px;background:var(--field);color:var(--ink);font-weight:700;cursor:pointer;white-space:nowrap}
+.reset:hover{border-color:var(--accent)}
 .calc{margin-top:6px;font:500 .95rem var(--sans);color:var(--muted);word-break:break-all}
 .calc b{font:600 1.1rem var(--rune);color:var(--num)}
 .calc.err{font:400 .9rem var(--sans);color:var(--err)}
@@ -102,7 +106,10 @@
       </div>
       <div class="field">
         <label for="amt" data-i18n="fx.amount">金額</label>
-        <input id="amt" type="text" autocomplete="off" spellcheck="false" value="1000" placeholder="例如 1000 或 500*3" data-i18n-attr="placeholder:fx.amountPh" aria-describedby="calc">
+        <div class="amtrow">
+          <input id="amt" type="text" autocomplete="off" spellcheck="false" value="1000" placeholder="例如 1000 或 500*3" data-i18n-attr="placeholder:fx.amountPh" aria-describedby="calc">
+          <button type="button" class="reset" id="reset" data-i18n="fx.reset">歸零</button>
+        </div>
         <div class="calc" id="calc" aria-live="polite"></div>
       </div>
       <div class="field">
@@ -273,6 +280,7 @@ async function init(){
   if ([...shared].length) save();
 
   $("amt").addEventListener("input", () => { renderResults(); save(); });
+  $("reset").addEventListener("click", () => { $("amt").value = ""; renderResults(); save(); $("amt").focus(); });
   $("from").addEventListener("change", e => { S.from = e.target.value; renderChips(); renderResults(); save(); });
   $("chips").addEventListener("change", e => {
     e.target.checked ? S.picked.add(e.target.value) : S.picked.delete(e.target.value);
