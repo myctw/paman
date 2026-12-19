@@ -8,7 +8,7 @@
     "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
     "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
   },
-  "updatedAt": "2026-12-18T22:11:00.000Z",
+  "updatedAt": "2026-12-19T01:25:00.000Z",
   "rates": {
     "USD": {
       "cashBuy": 32.7,
@@ -23,10 +23,10 @@
       "spotSell": 4.26
     },
     "GBP": {
-      "cashBuy": 41.08,
-      "spotBuy": 41.975,
-      "cashSell": 43.2,
-      "spotSell": 42.605
+      "cashBuy": 41.09,
+      "spotBuy": 41.985,
+      "cashSell": 43.21,
+      "spotSell": 42.615
     },
     "AUD": {
       "cashBuy": 21,
@@ -35,10 +35,10 @@
       "spotSell": 21.56
     },
     "CAD": {
-      "cashBuy": 22.47,
-      "spotBuy": 22.8,
-      "cashSell": 23.38,
-      "spotSell": 23.13
+      "cashBuy": 22.46,
+      "spotBuy": 22.79,
+      "cashSell": 23.37,
+      "spotSell": 23.12
     },
     "SGD": {
       "cashBuy": 24.83,
@@ -77,10 +77,10 @@
       "spotSell": 17.86
     },
     "THB": {
-      "cashBuy": 0.8383,
-      "spotBuy": 0.9487,
-      "cashSell": 1.0283,
-      "spotSell": 0.9947
+      "cashBuy": 0.8381,
+      "spotBuy": 0.9485,
+      "cashSell": 1.0281,
+      "spotSell": 0.9945
     },
     "PHP": {
       "cashBuy": 0.4506,
@@ -119,10 +119,10 @@
       "spotSell": null
     },
     "CNY": {
-      "cashBuy": 4.837,
-      "spotBuy": 4.904,
-      "cashSell": 4.999,
-      "spotSell": 4.964
+      "cashBuy": 4.836,
+      "spotBuy": 4.903,
+      "cashSell": 4.998,
+      "spotSell": 4.963
     }
   }
 }
