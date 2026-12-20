@@ -1,5 +1,5 @@
 // 動物射擊對決:電腦對手。只讀遊戲狀態、回傳跟玩家一樣的指令,不能作弊改狀態
-import { W, H, RULES, DIRS, DIR_NAMES, FLOOR, CRATE, ROCK, idx, inside, pos, cell, moving, walkable, blast, bombAt, turretAt, ring, fogNextAt } from "./sim.js?v=20261220c";
+import { W, H, RULES, DIRS, DIR_NAMES, FLOOR, CRATE, ROCK, idx, inside, pos, cell, moving, walkable, blast, bombAt, turretAt, ring, fogNextAt } from "./sim.js?v=20261220d";
 
 // react:每隔幾個 tick 才重新判斷(越大越遲鈍);aim:看到能打時真的開槍的機率
 // dodge:會不會把子彈算進危險;bomb/turret:有機會時用道具的機率;wander:亂走的機率

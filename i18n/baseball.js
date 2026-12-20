@@ -109,7 +109,16 @@ I18N.add({
   "bb.resume": "繼續遊戲",
   "bb.home": "回到主畫面",
   "bb.howto": "怎麼玩",
-  "bb.colorS": "球隊顏色"
+  "bb.colorS": "球隊顏色",
+  "bb.lv.mlb": "大聯盟",
+  "bb.shareGame": "分享到 Threads",
+  "bb.shareStats": "分享戰績",
+  "bb.statsTitle": "我的戰績",
+  "bb.shareWin": "我在小小棒球王({inn}・{lv})以 {y}:{c} 贏了電腦!⚾",
+  "bb.shareLose": "我在小小棒球王({inn}・{lv})以 {y}:{c} 輸給電腦,下次一定贏回來!⚾",
+  "bb.shareDraw": "我在小小棒球王({inn}・{lv})和電腦 {y}:{c} 打成平手!⚾",
+  "bb.shareStatsTxt": "來看看我在小小棒球王的戰績!⚾",
+  "bb.shareSaved": "圖片已下載,在 Threads 發文時加上這張圖片就可以了"
  },
  "zh-Hans": {
   "bb.title": "小小棒球王",
@@ -220,7 +229,16 @@ I18N.add({
   "bb.resume": "继续游戏",
   "bb.home": "回到主画面",
   "bb.howto": "怎么玩",
-  "bb.colorS": "球队颜色"
+  "bb.colorS": "球队颜色",
+  "bb.lv.mlb": "大联盟",
+  "bb.shareGame": "分享到 Threads",
+  "bb.shareStats": "分享战绩",
+  "bb.statsTitle": "我的战绩",
+  "bb.shareWin": "我在小小棒球王({inn}・{lv})以 {y}:{c} 赢了电脑!⚾",
+  "bb.shareLose": "我在小小棒球王({inn}・{lv})以 {y}:{c} 输给电脑,下次一定赢回来!⚾",
+  "bb.shareDraw": "我在小小棒球王({inn}・{lv})和电脑 {y}:{c} 打成平局!⚾",
+  "bb.shareStatsTxt": "来看看我在小小棒球王的战绩!⚾",
+  "bb.shareSaved": "图片已下载,在 Threads 发帖时加上这张图片就可以了"
  },
  "en": {
   "bb.title": "Little Baseball Star",
@@ -331,7 +349,16 @@ I18N.add({
   "bb.resume": "Resume",
   "bb.home": "Back to main menu",
   "bb.howto": "How to play",
-  "bb.colorS": "Team color"
+  "bb.colorS": "Team color",
+  "bb.lv.mlb": "Big League",
+  "bb.shareGame": "Share to Threads",
+  "bb.shareStats": "Share record",
+  "bb.statsTitle": "My record",
+  "bb.shareWin": "I beat the CPU {y}-{c} in Little Baseball Star ({inn}, {lv})! ⚾",
+  "bb.shareLose": "I lost {y}-{c} to the CPU in Little Baseball Star ({inn}, {lv}). Next time! ⚾",
+  "bb.shareDraw": "I tied the CPU {y}-{c} in Little Baseball Star ({inn}, {lv})! ⚾",
+  "bb.shareStatsTxt": "Check out my Little Baseball Star record! ⚾",
+  "bb.shareSaved": "Image downloaded. Attach it to your Threads post"
  },
  "ja": {
   "bb.title": "ちびっこ野球王",
@@ -442,7 +469,16 @@ I18N.add({
   "bb.resume": "ゲームをつづける",
   "bb.home": "メインメニューへ",
   "bb.howto": "あそびかた",
-  "bb.colorS": "チーム色"
+  "bb.colorS": "チーム色",
+  "bb.lv.mlb": "メジャー",
+  "bb.shareGame": "Threads でシェア",
+  "bb.shareStats": "戦績をシェア",
+  "bb.statsTitle": "わたしの戦績",
+  "bb.shareWin": "ちびっこ野球王({inn}・{lv})で {y}対{c} でCPUに勝った!⚾",
+  "bb.shareLose": "ちびっこ野球王({inn}・{lv})で {y}対{c} でCPUに負けた…次は勝つ!⚾",
+  "bb.shareDraw": "ちびっこ野球王({inn}・{lv})でCPUと {y}対{c} の引き分け!⚾",
+  "bb.shareStatsTxt": "ちびっこ野球王のわたしの戦績!⚾",
+  "bb.shareSaved": "画像を保存しました。Threads の投稿に添付してください"
  },
  "ko": {
   "bb.title": "꼬마 야구왕",
@@ -553,6 +589,15 @@ I18N.add({
   "bb.resume": "계속하기",
   "bb.home": "메인 화면으로",
   "bb.howto": "게임 방법",
-  "bb.colorS": "팀 색상"
+  "bb.colorS": "팀 색상",
+  "bb.lv.mlb": "메이저리그",
+  "bb.shareGame": "Threads에 공유",
+  "bb.shareStats": "전적 공유",
+  "bb.statsTitle": "내 전적",
+  "bb.shareWin": "꼬마 야구왕({inn}・{lv})에서 컴퓨터를 {y}:{c}로 이겼어요! ⚾",
+  "bb.shareLose": "꼬마 야구왕({inn}・{lv})에서 컴퓨터에게 {y}:{c}로 졌어요. 다음엔 꼭 이길 거예요! ⚾",
+  "bb.shareDraw": "꼬마 야구왕({inn}・{lv})에서 컴퓨터와 {y}:{c} 무승부! ⚾",
+  "bb.shareStatsTxt": "꼬마 야구왕 내 전적을 확인해 보세요! ⚾",
+  "bb.shareSaved": "이미지를 저장했어요. Threads 게시물에 첨부하세요"
  }
 });

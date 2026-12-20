@@ -1,15 +1,15 @@
 // 遊戲各檔案互相 import 時都帶同一個 ?v= 版本號:改了任何一個檔案就把全部(含 duel.html)一起換新版本,避免瀏覽器混用新舊檔案
 // 動物射擊對決:畫面、操作、遊戲流程(選單 → 倒數 5 秒 → 對戰 → 結果)
-import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js?v=20261220c";
-import { W, H, TPS, RULES, newGame, step, pos, moving, ring, fogNextAt } from "./sim.js?v=20261220c";
-import { createAI, think } from "./ai.js?v=20261220c";
-import { qrCanvas } from "./qr.js?v=20261220c";
-import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261220c";
+import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js?v=20261220d";
+import { W, H, TPS, RULES, newGame, step, pos, moving, ring, fogNextAt } from "./sim.js?v=20261220d";
+import { createAI, think } from "./ai.js?v=20261220d";
+import { qrCanvas } from "./qr.js?v=20261220d";
+import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261220d";
 
 var T = window.I18N ? I18N.t : function (k) { return k; };
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 var PA = null;
-import("../account.js?v=20261220c").then(function (m) {
+import("../account.js?v=20261220d").then(function (m) {
   PA = m.default;
   PA.mount($("acctBox"), [{ label: T("duel.statAi"), game: "duAi" }, { label: T("duel.statOn"), game: "duOn" }], T, window.toast);
 }).catch(function () {});

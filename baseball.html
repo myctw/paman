@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261220c"></script>
-<script src="i18n/baseball.js?v=20261220m"></script>
+<script src="i18n/baseball.js?v=20261220n"></script>
 <title>小小棒球王</title>
 <meta name="description" content="休閒棒球小遊戲:主審視角打擊、投手視角投球,四種難度,可選三局、六局或完整九局,球場參考樂天桃園棒球場。">
 <link rel="manifest" href="baseball.webmanifest">
@@ -85,16 +85,19 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .line{display:flex;align-items:center;gap:10px;width:100%;max-width:400px;margin-top:12px}
 .line h2{margin:0;flex:none;width:4.2em;text-align:left;font-size:15px;line-height:1.3}
 .line .row{flex:1;flex-wrap:nowrap;justify-content:flex-start;gap:6px;min-width:0}
-.line .opt{flex:1;min-width:0;padding:11px 4px;font-size:15px}
+.line .opt{flex:1;min-width:0;padding:11px 2px;font-size:15px;white-space:nowrap}
+#lvRow .opt{font-size:14px}
 .line .sw{flex:none;width:38px;height:38px}
 .line.wide h2{width:auto;max-width:7.5em}
 .opt{border:0;border-radius:14px;padding:12px 14px;min-width:72px;background:#2a4a38;color:#fff;font:700 16px system-ui,sans-serif}
 .opt.sel{background:#ffd23f;color:#123021}
 .sw{width:46px;height:46px;min-width:0;padding:0;border-radius:50%;border:3px solid transparent}
 .sw.sel{border-color:#fff;box-shadow:0 0 0 3px #ffd23f}
+.chk[hidden]{display:none}
 .chk{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:16px;font-weight:700}
 .chk input{width:22px;height:22px;accent-color:#ffd23f}
 #sideRow.off{opacity:.35;pointer-events:none}
+.opt.share{background:#fff;color:#111;display:inline-flex;align-items:center;gap:8px}
 .go{margin-top:22px;border:0;border-radius:18px;padding:16px 40px;background:#ff6b3d;color:#fff;font:800 22px system-ui,sans-serif;box-shadow:0 5px 0 #b8421d}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b8421d}
 .how{margin-top:18px;font-size:13px;line-height:1.6;max-width:340px;width:100%;text-align:left}
@@ -169,7 +172,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
       <button class="opt sel" data-away="1" data-t="batFirst">🏏 先攻</button>
       <button class="opt" data-away="0" data-t="pitchFirst">🧤 先守</button>
     </div></div>
-    <label class="chk"><input type="checkbox" id="batOnly"> <span data-t="batOnly">純打擊模式</span></label>
+    <label class="chk" hidden><input type="checkbox" id="batOnly"> <span data-t="batOnly">純打擊模式</span></label>
     <button class="go" id="startBtn" data-t="start">開始比賽</button>
     <div id="acctBox"></div>
     <details class="how">
@@ -187,6 +190,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
   <div class="ov" id="end" hidden>
     <div id="endTxt" class="big"></div>
     <div id="endScore" style="font-size:20px"></div>
+    <button class="opt share" id="shareBtn" style="margin-top:16px" data-t="shareGame">分享到 Threads</button>
     <button class="go" id="againBtn" data-t="again">再玩一次</button>
     <button class="opt" id="menuBtn" style="margin-top:12px" data-t="menu">回主選單</button>
   </div>
@@ -223,7 +227,9 @@ const LV = {
   easy:   { showPitch: true, trail: 1.5, luck: .10, reach: 1.25, travel: 1750, W: 200, L: .95, hrK: .14, ai: { zs: .5,  ch: .35, con: .45, pow: .55 }, mix: [.85, .1, .05, 0],  strike: .85, spread: .7 },
   normal: { trail: 1.1, luck: .045, reach: 1.08, travel: 1400, W: 150, L: .75, hrK: .11, ai: { zs: .62, ch: .28, con: .6,  pow: .72 }, mix: [.58, .21, .21, 0], strike: .75, spread: 1.0 },
   hard:   { trail: 1.1, reachL: 1.05, travel: 1150, W: 115, L: .58, hrK: .09, ai: { zs: .7,  ch: .22, con: .7,  pow: .85 }, mix: [.4, .25, .25, .1], strike: .66, spread: 1.25 },
-  expert: { trail: .8, reachL: 1.05, travel: 950,  W: 85,  L: .46, hrK: .07, ai: { zs: .78, ch: .15, con: .8,  pow: .98 }, mix: [.3, .25, .25, .2], strike: .6,  spread: 1.4 }
+  expert: { trail: .8, reachL: 1.05, travel: 950,  W: 85,  L: .46, hrK: .07, ai: { zs: .78, ch: .15, con: .8,  pow: .98 }, mix: [.3, .25, .25, .2], strike: .6,  spread: 1.4 },
+  // 大聯盟:以專家為基準難 50%。投球:球速快 1.5 倍、你的擊中範圍縮成 2/3、更常投變化球和邊角;打擊:電腦更會選球、更常打到、更有力
+  mlb:    { trail: .55, reachL: 1.05, travel: 630, W: 57,  L: .31, hrK: .05, ai: { zs: .85, ch: .1,  con: .95, pow: 1.45 }, mix: [.2, .25, .25, .3], strike: .55, spread: 1.5 }
 };
 // mul:飛行時間倍率(越大越慢);f:電腦打者打到這種球的難易(越小越難打)
 const PT = [
@@ -393,9 +399,9 @@ function control(t) {
 }
 // ---------- 盜壘、牽制 ----------
 // 盜壘只跑二壘、三壘(不盜本壘)。二壘跑者盜三壘時,一壘跑者跟著跑(雙盜壘);失敗的是跑在最前面的那位
-const STEAL_OK = { easy: .8, normal: .68, hard: .56, expert: .45 };     // 你的跑者盜壘成功率
-const CPU_STEAL = { easy: .45, normal: .55, hard: .62, expert: .7 };   // 電腦跑者盜壘成功率(對上你的捕手)
-const CPU_TRY = { easy: .1, normal: .14, hard: .18, expert: .22 };     // 電腦跑者每球想盜壘的機率
+const STEAL_OK = { easy: .8, normal: .68, hard: .56, expert: .45, mlb: .35 };     // 你的跑者盜壘成功率
+const CPU_STEAL = { easy: .45, normal: .55, hard: .62, expert: .7, mlb: .8 };   // 電腦跑者盜壘成功率(對上你的捕手)
+const CPU_TRY = { easy: .1, normal: .14, hard: .18, expert: .22, mlb: .3 };     // 電腦跑者每球想盜壘的機率
 const PICK_MAX = 3;                                                     // 每個打席最多牽制 3 次
 function canSteal() { const b = G.bases; return !!((b[1] && !b[2]) || (b[0] && !b[1])); }
 function onBase() { return G.bases.some(Boolean); }
@@ -636,6 +642,7 @@ function gameOver() {
   if (!G.batOnly && PA) PA.record("bb" + G.innings, y > c ? "w" : y < c ? "l" : "d");   // 純打擊模式不算勝敗
   $("endTxt").textContent = G.batOnly ? T("batEnd") : T(y > c ? "win" : y < c ? "lose" : "draw");
   $("endScore").textContent = G.batOnly ? T("batScore", { n: y, i: G.innings }) + "(" + T("lv." + level) + ")" : T("you") + " " + y + " : " + c + " " + T("cpu") + "(" + T("lv." + level) + ")";
+  $("shareBtn").hidden = !!G.batOnly;
   $("end").hidden = false;
 }
 
@@ -1373,6 +1380,76 @@ function draw(now) {
   }
 }
 
+// ---------- 分享圖片(Threads 直式 1080×1350) ----------
+function cardCanvas(draw) {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, YOU); g.addColorStop(1, "#140d10");
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  // 草地、球場線
+  x.fillStyle = "#2f7a45"; x.beginPath(); x.ellipse(540, 1560, 820, 420, 0, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 6; x.beginPath(); x.moveTo(540, 1170); x.lineTo(300, 1350); x.moveTo(540, 1170); x.lineTo(780, 1350); x.stroke();
+  // 棒球
+  const bx = 540, by = 250, R = 110;
+  x.fillStyle = "#fff"; x.beginPath(); x.arc(bx, by, R, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "#e33"; x.lineWidth = 9;
+  [-1, 1].forEach(sg => { x.beginPath(); x.arc(bx + sg * R * 1.32, by, R * .82, sg > 0 ? Math.PI - .72 : -.72, sg > 0 ? Math.PI + .72 : .72); x.stroke(); });
+  x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#fff";
+  x.font = "900 84px system-ui,-apple-system,'PingFang TC','Noto Sans TC',sans-serif"; x.fillText(T("title"), 540, 450);
+  draw(x);
+  x.font = "700 34px system-ui,sans-serif"; x.fillStyle = "rgba(255,255,255,.9)";
+  if (/^http/.test(location.protocol)) x.fillText(decodeURI(location.host + location.pathname), 540, 1290);
+  return c;
+}
+function gameCard() {
+  const y = G.score.you, c = G.score.cpu, r = y > c ? "win" : y < c ? "lose" : "draw";
+  return cardCanvas(x => {
+    x.font = "900 96px system-ui,sans-serif"; x.fillStyle = r === "win" ? "#ffd23f" : "#fff";
+    x.fillText(T(r).replace(/^\S+\s/, ""), 540, 600);
+    // 比分
+    x.font = "900 200px system-ui,sans-serif";
+    x.fillStyle = YOU; x.strokeStyle = "#fff"; x.lineWidth = 10;
+    [[y, 330, YOU, T("you")], [c, 750, CPU, T("cpu")]].forEach(([n, px, col, nm]) => {
+      x.fillStyle = col; x.beginPath(); x.roundRect(px - 150, 680, 300, 260, 40); x.fill(); x.stroke();
+      x.fillStyle = "#fff"; x.font = "900 180px system-ui,sans-serif"; x.fillText(String(n), px, 815);
+      x.font = "800 44px system-ui,sans-serif"; x.fillText(nm, px, 985);
+    });
+    x.font = "900 90px system-ui,sans-serif"; x.fillStyle = "#fff"; x.fillText(":", 540, 810);
+    x.font = "700 46px system-ui,sans-serif"; x.fillStyle = "rgba(255,255,255,.9)";
+    x.fillText(T("inn" + G.innings) + " ・ " + T("lv." + level), 540, 1080);
+  });
+}
+function statsCard(st) {
+  return cardCanvas(x => {
+    x.font = "900 72px system-ui,sans-serif"; x.fillStyle = "#ffd23f"; x.fillText(T("statsTitle"), 540, 580);
+    [3, 6, 9].forEach((n, i) => {
+      const w = st["bb" + n + "w"] || 0, l = st["bb" + n + "l"] || 0, d = st["bb" + n + "d"] || 0, tot = w + l + d, yy = 700 + i * 150;
+      x.fillStyle = "rgba(255,255,255,.12)"; x.beginPath(); x.roundRect(120, yy - 60, 840, 120, 30); x.fill();
+      x.textAlign = "left"; x.fillStyle = "#fff"; x.font = "800 48px system-ui,sans-serif"; x.fillText(T("inn" + n), 160, yy);
+      x.textAlign = "right"; x.font = "800 46px system-ui,sans-serif";
+      x.fillText(tot ? I18N.t("acct.wld", { w, l, d }) + "  " + I18N.t("acct.rate", { p: Math.round(w / tot * 100) }) : I18N.t("acct.none"), 920, yy);
+      x.textAlign = "center";
+    });
+  });
+}
+// 手機:叫出分享選單(可以選 Threads);電腦:下載圖片並打開 Threads 發文頁
+async function shareImage(canvas, text) {
+  const url = location.origin + location.pathname;
+  const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+  const file = new File([blob], "baseball.png", { type: "image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text + " " + url }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "baseball.png"; a.click();
+  open("https://www.threads.net/intent/post?text=" + encodeURIComponent(text + " " + url), "_blank", "noopener");
+  if (window.toast) toast(T("shareSaved"));
+}
+$("shareBtn").addEventListener("click", () => {
+  if (!G) return;
+  const y = G.score.you, c = G.score.cpu;
+  shareImage(gameCard(), T(y > c ? "shareWin" : y < c ? "shareLose" : "shareDraw", { inn: T("inn" + G.innings), lv: T("lv." + level), y, c }));
+});
+
 // ---------- 選單 ----------
 $("lvRow").innerHTML = Object.keys(LV).map(k => `<button class="opt${k === level ? " sel" : ""}" data-lv="${k}">${LV[k].n}</button>`).join("");
 $("lvRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; level = b.dataset.lv; document.querySelectorAll("#lvRow .opt").forEach(x => x.classList.toggle("sel", x === b)); });
@@ -1389,9 +1466,10 @@ $("quitBtn").addEventListener("click", () => { setPause(false); $("banner").hidd
 document.addEventListener("visibilitychange", () => { if (document.hidden && G && G.state !== "over") setPause(true); });
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 let PA = null;
-import("./account.js?v=20261220").then(m => {
+import("./account.js?v=20261220b").then(m => {
   PA = m.default;
-  PA.mount($("acctBox"), [{ label: T("inn3"), game: "bb3" }, { label: T("inn6"), game: "bb6" }, { label: T("inn9"), game: "bb9" }], (k, v) => I18N.t(k, v), window.toast);
+  PA.mount($("acctBox"), [{ label: T("inn3"), game: "bb3" }, { label: T("inn6"), game: "bb6" }, { label: T("inn9"), game: "bb9" }], (k, v) => I18N.t(k, v), window.toast,
+    { shareLabel: T("shareStats"), onShare: st => shareImage(statsCard(st), T("shareStatsTxt")) });
 }).catch(() => {});
 $("againBtn").addEventListener("click", newGame);
 $("menuBtn").addEventListener("click", () => { $("end").hidden = true; $("menu").hidden = false; G = null; });
