@@ -104,6 +104,10 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:grid;place-items:center}
 .iconbtn svg{width:20px;height:20px;fill:currentColor}
 
+/* 對戰中長按、連點不要觸發手機的放大、放大鏡、選取文字和複製選單 */
+body.playing{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.playing #game,body.playing #game *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body.playing #game .stage,body.playing #game .pad,body.playing #game .pad *{touch-action:none}
 .stage{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px #5b4a3a,0 10px 24px rgba(0,0,0,.25);max-width:100%;touch-action:none}
 .stage canvas{display:block;width:100%;height:auto}
 .ov{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45)}
@@ -294,5 +298,28 @@ body.playing .totop{display:none!important}
 </div>
 
 <script src="common.js?v=20261217b"></script>
+<script>
+// 對戰中擋住手機的手勢:兩指縮放、連點兩下放大、長按放大鏡與選取(iPhone 會忽略網頁的禁止縮放設定)
+(function () {
+  var playing = function () { return document.body.classList.contains("playing"); };
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (t) { document.addEventListener(t, function (e) { if (playing()) e.preventDefault(); }, { passive: false }); });
+  document.addEventListener("dblclick", function (e) { if (playing()) e.preventDefault(); }, { passive: false });
+  document.querySelectorAll("#game .stage, #pad").forEach(function (el) {
+    el.addEventListener("touchstart", function (e) { e.preventDefault(); }, { passive: false });   // 十字鍵和攻擊鍵用 pointer 事件,不受影響
+    el.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+  });
+  var last = 0;
+  document.getElementById("game").addEventListener("touchend", function (e) {
+    var now = Date.now(), b = e.target.closest("button");
+    if (now - last < 350) { e.preventDefault(); if (b) b.click(); }
+    last = now;
+  }, { passive: false });
+  document.addEventListener("selectionchange", function () {
+    var s = getSelection();
+    if (playing() && s && s.rangeCount && document.getElementById("game").contains(s.anchorNode)) s.removeAllRanges();
+  });
+  document.addEventListener("contextmenu", function (e) { if (playing() && e.target.closest("#game")) e.preventDefault(); });
+})();
+</script>
 </body>
 </html>
