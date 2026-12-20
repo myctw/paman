@@ -8,8 +8,7 @@
 import { firebaseConfig } from "../split-config.js?v=20261216";
 
 var ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
-var ABC = "0123456789";   // 房間代碼:3 位數字
-var CODE_LEN = 3;
+var ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export var ROOM_MS = 5 * 60 * 1000; // 房間 5 分鐘沒開始就關閉
 var CONNECT_MS = 20000;             // 交換完資訊後 20 秒內要連上
 var QUICK_CONNECT_MS = 12000;       // 隨機配對時等對方連上的時間短一點,連不上就換下一間
@@ -18,9 +17,9 @@ var ALIVE_MS = 50000;               // 超過 50 秒沒回報的公開房間視�
 var SCAN_MS = 4000;                 // 隨機配對每 4 秒重新找一次
 var LOST_MS = 8000;                 // 連上後 8 秒沒收到任何訊息就算斷線
 
-export function validCode(c) { return typeof c === "string" && new RegExp("^[" + ABC + "]{" + CODE_LEN + "}$").test(c); }
+export function validCode(c) { return typeof c === "string" && new RegExp("^[" + ABC + "]{6}$").test(c); }
 function newCode() {
-  var a = new Uint8Array(CODE_LEN), s = "";
+  var a = new Uint8Array(6), s = "";
   crypto.getRandomValues(a);
   a.forEach(function (n) { s += ABC[n % ABC.length]; });
   return s;
@@ -40,14 +39,7 @@ function firestoreSignal() {
     var db = fsM.getFirestore(app), rooms = fsM.collection(db, "duelRooms");
     function ref(code) { return fsM.doc(db, "duelRooms", code); }
     return {
-      publish: async function (code, offer, pub) {
-        // 代碼只有 1000 種:撞到別人還在等的房間就換一個;撞到已過期沒清掉的,先刪掉再用
-        var old = await fsM.getDoc(ref(code));
-        if (old.exists()) {
-          var exp = ms(old.data().expireAt);
-          if (exp && exp > Date.now()) throw err("taken");
-          await fsM.deleteDoc(ref(code)).catch(function () {});
-        }
+      publish: function (code, offer, pub) {
         return fsM.setDoc(ref(code), {
           host: auth.currentUser.uid, offer: offer, answer: null, guest: null, pub: !!pub,
           createdAt: fsM.serverTimestamp(), alive: fsM.serverTimestamp(),
@@ -197,7 +189,7 @@ async function openRoom(sig, pub) {
   for (var tries = 0; ; tries++) {
     code = newCode();
     try { await sig.publish(code, pc.localDescription.sdp, pub); break; }
-    catch (e) { if (tries >= 12) { pc.close(); throw err(e && e.code === "permission-denied" ? "perm" : "err"); } }
+    catch (e) { if (tries >= 2) { pc.close(); throw err(e && e.code === "permission-denied" ? "perm" : "err"); } }
   }
   var unsub = null, beat = null, closed = false, used = false;
   if (pub) beat = setInterval(function () { sig.beat(code).catch(function () {}); }, BEAT_MS);

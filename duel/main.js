@@ -632,7 +632,7 @@ $("joinForm").addEventListener("submit", function (e) {
   if (!validCode(c)) { $("joinCode").setCustomValidity(T("duel.net.badCode")); $("joinCode").reportValidity(); return; }
   startJoin(c);
 });
-$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.replace(/\D/g, "").slice(0, 3); });
+$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.toUpperCase(); });
 $("copyBtn").addEventListener("click", async function () {
   var url = $("roomUrl").value;
   try { await navigator.clipboard.writeText(url); if (window.toast) toast(T("duel.net.copied")); }
