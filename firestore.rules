@@ -221,6 +221,17 @@ service cloud.firestore {
     }
 
     // ---------- 動物射擊對決 連線對戰(duel.html) ----------
+    // ---------- 遊戲戰績(小小棒球王、動物射擊對決,account.js) ----------
+    // stats/{uid}:每個欄位是一個計數;只有自己能讀寫,每個欄位只能是 0 以上的整數
+    function validStats(d) {
+      return d.keys().hasOnly(['bb3w', 'bb3l', 'bb3d', 'bb6w', 'bb6l', 'bb6d', 'bb9w', 'bb9l', 'bb9d', 'duAiw', 'duAil', 'duAid', 'duOnw', 'duOnl', 'duOnd', 'updatedAt'])
+        && d.updatedAt == request.time;
+    }
+    match /stats/{u} {
+      allow read: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u && validStats(request.resource.data);
+    }
+
     // 房間只用來交換一次連線資訊(SDP);連上後兩台裝置直接傳資料,房主會刪掉這份文件。
     // 房間 5 分鐘到期(expireAt):到期後不能加入,任何人都可以刪掉;另外在 Firestore「TTL」設定 expireAt,
     // 讓伺服器自動清掉房主沒刪到的房間。

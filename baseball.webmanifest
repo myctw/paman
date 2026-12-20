@@ -1,7 +1,7 @@
 {
   "name": "小小棒球王",
   "short_name": "棒球王",
-  "description": "給小學生玩的棒球小遊戲:主審視角打擊、投手視角投球,三局決勝負。",
+  "description": "休閒棒球小遊戲:主審視角打擊、投手視角投球,可選三局、六局或完整九局。",
   "lang": "zh-Hant",
   "start_url": "./baseball.html",
   "scope": "./",
