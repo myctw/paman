@@ -1,13 +1,32 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-i18n-title="bb.title" data-i18n-desc="bb.desc">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="i18n.js?v=20261216b"></script>
+<script src="i18n/common.js?v=20261220"></script>
+<script src="i18n/baseball.js?v=20261220"></script>
 <title>小小棒球王</title>
+<meta name="description" content="給小學生玩的棒球小遊戲:主審視角打擊、投手視角投球,四種難度、三局決勝負,球場參考樂天桃園棒球場。">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#9b1d2a">
+<script>
+(function(){
+  var t=null; try{t=localStorage.getItem("theme")}catch(e){}
+  if(t!=="light"&&t!=="dark") t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+  document.documentElement.dataset.theme=t;
+})();
+</script>
+<link rel="stylesheet" href="common.css?v=20261217">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#173322;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#app{position:relative;max-width:520px;height:100%;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:#2f7a45;overflow:hidden}
+body{overscroll-behavior:none}
+.bbwrap{min-width:0}
+#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.totop{display:none!important}
+.ov h1::before{display:none}
+#app{position:relative;max-width:520px;height:calc(100dvh - 62px);margin:0 auto;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;display:flex;flex-direction:column;background:#2f7a45;overflow:hidden}
 #hud{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#123021;color:#fff;font-weight:700}
 #inn{background:#fff;color:#123021;border-radius:10px;padding:4px 8px;font-size:15px;white-space:nowrap}
 #score{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;font-size:15px}
@@ -36,7 +55,6 @@ html,body{margin:0;height:100%;background:#173322;font-family:system-ui,-apple-s
 .opt.sel{background:#ffd23f;color:#123021}
 .sw{width:46px;height:46px;min-width:0;padding:0;border-radius:50%;border:3px solid transparent}
 .sw.sel{border-color:#fff;box-shadow:0 0 0 3px #ffd23f}
-#langRow .opt{padding:6px 10px;min-width:0;font-size:13px}
 .go{margin-top:22px;border:0;border-radius:18px;padding:16px 40px;background:#ff6b3d;color:#fff;font:800 22px system-ui,sans-serif;box-shadow:0 5px 0 #b8421d}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b8421d}
 .how{margin-top:18px;font-size:13px;opacity:.8;line-height:1.6;max-width:340px;text-align:left}
@@ -46,6 +64,30 @@ html,body{margin:0;height:100%;background:#173322;font-family:system-ui,-apple-s
 </style>
 </head>
 <body>
+<div class="layout">
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+  <hr>
+  <details class="navgroup" data-group="games" open>
+    <summary data-i18n="nav.g.games">遊戲區</summary>
+    <a href="duel.html" data-i18n="nav.duel">動物射擊對決</a>
+    <a href="baseball.html" aria-current="page" data-i18n="nav.baseball">小小棒球王</a>
+  </details>
+  <details class="navgroup" data-group="tools" open>
+    <summary data-i18n="nav.g.tools">工具區</summary>
+    <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+    <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+    <a href="units.html" data-i18n="nav.units">單位轉換</a>
+    <a href="split.html" data-i18n="nav.split">分帳達人</a>
+    <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
+  </details>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
+  <hr>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
+</nav>
+<div class="bbwrap">
 <div id="app">
   <div id="hud">
     <div id="inn">1局上</div>
@@ -78,7 +120,6 @@ html,body{margin:0;height:100%;background:#173322;font-family:system-ui,-apple-s
     </div>
     <button class="go" id="startBtn" data-t="start">開始比賽</button>
     <div class="how"><div data-th="howBat"></div><div data-th="howPitch" style="margin-top:6px"></div></div>
-    <div class="row" id="langRow" style="margin-top:16px"></div>
   </div>
 
   <div class="ov" id="end" hidden>
@@ -88,7 +129,10 @@ html,body{margin:0;height:100%;background:#173322;font-family:system-ui,-apple-s
     <button class="opt" id="menuBtn" style="margin-top:12px" data-t="menu">回主選單</button>
   </div>
 </div>
+</div>
+</div>
 
+<script src="common.js?v=20261220"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -135,130 +179,16 @@ function pickColors() {           // 你的顏色照選的;電腦從其他顏色
 }
 
 // ---------- 多語系 ----------
-// 跟網站其他頁面一樣:繁中、簡中、英文、日文、韓文。之後接上網站時改用 i18n.js
-const DICT = {
-  "zh-Hant": {
-    title: "小小棒球王", sub: "三局決勝負!", lv: "難度", color: "你的球隊代表色", side: "你想先做什麼?",
-    batFirst: "🏏 先打擊", pitchFirst: "🧤 先投球", start: "開始比賽", again: "再玩一次", menu: "回主選單",
-    howBat: "🏏 <b>打擊</b>:先用手指按住打者(會發光),球投過來時,在球到本壘的那一刻,手指快速滑過球的位置。滑得越快,打得越遠!",
-    howPitch: "🧤 <b>投球</b>:在下面選球種,再用手指在九宮格上滑動瞄準,放開就投出去。九宮格外面是壞球,內外角容易失投喔!",
-    you: "你", cpu: "電腦", inn: "{n}局{h}", top: "上", bot: "下",
-    bBat: "換你打擊!🏏", bPitch: "換你投球!🧤",
-    "lv.easy": "簡單", "lv.normal": "普通", "lv.hard": "困難", "lv.expert": "專家",
-    "pt.fast": "直球", "pt.curve": "曲球", "pt.change": "變速球", "pt.tornado": "龍捲風球",
-    "tm.0": "黃色", "tm.1": "紅色", "tm.2": "暗紅色", "tm.3": "藍色", "tm.4": "深綠色",
-    ball: "壞球", walk: "四壞球保送!", kLook: "站著不動,三振!", k: "三振出局!", chase: "追打壞球,揮棒落空",
-    swing: "揮棒落空,好球", strike: "好球", foul: "界外球", early: "太早揮了,界外球", late: "太晚揮了,界外球", tip: "擦棒,界外球",
-    fly: "外野高飛球,接殺!", pop: "內野飛球,接殺!", ground: "滾地球,刺殺出局!",
-    single: "一壘安打!", double: "二壘安打!", triple: "三壘安打!", hr: "全壘打!!",
-    runs: "得 {n} 分!", cap: "本局得分達 {n} 分上限", change: "三出局,換場",
-    tReady: "👆 按住左邊的打者,準備打擊", tWind: "準備好了!球要來了…", tNeed: "按住打者才能揮棒!", tSwipe: "球到的那一刻,手指滑過球!",
-    tPress: "要先按住左邊的打者喔!👈", tWait: "等球投出來再揮棒!", tNear: "在九宮格附近放開才會投球喔", tAim: "👆 在九宮格上滑動瞄準,放開就投球",
-    zone: "好球帶", ballZ: "壞球", hold: "按住", tv: "📺 轉播畫面", order: "{n}棒 #{num}",
-    win: "🏆 你贏了!", lose: "😢 輸了,再接再厲", draw: "🤝 平手!"
-  },
-  "zh-Hans": {
-    title: "小小棒球王", sub: "三局决胜负!", lv: "难度", color: "你的球队代表色", side: "你想先做什么?",
-    batFirst: "🏏 先打击", pitchFirst: "🧤 先投球", start: "开始比赛", again: "再玩一次", menu: "回主菜单",
-    howBat: "🏏 <b>打击</b>:先用手指按住打者(会发光),球投过来时,在球到本垒的那一刻,手指快速滑过球的位置。滑得越快,打得越远!",
-    howPitch: "🧤 <b>投球</b>:在下面选球种,再用手指在九宫格上滑动瞄准,松开就投出去。九宫格外面是坏球,内外角容易失投哦!",
-    you: "你", cpu: "电脑", inn: "{n}局{h}", top: "上", bot: "下",
-    bBat: "轮到你打击!🏏", bPitch: "轮到你投球!🧤",
-    "lv.easy": "简单", "lv.normal": "普通", "lv.hard": "困难", "lv.expert": "专家",
-    "pt.fast": "直球", "pt.curve": "曲球", "pt.change": "变速球", "pt.tornado": "龙卷风球",
-    "tm.0": "黄色", "tm.1": "红色", "tm.2": "暗红色", "tm.3": "蓝色", "tm.4": "深绿色",
-    ball: "坏球", walk: "四坏球保送!", kLook: "站着不动,三振!", k: "三振出局!", chase: "追打坏球,挥棒落空",
-    swing: "挥棒落空,好球", strike: "好球", foul: "界外球", early: "挥早了,界外球", late: "挥晚了,界外球", tip: "擦棒,界外球",
-    fly: "外野高飞球,接杀!", pop: "内野飞球,接杀!", ground: "地滚球,刺杀出局!",
-    single: "一垒安打!", double: "二垒安打!", triple: "三垒安打!", hr: "全垒打!!",
-    runs: "得 {n} 分!", cap: "本局得分达 {n} 分上限", change: "三出局,换场",
-    tReady: "👆 按住左边的打者,准备打击", tWind: "准备好了!球要来了…", tNeed: "按住打者才能挥棒!", tSwipe: "球到的那一刻,手指滑过球!",
-    tPress: "要先按住左边的打者哦!👈", tWait: "等球投出来再挥棒!", tNear: "在九宫格附近松开才会投球哦", tAim: "👆 在九宫格上滑动瞄准,松开就投球",
-    zone: "好球带", ballZ: "坏球", hold: "按住", tv: "📺 转播画面", order: "{n}棒 #{num}",
-    win: "🏆 你赢了!", lose: "😢 输了,再接再厉", draw: "🤝 平局!"
-  },
-  "en": {
-    title: "Little Baseball Star", sub: "Three innings to win!", lv: "Difficulty", color: "Your team color", side: "What do you want to do first?",
-    batFirst: "🏏 Bat first", pitchFirst: "🧤 Pitch first", start: "Play Ball!", again: "Play again", menu: "Main menu",
-    howBat: "🏏 <b>Batting</b>: press and hold the batter (he glows). When the ball reaches the plate, swipe your finger quickly through the ball. Faster swipes hit farther!",
-    howPitch: "🧤 <b>Pitching</b>: pick a pitch below, slide your finger on the grid to aim and let go to throw. Outside the grid is a ball, and corners are easy to miss!",
-    you: "You", cpu: "CPU", inn: "{h} {n}", top: "Top", bot: "Bot",
-    bBat: "Your turn to bat! 🏏", bPitch: "Your turn to pitch! 🧤",
-    "lv.easy": "Easy", "lv.normal": "Normal", "lv.hard": "Hard", "lv.expert": "Expert",
-    "pt.fast": "Fastball", "pt.curve": "Curve", "pt.change": "Changeup", "pt.tornado": "Tornado",
-    "tm.0": "Yellow", "tm.1": "Red", "tm.2": "Dark red", "tm.3": "Blue", "tm.4": "Dark green",
-    ball: "Ball", walk: "Walk!", kLook: "Strikeout looking!", k: "Strikeout!", chase: "Chased a ball — miss!",
-    swing: "Swing and miss — strike", strike: "Strike", foul: "Foul ball", early: "Too early — foul", late: "Too late — foul", tip: "Foul tip",
-    fly: "Fly out!", pop: "Pop out!", ground: "Ground out!",
-    single: "Single!", double: "Double!", triple: "Triple!", hr: "HOME RUN!!",
-    runs: "{n} run(s)!", cap: "{n}-run inning limit", change: "3 outs — switch sides",
-    tReady: "👆 Hold the batter on the left to get ready", tWind: "Ready! Here comes the pitch…", tNeed: "Hold the batter to swing!", tSwipe: "Swipe through the ball as it arrives!",
-    tPress: "Hold the batter on the left first! 👈", tWait: "Wait for the pitch before swinging!", tNear: "Let go near the grid to pitch", tAim: "👆 Slide on the grid to aim, let go to pitch",
-    zone: "Strike zone", ballZ: "Ball", hold: "Hold", tv: "📺 TV view", order: "Batting {n} · #{num}",
-    win: "🏆 You win!", lose: "😢 You lost — try again!", draw: "🤝 It's a tie!"
-  },
-  "ja": {
-    title: "ちびっこ野球王", sub: "3イニングで勝負!", lv: "難易度", color: "チームカラー", side: "先に何をする?",
-    batFirst: "🏏 先攻(打つ)", pitchFirst: "🧤 後攻(投げる)", start: "プレイボール!", again: "もう一回", menu: "メニューへ",
-    howBat: "🏏 <b>バッティング</b>:まずバッターを指でおさえて(光ります)、ボールがホームに来た瞬間に、ボールの位置を指ですばやくなぞろう。速くなぞるほど遠くへ飛ぶよ!",
-    howPitch: "🧤 <b>ピッチング</b>:下で球種を選び、九マスの上で指をすべらせてねらい、はなすと投げるよ。九マスの外はボール、内角・外角は失投しやすいよ!",
-    you: "あなた", cpu: "CPU", inn: "{n}回{h}", top: "表", bot: "裏",
-    bBat: "きみが打つ番!🏏", bPitch: "きみが投げる番!🧤",
-    "lv.easy": "かんたん", "lv.normal": "ふつう", "lv.hard": "むずかしい", "lv.expert": "エキスパート",
-    "pt.fast": "ストレート", "pt.curve": "カーブ", "pt.change": "チェンジアップ", "pt.tornado": "トルネード",
-    "tm.0": "黄", "tm.1": "赤", "tm.2": "えんじ", "tm.3": "青", "tm.4": "深緑",
-    ball: "ボール", walk: "フォアボール!", kLook: "見逃し三振!", k: "三振!", chase: "ボール球を空振り",
-    swing: "空振り、ストライク", strike: "ストライク", foul: "ファウル", early: "早すぎ!ファウル", late: "おそすぎ!ファウル", tip: "チップ、ファウル",
-    fly: "外野フライ、アウト!", pop: "内野フライ、アウト!", ground: "ゴロでアウト!",
-    single: "ヒット!", double: "ツーベース!", triple: "スリーベース!", hr: "ホームラン!!",
-    runs: "{n}点!", cap: "この回{n}点で上限", change: "スリーアウト、チェンジ",
-    tReady: "👆 左のバッターをおさえて準備", tWind: "準備OK!ボールが来るよ…", tNeed: "バッターをおさえないと打てないよ!", tSwipe: "ボールが来た瞬間に指でなぞろう!",
-    tPress: "まず左のバッターをおさえてね!👈", tWait: "ボールが来てから振ろう!", tNear: "九マスの近くではなすと投げるよ", tAim: "👆 九マスでねらって、はなすと投げる",
-    zone: "ストライクゾーン", ballZ: "ボール", hold: "おさえて", tv: "📺 中継映像", order: "{n}番 #{num}",
-    win: "🏆 勝った!", lose: "😢 負けちゃった、次がんばろう", draw: "🤝 引き分け!"
-  },
-  "ko": {
-    title: "꼬마 야구왕", sub: "3이닝 승부!", lv: "난이도", color: "우리 팀 색상", side: "먼저 무엇을 할까요?",
-    batFirst: "🏏 먼저 타격", pitchFirst: "🧤 먼저 투구", start: "경기 시작", again: "다시 하기", menu: "메인 메뉴",
-    howBat: "🏏 <b>타격</b>: 먼저 타자를 손가락으로 누르고(빛나요), 공이 홈에 오는 순간 공이 있는 곳을 손가락으로 빠르게 그어요. 빠를수록 멀리 날아가요!",
-    howPitch: "🧤 <b>투구</b>: 아래에서 구종을 고르고, 9칸 위에서 손가락을 움직여 조준한 뒤 손을 떼면 던져요. 9칸 밖은 볼, 몸쪽·바깥쪽은 실투하기 쉬워요!",
-    you: "나", cpu: "컴퓨터", inn: "{n}회{h}", top: "초", bot: "말",
-    bBat: "네가 칠 차례! 🏏", bPitch: "네가 던질 차례! 🧤",
-    "lv.easy": "쉬움", "lv.normal": "보통", "lv.hard": "어려움", "lv.expert": "전문가",
-    "pt.fast": "직구", "pt.curve": "커브", "pt.change": "체인지업", "pt.tornado": "토네이도",
-    "tm.0": "노랑", "tm.1": "빨강", "tm.2": "진홍", "tm.3": "파랑", "tm.4": "진초록",
-    ball: "볼", walk: "볼넷!", kLook: "루킹 삼진!", k: "삼진 아웃!", chase: "볼에 헛스윙",
-    swing: "헛스윙, 스트라이크", strike: "스트라이크", foul: "파울", early: "너무 빨라요, 파울", late: "너무 늦어요, 파울", tip: "파울팁",
-    fly: "외야 플라이 아웃!", pop: "내야 플라이 아웃!", ground: "땅볼 아웃!",
-    single: "안타!", double: "2루타!", triple: "3루타!", hr: "홈런!!",
-    runs: "{n}점!", cap: "이번 이닝 {n}점 제한", change: "쓰리아웃, 공수교대",
-    tReady: "👆 왼쪽 타자를 눌러서 준비", tWind: "준비 완료! 공이 와요…", tNeed: "타자를 눌러야 칠 수 있어요!", tSwipe: "공이 오는 순간 손가락으로 그어요!",
-    tPress: "먼저 왼쪽 타자를 눌러요! 👈", tWait: "공이 온 다음에 휘둘러요!", tNear: "9칸 근처에서 손을 떼야 던져요", tAim: "👆 9칸에서 조준하고 손을 떼면 투구",
-    zone: "스트라이크 존", ballZ: "볼", hold: "누르기", tv: "📺 중계 화면", order: "{n}번 타자 #{num}",
-    win: "🏆 이겼다!", lose: "😢 졌어요, 다시 도전!", draw: "🤝 무승부!"
-  }
-};
-const LANGS = [["zh-Hant", "繁中"], ["zh-Hans", "简中"], ["en", "English"], ["ja", "日本語"], ["ko", "한국어"]];
-let LANG = (() => {
-  try { const s = localStorage.getItem("lang"); if (DICT[s]) return s; } catch (_) {}
-  const n = (navigator.language || "en").toLowerCase();
-  if (/^zh-(tw|hk|mo)|hant/.test(n)) return "zh-Hant";
-  if (n.startsWith("zh")) return "zh-Hans";
-  if (n.startsWith("ja")) return "ja";
-  if (n.startsWith("ko")) return "ko";
-  return "en";
-})();
-function T(k, v) { let s = (DICT[LANG] && DICT[LANG][k]) || DICT["zh-Hant"][k] || k; if (v) for (const x in v) s = s.split("{" + x + "}").join(v[x]); return s; }
+// 文字在 i18n/baseball.js,語言由網站目錄裡的語系切換決定
+const LANG = I18N.lang;
+function T(k, v) { return I18N.t("bb." + k, v); }
 function innTxt() { return T("inn", { n: G.inning, h: T(G.top ? "top" : "bot") }); }
 function applyLang() {
-  document.documentElement.lang = LANG;
-  document.title = T("title");
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = T(el.dataset.t));
   document.querySelectorAll("[data-th]").forEach(el => el.innerHTML = T(el.dataset.th));
   document.querySelectorAll("#lvRow .opt").forEach(b => b.textContent = T("lv." + b.dataset.lv));
   document.querySelectorAll("#colRow .sw").forEach(b => { b.title = T("tm." + b.dataset.c); b.setAttribute("aria-label", b.title); });
   document.querySelectorAll("#pitches button").forEach(b => b.lastChild.textContent = T("pt." + PT[+b.dataset.i].k));
-  document.querySelectorAll("#langRow .opt").forEach(b => b.classList.toggle("sel", b.dataset.lang === LANG));
   if (G) updateHud();
 }
 
@@ -268,6 +198,7 @@ const LW = 360;
 let LH = 640, S = 1, CELL = 44, ZX = 200, ZY = 360, moundY = 170, horizonY = 110, plateY = 480, VPX = 190, VPY = 150, BX = 70, EX = 0, EY = 0;
 let PZX = 170, PZY = 260, PCELL = 34, PPLATE = 340, PBX = 290;
 function layout() {
+  const app = $("app"); app.style.height = Math.max(420, innerHeight - app.getBoundingClientRect().top - (window.scrollY || 0)) + "px";
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   S = cv.width / LW; LH = cv.height / S;
@@ -1064,8 +995,6 @@ $("lvRow").addEventListener("click", e => { const b = e.target.closest("button")
 $("sideRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; youAway = b.dataset.away === "1"; document.querySelectorAll("#sideRow .opt").forEach(x => x.classList.toggle("sel", x === b)); });
 $("colRow").innerHTML = TEAMS.map((t, i) => `<button class="opt sw${i === myTeam ? " sel" : ""}" data-c="${i}" style="background:${t.c}"></button>`).join("");
 $("colRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; myTeam = +b.dataset.c; document.querySelectorAll("#colRow .sw").forEach(x => x.classList.toggle("sel", x === b)); });
-$("langRow").innerHTML = LANGS.map(l => `<button class="opt" data-lang="${l[0]}">${l[1]}</button>`).join("");
-$("langRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; LANG = b.dataset.lang; try { localStorage.setItem("lang", LANG); } catch (_) {} applyLang(); });
 $("startBtn").addEventListener("click", newGame);
 $("againBtn").addEventListener("click", newGame);
 $("menuBtn").addEventListener("click", () => { $("end").hidden = true; $("menu").hidden = false; G = null; });
