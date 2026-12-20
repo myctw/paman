@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261220"></script>
-<script src="i18n/baseball.js?v=20261220b"></script>
+<script src="i18n/baseball.js?v=20261220c"></script>
 <title>小小棒球王</title>
 <meta name="description" content="給小學生玩的棒球小遊戲:主審視角打擊、投手視角投球,四種難度、三局決勝負,球場參考樂天桃園棒球場。">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -30,8 +30,13 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .ov h1::before{display:none}
 #app{position:relative;max-width:520px;height:calc(100dvh - 62px);margin:0 auto;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;display:flex;flex-direction:column;background:#2f7a45;overflow:hidden}
 #hud{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#123021;color:#fff;font-weight:700}
+#lvTag{background:#ffd23f;color:#123021;border-radius:10px;padding:4px 7px;font-size:12px;white-space:nowrap;max-width:5.5em;overflow:hidden;text-overflow:ellipsis;flex:none}
+#score>span{font-size:13px;max-width:4.2em;overflow:hidden;text-overflow:ellipsis}
+#hud{gap:6px!important}
+#score{gap:5px!important}
+#bso,#bases,#inn{flex:none}
 #inn{background:#fff;color:#123021;border-radius:10px;padding:4px 8px;font-size:15px;white-space:nowrap}
-#score{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;font-size:15px}
+#score{flex:1;white-space:nowrap;min-width:0;display:flex;justify-content:center;align-items:center;gap:8px;font-size:15px}
 #score b{font-size:22px;min-width:34px;text-align:center;border-radius:8px;color:#fff!important;padding:0 4px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #score .you{color:#8cc0ff}#score .cpu{color:#ff9aa0}
 #bso{display:grid;grid-template-columns:auto auto;gap:1px 4px;font-size:11px;align-items:center}
@@ -124,7 +129,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
       <button class="opt sel" data-away="1" data-t="batFirst">🏏 先打擊</button>
       <button class="opt" data-away="0" data-t="pitchFirst">🧤 先投球</button>
     </div>
-    <label class="chk"><input type="checkbox" id="batOnly"> <span data-t="batOnly">純打擊模式(只打擊,不投球)</span></label>
+    <label class="chk"><input type="checkbox" id="batOnly"> <span data-t="batOnly">純打擊模式</span></label>
     <button class="go" id="startBtn" data-t="start">開始比賽</button>
     <div class="how"><div data-th="howBat"></div><div data-th="howPitch" style="margin-top:6px"></div></div>
   </div>
@@ -1015,6 +1020,12 @@ function draw(now) {
     if (G.res.sub) label(G.res.sub, LW / 2, LH * .2 + 36, "#fff", 18);
   }
   if (!G) drawUmpireView(now);
+  if (G) {                                                         // 目前難度(右上角)
+    const t = T("lv." + level); ctx.font = "800 12px system-ui,sans-serif";
+    const w = ctx.measureText(t).width + 16;
+    rr(LW - w - 6, 6, w, 20, 10, "rgba(255,210,63,.92)");
+    ctx.fillStyle = "#123021"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, LW - 6 - w / 2, 16.5);
+  }
 }
 
 // ---------- 選單 ----------
@@ -1023,8 +1034,7 @@ $("lvRow").addEventListener("click", e => { const b = e.target.closest("button")
 $("sideRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; youAway = b.dataset.away === "1"; document.querySelectorAll("#sideRow .opt").forEach(x => x.classList.toggle("sel", x === b)); });
 $("colRow").innerHTML = TEAMS.map((t, i) => `<button class="opt sw${i === myTeam ? " sel" : ""}" data-c="${i}" style="background:${t.c}"></button>`).join("");
 $("colRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; myTeam = +b.dataset.c; document.querySelectorAll("#colRow .sw").forEach(x => x.classList.toggle("sel", x === b)); });
-$("batOnly").addEventListener("change", e => { $("sideRow").classList.toggle("off", e.target.checked); try { localStorage.setItem("bbBatOnly", e.target.checked ? "1" : ""); } catch (_) {} });
-try { if (localStorage.getItem("bbBatOnly")) { $("batOnly").checked = true; $("sideRow").classList.add("off"); } } catch (_) {}
+$("batOnly").addEventListener("change", e => $("sideRow").classList.toggle("off", e.target.checked));
 $("startBtn").addEventListener("click", newGame);
 $("againBtn").addEventListener("click", newGame);
 $("menuBtn").addEventListener("click", () => { $("end").hidden = true; $("menu").hidden = false; G = null; });
