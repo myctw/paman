@@ -151,14 +151,15 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 //   W:時間容許誤差(毫秒),L:位置容許誤差(格),兩者合起來超出就是揮空;追打九宮格外的壞球一定打不到
 // hrK:全壘打的難易(越小越難)
 // reach:玩家打擊時擊中判定範圍(時間和位置)的倍率。簡單讓擊中率多約 20%、普通多約 10%
+// reachL:只放大位置判定範圍的倍率(困難、專家各多 5%)
 // luck:玩家打擊時,打出去會出局的球有幾成改成一壘安打。簡單讓上壘率多約 20%、普通多約 10%(模擬 20 萬個打席調出來的)
 // ai:電腦打者 zs 好球揮棒率、ch 追打壞球率、con 擊中率、pow 力量
 // mix:電腦投手球種比例 [直球, 曲球, 變速球, 龍捲風球];strike:投進好球帶的機率;spread:越大越會投邊角
 const LV = {
   easy:   { showPitch: true, trail: 1.5, luck: .10, reach: 1.25, travel: 1750, W: 200, L: .95, hrK: .14, ai: { zs: .5,  ch: .35, con: .45, pow: .55 }, mix: [.85, .1, .05, 0],  strike: .85, spread: .7 },
   normal: { trail: 1.1, luck: .045, reach: 1.08, travel: 1400, W: 150, L: .75, hrK: .11, ai: { zs: .62, ch: .28, con: .6,  pow: .72 }, mix: [.58, .21, .21, 0], strike: .75, spread: 1.0 },
-  hard:   { trail: 1.1, travel: 1150, W: 115, L: .58, hrK: .09, ai: { zs: .7,  ch: .22, con: .7,  pow: .85 }, mix: [.4, .25, .25, .1], strike: .66, spread: 1.25 },
-  expert: { trail: .8, travel: 950,  W: 85,  L: .46, hrK: .07, ai: { zs: .78, ch: .15, con: .8,  pow: .98 }, mix: [.3, .25, .25, .2], strike: .6,  spread: 1.4 }
+  hard:   { trail: 1.1, reachL: 1.05, travel: 1150, W: 115, L: .58, hrK: .09, ai: { zs: .7,  ch: .22, con: .7,  pow: .85 }, mix: [.4, .25, .25, .1], strike: .66, spread: 1.25 },
+  expert: { trail: .8, reachL: 1.05, travel: 950,  W: 85,  L: .46, hrK: .07, ai: { zs: .78, ch: .15, con: .8,  pow: .98 }, mix: [.3, .25, .25, .2], strike: .6,  spread: 1.4 }
 };
 // mul:飛行時間倍率(越大越慢);f:電腦打者打到這種球的難易(越小越難打)
 const PT = [
@@ -364,7 +365,7 @@ function batted(q, p, hrK) {
 }
 const OUT_TXT = { fly: "fly", pop: "pop", ground: "ground" };
 
-function hitCfg() { const c = G.cfg, k = c.reach || 1; return Object.assign({}, c, { W: c.W * k, L: c.L * k }); }
+function hitCfg() { const c = G.cfg, k = c.reach || 1; return Object.assign({}, c, { W: c.W * k, L: c.L * k * (c.reachL || 1) }); }
 function resolveSwing(now) {
   const p = G.pitch, sw = G.swing, c = hitCfg();
   p.done = true; G.cross = p.target;
