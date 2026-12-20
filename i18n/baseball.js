@@ -1,6 +1,8 @@
 // 小小棒球王(baseball.html)的文字
 I18N.add({
  "zh-Hant": {
+  "bb.net.aim": "⚾ 投手準備投球了!快按住打者",
+  "bb.net.aimHold": "⚾ 投手準備投球了!看準球",
   "bb.foe": "對手",
   "bb.net.ttl": "和朋友連線對戰",
   "bb.net.hint": "「隨機配對」會幫你找正在等待的玩家;「建立房間」可以把連結或 QR Code 傳給朋友。局數、難度和先攻先守照房主的設定。",
@@ -44,8 +46,6 @@ I18N.add({
   "bb.net.waitAgain": "已送出,等待對手同意…",
   "bb.net.foeAgain": "對手想再來一局!",
   "bb.net.left": "對手已離線",
-  "bb.net.leaveQ": "要離開比賽嗎?",
-  "bb.net.stay": "繼續比賽",
   "bb.net.tag": "連線對戰",
   "bb.title": "小小棒球王",
   "bb.sub": "輕鬆打一場棒球!",
@@ -167,6 +167,8 @@ I18N.add({
   "bb.shareSaved": "圖片已下載,在 Threads 發文時加上這張圖片就可以了"
  },
  "zh-Hans": {
+  "bb.net.aim": "⚾ 投手准备投球了!快按住打者",
+  "bb.net.aimHold": "⚾ 投手准备投球了!看准球",
   "bb.foe": "对手",
   "bb.net.ttl": "和朋友联机对战",
   "bb.net.hint": "「随机配对」会帮你找正在等待的玩家;「建立房间」可以把链接或二维码传给朋友。局数、难度和先攻先守按房主的设置。",
@@ -210,8 +212,6 @@ I18N.add({
   "bb.net.waitAgain": "已发送,等待对手同意…",
   "bb.net.foeAgain": "对手想再来一局!",
   "bb.net.left": "对手已离线",
-  "bb.net.leaveQ": "要离开比赛吗?",
-  "bb.net.stay": "继续比赛",
   "bb.net.tag": "联机对战",
   "bb.title": "小小棒球王",
   "bb.sub": "轻松打一场棒球!",
@@ -333,6 +333,8 @@ I18N.add({
   "bb.shareSaved": "图片已下载,在 Threads 发帖时加上这张图片就可以了"
  },
  "en": {
+  "bb.net.aim": "⚾ The pitcher is getting ready! Hold the batter now",
+  "bb.net.aimHold": "⚾ The pitcher is getting ready! Watch the ball",
   "bb.foe": "Rival",
   "bb.net.ttl": "Play a friend online",
   "bb.net.hint": "Quick Match finds a player who is waiting. Create Room gives you a link or QR code to send a friend. Innings, difficulty and batting order follow the host's settings.",
@@ -376,8 +378,6 @@ I18N.add({
   "bb.net.waitAgain": "Sent. Waiting for your rival to agree…",
   "bb.net.foeAgain": "Your rival wants a rematch!",
   "bb.net.left": "Your rival left",
-  "bb.net.leaveQ": "Leave the game?",
-  "bb.net.stay": "Keep playing",
   "bb.net.tag": "Online match",
   "bb.title": "Little Baseball Star",
   "bb.sub": "Play a quick game of baseball!",
@@ -499,6 +499,8 @@ I18N.add({
   "bb.shareSaved": "Image downloaded. Attach it to your Threads post"
  },
  "ja": {
+  "bb.net.aim": "⚾ ピッチャーが投げる準備をしています!バッターを押さえて",
+  "bb.net.aimHold": "⚾ ピッチャーが投げる準備をしています!ボールをよく見て",
   "bb.foe": "相手",
   "bb.net.ttl": "友だちとオンライン対戦",
   "bb.net.hint": "「ランダムマッチ」は待っているプレイヤーを探します。「ルームを作る」ではリンクや QR コードを友だちに送れます。イニング数・難易度・先攻後攻はホストの設定になります。",
@@ -542,8 +544,6 @@ I18N.add({
   "bb.net.waitAgain": "送信しました。相手の同意を待っています…",
   "bb.net.foeAgain": "相手がもう一試合したがっています!",
   "bb.net.left": "相手が退出しました",
-  "bb.net.leaveQ": "試合をやめますか?",
-  "bb.net.stay": "試合を続ける",
   "bb.net.tag": "オンライン対戦",
   "bb.title": "ちびっこ野球王",
   "bb.sub": "気軽に野球を一試合!",
@@ -665,6 +665,8 @@ I18N.add({
   "bb.shareSaved": "画像を保存しました。Threads の投稿に添付してください"
  },
  "ko": {
+  "bb.net.aim": "⚾ 투수가 공을 던지려고 합니다! 타자를 누르세요",
+  "bb.net.aimHold": "⚾ 투수가 공을 던지려고 합니다! 공을 잘 보세요",
   "bb.foe": "상대",
   "bb.net.ttl": "친구와 온라인 대전",
   "bb.net.hint": "'랜덤 매칭'은 기다리는 플레이어를 찾아 줍니다. '방 만들기'로 링크나 QR 코드를 친구에게 보낼 수 있습니다. 이닝 수, 난이도, 선공/후공은 방장 설정을 따릅니다.",
@@ -708,8 +710,6 @@ I18N.add({
   "bb.net.waitAgain": "보냈습니다. 상대의 동의를 기다리는 중…",
   "bb.net.foeAgain": "상대가 한 판 더 하고 싶어 합니다!",
   "bb.net.left": "상대가 나갔습니다",
-  "bb.net.leaveQ": "경기를 그만둘까요?",
-  "bb.net.stay": "계속하기",
   "bb.net.tag": "온라인 대전",
   "bb.title": "꼬마 야구왕",
   "bb.sub": "가볍게 야구 한 판!",
