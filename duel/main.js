@@ -148,10 +148,14 @@ function act(kind) {
 
 // 左手十字鍵:按住後手指滑動也能換方向
 var pad = $("dpad");
-function padDir(d) { touchDir = d; pad.dataset.dir = d || ""; }
+var knob = pad.querySelector(".c");
+function padDir(d) { touchDir = d; pad.dataset.dir = d || ""; if (!d) knob.style.transform = ""; }
 function padFrom(e) {
   var r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < r.width * 0.12) return null;
+  // 中間的圓鈕跟著手指,最多移到圓的邊緣
+  var dist = Math.hypot(dx, dy), max = r.width * 0.3, k = dist > max ? max / dist : 1;
+  knob.style.transform = "translate(" + (dx * k).toFixed(1) + "px," + (dy * k).toFixed(1) + "px)";
+  if (dist < r.width * 0.12) return null;
   return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
 }
 pad.addEventListener("pointerdown", function (e) { e.preventDefault(); pad.setPointerCapture(e.pointerId); padDir(padFrom(e)); if (touchDir) tap = touchDir; });
