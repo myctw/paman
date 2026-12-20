@@ -150,12 +150,13 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 // 揮棒判定:球到本壘那一刻,手指(球棒)要剛好在球的位置。
 //   W:時間容許誤差(毫秒),L:位置容許誤差(格),兩者合起來超出就是揮空;追打九宮格外的壞球一定打不到
 // hrK:全壘打的難易(越小越難)
+// reach:玩家打擊時擊中判定範圍(時間和位置)的倍率。簡單讓擊中率多約 20%、普通多約 10%
 // luck:玩家打擊時,打出去會出局的球有幾成改成一壘安打。簡單讓上壘率多約 20%、普通多約 10%(模擬 20 萬個打席調出來的)
 // ai:電腦打者 zs 好球揮棒率、ch 追打壞球率、con 擊中率、pow 力量
 // mix:電腦投手球種比例 [直球, 曲球, 變速球, 龍捲風球];strike:投進好球帶的機率;spread:越大越會投邊角
 const LV = {
-  easy:   { showPitch: true, trail: 1.5, luck: .10, travel: 1750, W: 200, L: .95, hrK: .14, ai: { zs: .5,  ch: .35, con: .45, pow: .55 }, mix: [.85, .1, .05, 0],  strike: .85, spread: .7 },
-  normal: { trail: 1.1, luck: .045, travel: 1400, W: 150, L: .75, hrK: .11, ai: { zs: .62, ch: .28, con: .6,  pow: .72 }, mix: [.58, .21, .21, 0], strike: .75, spread: 1.0 },
+  easy:   { showPitch: true, trail: 1.5, luck: .10, reach: 1.25, travel: 1750, W: 200, L: .95, hrK: .14, ai: { zs: .5,  ch: .35, con: .45, pow: .55 }, mix: [.85, .1, .05, 0],  strike: .85, spread: .7 },
+  normal: { trail: 1.1, luck: .045, reach: 1.08, travel: 1400, W: 150, L: .75, hrK: .11, ai: { zs: .62, ch: .28, con: .6,  pow: .72 }, mix: [.58, .21, .21, 0], strike: .75, spread: 1.0 },
   hard:   { trail: 1.1, travel: 1150, W: 115, L: .58, hrK: .09, ai: { zs: .7,  ch: .22, con: .7,  pow: .85 }, mix: [.4, .25, .25, .1], strike: .66, spread: 1.25 },
   expert: { trail: .8, travel: 950,  W: 85,  L: .46, hrK: .07, ai: { zs: .78, ch: .15, con: .8,  pow: .98 }, mix: [.3, .25, .25, .2], strike: .6,  spread: 1.4 }
 };
@@ -363,8 +364,9 @@ function batted(q, p, hrK) {
 }
 const OUT_TXT = { fly: "fly", pop: "pop", ground: "ground" };
 
+function hitCfg() { const c = G.cfg, k = c.reach || 1; return Object.assign({}, c, { W: c.W * k, L: c.L * k }); }
 function resolveSwing(now) {
-  const p = G.pitch, sw = G.swing, c = G.cfg;
+  const p = G.pitch, sw = G.swing, c = hitCfg();
   p.done = true; G.cross = p.target;
   if (!inZone(p.target)) return outcome("strike", "chase");       // 追打壞球一定打不到
   if (sw.e > 1) return outcome("strike", "swing");
@@ -547,7 +549,7 @@ cv.addEventListener("pointercancel", endPtr);
 // 揮棒:手指就是球棒。在滑動路線上找「離球最近、而且時間最接近球到本壘那一刻」的點:
 // e = √((距離/L)² + (時間差/W)²),e ≤ 1 才算碰到球,越接近 0 打得越紮實
 function swingFrom(pts) {
-  const p = G.pitch, c = G.cfg, arr = p.start + p.travel, tg = scr(p.target.x, p.target.y);
+  const p = G.pitch, c = hitCfg(), arr = p.start + p.travel, tg = scr(p.target.x, p.target.y);
   let best = null;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
@@ -614,9 +616,9 @@ function update(now) {
   if (G.state === "pitch") {
     const p = G.pitch, arr = p.start + p.travel;
     if (youBat()) {
-      if (!G.swing && G.hold && G.hold.moved > 40 && now >= arr + G.cfg.W * 1.2) swingFrom(G.hold.pts);
+      if (!G.swing && G.hold && G.hold.moved > 40 && now >= arr + hitCfg().W * 1.2) swingFrom(G.hold.pts);
       if (G.swing && now >= Math.max(arr, G.swing.time)) resolveSwing(now);
-      else if (!G.swing && now >= arr + G.cfg.W * 1.3) resolveTake();
+      else if (!G.swing && now >= arr + hitCfg().W * 1.3) resolveTake();
     } else if (now >= arr) resolveAI(now);
   }
   if (G.hudAt && now >= G.hudAt) { G.hudAt = 0; updateHud(); }
