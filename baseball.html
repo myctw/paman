@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261216b"></script>
-<script src="i18n/common.js?v=20261220b"></script>
-<script src="i18n/baseball.js?v=20261220k"></script>
+<script src="i18n/common.js?v=20261220c"></script>
+<script src="i18n/baseball.js?v=20261220m"></script>
 <title>小小棒球王</title>
 <meta name="description" content="休閒棒球小遊戲:主審視角打擊、投手視角投球,四種難度,可選三局、六局或完整九局,球場參考樂天桃園棒球場。">
 <link rel="manifest" href="baseball.webmanifest">
@@ -87,6 +87,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .line .row{flex:1;flex-wrap:nowrap;justify-content:flex-start;gap:6px;min-width:0}
 .line .opt{flex:1;min-width:0;padding:11px 4px;font-size:15px}
 .line .sw{flex:none;width:38px;height:38px}
+.line.wide h2{width:auto;max-width:7.5em}
 .opt{border:0;border-radius:14px;padding:12px 14px;min-width:72px;background:#2a4a38;color:#fff;font:700 16px system-ui,sans-serif}
 .opt.sel{background:#ffd23f;color:#123021}
 .sw{width:46px;height:46px;min-width:0;padding:0;border-radius:50%;border:3px solid transparent}
@@ -163,11 +164,11 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
     </div></div>
     <div class="line"><h2 data-t="lv">難度</h2><div class="row" id="lvRow"></div></div>
     <div class="line"><h2 data-t="colorS">球隊顏色</h2><div class="row" id="colRow"></div></div>
-    <h2 data-t="side">你想先做什麼?</h2>
+    <div class="line"><h2 data-t="side">隊伍</h2>
     <div class="row" id="sideRow">
-      <button class="opt sel" data-away="1" data-t="batFirst">🏏 先打擊</button>
-      <button class="opt" data-away="0" data-t="pitchFirst">🧤 先投球</button>
-    </div>
+      <button class="opt sel" data-away="1" data-t="batFirst">🏏 先攻</button>
+      <button class="opt" data-away="0" data-t="pitchFirst">🧤 先守</button>
+    </div></div>
     <label class="chk"><input type="checkbox" id="batOnly"> <span data-t="batOnly">純打擊模式</span></label>
     <button class="go" id="startBtn" data-t="start">開始比賽</button>
     <div id="acctBox"></div>
