@@ -21,9 +21,11 @@
 <link rel="stylesheet" href="common.css?v=20261217">
 <style>
 *{box-sizing:border-box}
-body{overscroll-behavior:none}
+/* 遊戲中長按、連點不要觸發手機的放大、放大鏡、選取文字和複製選單 */
+html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 .bbwrap{min-width:0}
-#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#app #cv{touch-action:none}
 .totop{display:none!important}
 .ov h1::before{display:none}
 #app{position:relative;max-width:520px;height:calc(100dvh - 62px);margin:0 auto;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif;display:flex;flex-direction:column;background:#2f7a45;overflow:hidden}
@@ -999,6 +1001,18 @@ $("startBtn").addEventListener("click", newGame);
 $("againBtn").addEventListener("click", newGame);
 $("menuBtn").addEventListener("click", () => { $("end").hidden = true; $("menu").hidden = false; G = null; });
 document.addEventListener("contextmenu", e => e.preventDefault());
+// iPhone 會忽略 user-scalable=no,另外擋住:兩指縮放、連點兩下放大、長按放大鏡與選取
+["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener("dblclick", e => e.preventDefault(), { passive: false });
+cv.addEventListener("touchstart", e => e.preventDefault(), { passive: false });      // 球場畫面完全交給遊戲(按住、滑動)
+cv.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+let lastTouchEnd = 0;
+$("app").addEventListener("touchend", e => {                                          // 按鈕連點也不放大
+  const now = Date.now();
+  if (now - lastTouchEnd < 350) { e.preventDefault(); if (e.target.closest("button")) e.target.closest("button").click(); }
+  lastTouchEnd = now;
+}, { passive: false });
+document.addEventListener("selectionchange", () => { const sel = getSelection(); if (sel && sel.rangeCount && $("app").contains(sel.anchorNode)) sel.removeAllRanges(); });
 
 applyLang();
 layout();
