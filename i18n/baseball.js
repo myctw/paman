@@ -107,7 +107,9 @@ I18N.add({
   "bb.pause": "暫停",
   "bb.paused": "暫停中",
   "bb.resume": "繼續遊戲",
-  "bb.home": "回到主畫面"
+  "bb.home": "回到主畫面",
+  "bb.howto": "怎麼玩",
+  "bb.colorS": "球隊顏色"
  },
  "zh-Hans": {
   "bb.title": "小小棒球王",
@@ -216,7 +218,9 @@ I18N.add({
   "bb.pause": "暂停",
   "bb.paused": "暂停中",
   "bb.resume": "继续游戏",
-  "bb.home": "回到主画面"
+  "bb.home": "回到主画面",
+  "bb.howto": "怎么玩",
+  "bb.colorS": "球队颜色"
  },
  "en": {
   "bb.title": "Little Baseball Star",
@@ -325,7 +329,9 @@ I18N.add({
   "bb.pause": "Pause",
   "bb.paused": "Paused",
   "bb.resume": "Resume",
-  "bb.home": "Back to main menu"
+  "bb.home": "Back to main menu",
+  "bb.howto": "How to play",
+  "bb.colorS": "Team color"
  },
  "ja": {
   "bb.title": "ちびっこ野球王",
@@ -434,7 +440,9 @@ I18N.add({
   "bb.pause": "一時停止",
   "bb.paused": "一時停止中",
   "bb.resume": "ゲームをつづける",
-  "bb.home": "メインメニューへ"
+  "bb.home": "メインメニューへ",
+  "bb.howto": "あそびかた",
+  "bb.colorS": "チーム色"
  },
  "ko": {
   "bb.title": "꼬마 야구왕",
@@ -543,6 +551,8 @@ I18N.add({
   "bb.pause": "일시정지",
   "bb.paused": "일시정지 중",
   "bb.resume": "계속하기",
-  "bb.home": "메인 화면으로"
+  "bb.home": "메인 화면으로",
+  "bb.howto": "게임 방법",
+  "bb.colorS": "팀 색상"
  }
 });

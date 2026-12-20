@@ -1,15 +1,15 @@
 // 遊戲各檔案互相 import 時都帶同一個 ?v= 版本號:改了任何一個檔案就把全部(含 duel.html)一起換新版本,避免瀏覽器混用新舊檔案
 // 動物射擊對決:畫面、操作、遊戲流程(選單 → 倒數 5 秒 → 對戰 → 結果)
-import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js?v=20261217d";
-import { W, H, TPS, RULES, newGame, step, pos, moving, ring } from "./sim.js?v=20261217d";
-import { createAI, think } from "./ai.js?v=20261217d";
-import { qrCanvas } from "./qr.js?v=20261217d";
-import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261217d";
+import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js?v=20261220c";
+import { W, H, TPS, RULES, newGame, step, pos, moving, ring, fogNextAt } from "./sim.js?v=20261220c";
+import { createAI, think } from "./ai.js?v=20261220c";
+import { qrCanvas } from "./qr.js?v=20261220c";
+import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261220c";
 
 var T = window.I18N ? I18N.t : function (k) { return k; };
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 var PA = null;
-import("../account.js?v=20261220").then(function (m) {
+import("../account.js?v=20261220c").then(function (m) {
   PA = m.default;
   PA.mount($("acctBox"), [{ label: T("duel.statAi"), game: "duAi" }, { label: T("duel.statOn"), game: "duOn" }], T, window.toast);
 }).catch(function () {});
@@ -211,11 +211,13 @@ function updateHud() {
   $("bTurret").classList.toggle("locked", !me.hasTurret);
 }
 
-// 毒霧倒數:開打後顯示離毒霧出現還有多久
+// 毒霧倒數:還沒出現時顯示離毒霧出現還有多久;出現後顯示離下一次往內擴大還有多久
 function updateClock() {
-  var s = game.s, el = $("clock"), left = Math.ceil((RULES.fogAt - s.tick) / TPS), txt;
-  if (s.fog > 0) txt = T("duel.fogOn");
-  else txt = T("duel.fogIn", { t: Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") });
+  var s = game.s, el = $("clock"), nx = fogNextAt(s), left = Math.ceil((nx - s.tick) / TPS), txt;
+  var mmss = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  if (nx < 0) txt = T("duel.fogOn");
+  else if (s.fog > 0) txt = T("duel.fogNext", { t: mmss });
+  else txt = T("duel.fogIn", { t: mmss });
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.toggle("warn", s.fog > 0 || left <= RULES.fogWarn / TPS);
 }
@@ -339,6 +341,8 @@ function afterStep(s) {
     if (e.type === "dead") game.fx.push({ k: "dead", n: e.n, t0: now, d: 900 });
     if (e.type === "fogWarn") say(T("duel.fogWarn"));
     if (e.type === "fog") { say(T("duel.fogNow")); updateClock(); }
+    if (e.type === "fogWarn2") say(T("duel.fogWarn2"));
+    if (e.type === "fogMore") { say(T("duel.fogMore")); updateClock(); }
   });
   if (hud) updateHud(); else if (s.tick % TPS === 0) updateClock();
   if (s.over) { game.phase = "over"; game.endAt = now + 1100; resetInput(); }
@@ -377,12 +381,14 @@ function render(alpha, now) {
   });
 
   // 毒霧:紫色霧氣加上慢慢飄動的點;出現前 5 秒外圈閃爍提醒
-  var fogLeft = RULES.fogAt - s.tick, warn = s.fog === 0 && fogLeft <= 5 * TPS && fogLeft > 0;
+  // 下一圈出現前 5 秒,那一圈閃爍提醒
+  var fogNx = fogNextAt(s), fogLeft = fogNx - s.tick, warn = fogNx >= 0 && fogLeft <= 5 * TPS && fogLeft > 0;
   if (s.fog > 0 || warn) {
     for (var fy = 0; fy < H; fy++) for (var fx = 0; fx < W; fx++) {
-      if (ring(fx, fy) >= Math.max(s.fog, 1)) continue;
+      var rg = ring(fx, fy);
+      if (rg > s.fog || (rg === s.fog && !warn)) continue;
       var tx = fx * TILE, ty = fy * TILE;
-      if (warn) { if (((now / 250) | 0) & 1) box(tx, ty, TILE, TILE, "rgba(150,70,200,.28)"); continue; }
+      if (rg === s.fog) { if (((now / 250) | 0) & 1) box(tx, ty, TILE, TILE, "rgba(150,70,200,.28)"); continue; }
       box(tx, ty, TILE, TILE, "rgba(120,60,170,.42)");
       var ph = now / 900 + fx * 1.7 + fy * 2.3;
       box(tx + 3 + Math.round(Math.sin(ph) * 2), ty + 4 + Math.round(Math.cos(ph * 0.8) * 2), 3, 3, "rgba(205,170,255,.55)");

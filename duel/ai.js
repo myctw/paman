@@ -1,5 +1,5 @@
 // 動物射擊對決:電腦對手。只讀遊戲狀態、回傳跟玩家一樣的指令,不能作弊改狀態
-import { W, H, RULES, DIRS, DIR_NAMES, FLOOR, CRATE, ROCK, idx, inside, pos, cell, moving, walkable, blast, bombAt, turretAt, ring } from "./sim.js?v=20261217d";
+import { W, H, RULES, DIRS, DIR_NAMES, FLOOR, CRATE, ROCK, idx, inside, pos, cell, moving, walkable, blast, bombAt, turretAt, ring, fogNextAt } from "./sim.js?v=20261220c";
 
 // react:每隔幾個 tick 才重新判斷(越大越遲鈍);aim:看到能打時真的開槍的機率
 // dodge:會不會把子彈算進危險;bomb/turret:有機會時用道具的機率;wander:亂走的機率
@@ -21,9 +21,10 @@ function dangerMap(s, me, withBullets, extraBomb) {
   function mark(x, y, a, b) { if (inside(x, y)) map[idx(x, y)].push([a, b]); }
   s.flames.forEach(function (f) { mark(f.x, f.y, 0, f.t); });
   // 毒霧:已經出現就一直危險;快出現時(10 秒內)從出現那刻起算危險
-  var fogIn = RULES.fogAt - s.tick;
-  if (s.fog > 0 || fogIn < RULES.fogWarn) {
-    for (var fy = 0; fy < H; fy++) for (var fx = 0; fx < W; fx++) if (ring(fx, fy) < Math.max(s.fog, 1)) mark(fx, fy, Math.max(0, fogIn), 1e9);
+  // 已經有毒霧的圈:現在就危險;下一圈快出現時:從出現那一刻起危險
+  var nx = fogNextAt(s), fogIn = nx < 0 ? 1e9 : nx - s.tick, lim = s.fog + (fogIn < RULES.fogWarn ? 1 : 0);
+  if (lim > 0) {
+    for (var fy = 0; fy < H; fy++) for (var fx = 0; fx < W; fx++) { var rg = ring(fx, fy); if (rg < lim) mark(fx, fy, rg < s.fog ? 0 : Math.max(0, fogIn), 1e9); }
   }
   var bombs = s.bombs.slice();
   if (extraBomb) bombs.push(extraBomb);

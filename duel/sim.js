@@ -20,7 +20,9 @@ export var RULES = {
   hp: 3,
   inv: 30,          // 受傷後 1.5 秒無敵
   crateHp: 2,       // 木箱挨兩發子彈才會破
-  fogAt: 90 * 20,   // 開打 90 秒後,最外圈出現毒霧
+  fogAt: 40 * 20,   // 開打 40 秒後,最外圈出現毒霧
+  fogStep: 10 * 20, // 之後每 10 秒再往內擴大一圈
+  fogMax: 5,        // 最多 5 圈(棋盤 13×11,留下正中間一排)
   fogWarn: 10 * 20, // 毒霧出現前 10 秒先提醒
   fogHurt: 3 * 20   // 在毒霧裡待超過 3 秒扣 1 顆心(繼續待著每 3 秒再扣)
 };
@@ -102,6 +104,8 @@ export function newGame(seed, animals) {
 // 毒霧:由外往內算第幾圈(最外圈是 0),圈數小於 s.fog 的格子都在毒霧裡
 export function ring(x, y) { return Math.min(x, y, W - 1 - x, H - 1 - y); }
 export function inFog(s, x, y) { return ring(x, y) < s.fog; }
+// 下一圈毒霧在第幾個 tick 出現;已經到最大圈數就回傳 -1
+export function fogNextAt(s) { return s.fog >= RULES.fogMax ? -1 : RULES.fogAt + s.fog * RULES.fogStep; }
 
 export function pos(p) { return { x: p.x + (p.tx - p.x) * p.t, y: p.y + (p.ty - p.y) * p.t }; }
 // 角色目前算在哪一格(走到一半以上就算下一格)
@@ -284,7 +288,9 @@ export function step(s, inputs) {
   s.bombs.slice().forEach(function (b) { if (--b.fuse <= 0) explode(s, b); });
   s.flames = s.flames.filter(function (f) { return --f.t > 0; });
   if (s.tick === RULES.fogAt - RULES.fogWarn) ev(s, "fogWarn");
-  if (s.tick === RULES.fogAt) { s.fog = 1; ev(s, "fog"); }
+  var nextFog = fogNextAt(s);
+  if (s.fog > 0 && nextFog > 0 && s.tick === nextFog - 3 * 20) ev(s, "fogWarn2");      // 擴大前 3 秒提醒
+  if (s.tick === nextFog) { s.fog++; ev(s, s.fog === 1 ? "fog" : "fogMore"); }
   s.players.forEach(function (p) {
     if (!p.alive) return;
     var c = cell(p);

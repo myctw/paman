@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261220b"></script>
-<script src="i18n/baseball.js?v=20261220i"></script>
+<script src="i18n/baseball.js?v=20261220k"></script>
 <title>小小棒球王</title>
 <meta name="description" content="休閒棒球小遊戲:主審視角打擊、投手視角投球,四種難度,可選三局、六局或完整九局,球場參考樂天桃園棒球場。">
 <link rel="manifest" href="baseball.webmanifest">
@@ -81,6 +81,12 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .ov h1{margin:0 0 6px;font-size:34px;letter-spacing:2px}
 .ov h2{margin:14px 0 8px;font-size:16px;opacity:.85}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+/* 標題和選項放在同一列:左邊是標題,右邊是選項 */
+.line{display:flex;align-items:center;gap:10px;width:100%;max-width:400px;margin-top:12px}
+.line h2{margin:0;flex:none;width:4.2em;text-align:left;font-size:15px;line-height:1.3}
+.line .row{flex:1;flex-wrap:nowrap;justify-content:flex-start;gap:6px;min-width:0}
+.line .opt{flex:1;min-width:0;padding:11px 4px;font-size:15px}
+.line .sw{flex:none;width:38px;height:38px}
 .opt{border:0;border-radius:14px;padding:12px 14px;min-width:72px;background:#2a4a38;color:#fff;font:700 16px system-ui,sans-serif}
 .opt.sel{background:#ffd23f;color:#123021}
 .sw{width:46px;height:46px;min-width:0;padding:0;border-radius:50%;border:3px solid transparent}
@@ -90,7 +96,12 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 #sideRow.off{opacity:.35;pointer-events:none}
 .go{margin-top:22px;border:0;border-radius:18px;padding:16px 40px;background:#ff6b3d;color:#fff;font:800 22px system-ui,sans-serif;box-shadow:0 5px 0 #b8421d}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b8421d}
-.how{margin-top:18px;font-size:13px;opacity:.8;line-height:1.6;max-width:340px;text-align:left}
+.how{margin-top:18px;font-size:13px;line-height:1.6;max-width:340px;width:100%;text-align:left}
+.how summary{cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border-radius:12px;background:rgba(255,255,255,.1)}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:"▾";transition:transform .2s}
+.how[open] summary::after{transform:rotate(180deg)}
+.how>div{opacity:.85;margin-top:8px}
 #banner{position:absolute;left:0;right:0;top:40%;text-align:center;font:900 34px system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #123021,0 0 18px rgba(0,0,0,.5);pointer-events:none;z-index:4}
 #banner[hidden]{display:none}
 .big{font-size:44px;font-weight:900;margin:6px 0}
@@ -144,16 +155,14 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
   <div class="ov" id="menu">
     <h1>⚾ <span data-t="title">小小棒球王</span></h1>
     <div style="opacity:.8" data-t="sub">輕鬆打一場棒球!</div>
-    <h2 data-t="innH">局數</h2>
+    <div class="line"><h2 data-t="innH">局數</h2>
     <div class="row" id="innRow">
       <button class="opt sel" data-inn="3" data-t="inn3">三局</button>
       <button class="opt" data-inn="6" data-t="inn6">六局</button>
       <button class="opt" data-inn="9" data-t="inn9">完整比賽</button>
-    </div>
-    <h2 data-t="lv">難度</h2>
-    <div class="row" id="lvRow"></div>
-    <h2 data-t="color">你的球隊代表色</h2>
-    <div class="row" id="colRow"></div>
+    </div></div>
+    <div class="line"><h2 data-t="lv">難度</h2><div class="row" id="lvRow"></div></div>
+    <div class="line"><h2 data-t="colorS">球隊顏色</h2><div class="row" id="colRow"></div></div>
     <h2 data-t="side">你想先做什麼?</h2>
     <div class="row" id="sideRow">
       <button class="opt sel" data-away="1" data-t="batFirst">🏏 先打擊</button>
@@ -162,7 +171,10 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
     <label class="chk"><input type="checkbox" id="batOnly"> <span data-t="batOnly">純打擊模式</span></label>
     <button class="go" id="startBtn" data-t="start">開始比賽</button>
     <div id="acctBox"></div>
-    <div class="how"><div data-th="howBat"></div><div data-th="howPitch" style="margin-top:6px"></div></div>
+    <details class="how">
+      <summary data-t="howto">怎麼玩</summary>
+      <div data-th="howBat"></div><div data-th="howPitch" style="margin-top:6px"></div>
+    </details>
   </div>
 
   <button type="button" id="pauseBtn" aria-label="暫停" data-t-label="pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
