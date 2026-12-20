@@ -117,6 +117,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .ov .result[data-r="win"]{color:#ffe066}
 .ov .result[data-r="lose"]{color:#c9d2ff}
 .ov .sub{opacity:.85;margin-bottom:16px}
+.ov .sub.ask{opacity:1;font-weight:700;color:#ffd86b}
 .ov .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .ov .btn{text-shadow:none}
 .banner{position:absolute;left:50%;top:8px;transform:translate(-50%,-140%);transition:transform .25s;background:rgba(20,16,30,.8);color:#fff;padding:6px 14px;border-radius:999px;font-weight:700;font-size:.9rem;white-space:nowrap;pointer-events:none}
@@ -203,7 +204,7 @@ body.playing .totop{display:none!important}
           <button type="button" class="btn primary" id="quickBtn" data-i18n="duel.net.quick">隨機配對</button>
           <button type="button" class="btn primary" id="hostBtn" data-i18n="duel.net.host">建立房間</button>
           <form class="joinf" id="joinForm" novalidate>
-            <input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-i18n-attr="placeholder:duel.net.code;aria-label:duel.net.code">
+            <input id="joinCode" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-i18n-attr="placeholder:duel.net.code;aria-label:duel.net.code">
             <button class="btn" data-i18n="duel.net.join">加入</button>
           </form>
         </div>

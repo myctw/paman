@@ -43,7 +43,7 @@ service cloud.firestore {
 
       // 建立:建立者同時成為第一位成員(同一批寫入)
       allow create: if signedIn()
-        && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$')
+        && code.matches('^[0-9]{3}$')
         && request.resource.data.keys().hasOnly(['name', 'createdAt', 'deleteAt', 'public', 'owner', 'memberCount'])
         && validName(request.resource.data.name, 40)
         && request.resource.data.createdAt == request.time

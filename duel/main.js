@@ -79,9 +79,20 @@ function again() {
   if (game.phase === "left") return;
   game.net.again.me = true;
   game.net.conn.send({ t: "again" });
-  $("againBtn").disabled = true;
-  $("ovLevel").textContent = T("duel.net.waitAgain");
+  againUi();
   maybeRematch();
+}
+// 再來一局的提示:誰先提出、現在輪到誰按,畫面上說清楚(房主按了才會開始下一場)
+function againUi() {
+  var n = game && game.net;
+  if (!n || game.phase === "left") return;
+  var host = n.role === "host";
+  $("againBtn").hidden = false;
+  $("againBtn").disabled = n.again.me;
+  $("againBtn").textContent = T(n.again.foe && !n.again.me ? (host ? "duel.net.startNext" : "duel.net.agree") : "duel.net.again");
+  $("ovLevel").textContent = n.again.me ? T(host ? "duel.net.waitAgainHost" : "duel.net.waitAgainGuest")
+    : n.again.foe ? T(host ? "duel.net.foeAgainHost" : "duel.net.foeAgainGuest") : T("duel.net.tag");
+  $("ovLevel").classList.toggle("ask", !!(n.again.foe && !n.again.me));
 }
 // 房主:兩邊都按了「再來一局」就開新的一局
 function maybeRematch() {
@@ -221,10 +232,12 @@ function overlay(kind, data) {
     var w = data, left = w === "left", txt = left ? "duel.net.left" : w === -1 ? "duel.draw" : w === game.you ? "duel.win" : "duel.lose";
     $("ovResult").textContent = T(txt);
     $("ovResult").dataset.r = left ? "left" : w === -1 ? "draw" : w === game.you ? "win" : "lose";
-    $("ovLevel").textContent = left ? "" : game.net ? T(game.net.again.foe ? "duel.net.foeAgain" : "duel.net.tag") : T("duel.lvTag", { lv: T("duel.lv." + level) });
+    $("ovLevel").textContent = left ? "" : game.net ? "" : T("duel.lvTag", { lv: T("duel.lv." + level) });
+    $("ovLevel").classList.remove("ask");
     $("againBtn").hidden = left;
     $("againBtn").disabled = false;
     $("againBtn").textContent = T(game.net ? "duel.net.again" : "duel.again");
+    if (game.net) againUi();
     setTimeout(function () { (left ? $("menuBtn") : $("againBtn")).focus(); }, 50);
   }
 }
@@ -504,7 +517,7 @@ function onNet(net, m) {
     afterStep(game.s);
   } else if (m.t === "again") {
     net.again.foe = true;
-    if (game.shown && !net.again.me) $("ovLevel").textContent = T("duel.net.foeAgain");
+    if (game.shown) { againUi(); if (!net.again.me && window.toast) toast(T(net.role === "host" ? "duel.net.foeAgainHost" : "duel.net.foeAgainGuest"), 4000); }
     maybeRematch();
   }
 }
@@ -619,7 +632,7 @@ $("joinForm").addEventListener("submit", function (e) {
   if (!validCode(c)) { $("joinCode").setCustomValidity(T("duel.net.badCode")); $("joinCode").reportValidity(); return; }
   startJoin(c);
 });
-$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.toUpperCase(); });
+$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.replace(/\D/g, "").slice(0, 3); });
 $("copyBtn").addEventListener("click", async function () {
   var url = $("roomUrl").value;
   try { await navigator.clipboard.writeText(url); if (window.toast) toast(T("duel.net.copied")); }
