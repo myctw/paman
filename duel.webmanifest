@@ -1,0 +1,24 @@
+{
+  "name": "動物射擊對決",
+  "short_name": "射擊對決",
+  "description": "兔子和熊貓的像素風對決小遊戲,可以對電腦或和朋友連線對戰。",
+  "lang": "zh-Hant",
+  "start_url": "./duel.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffe9e4",
+  "theme_color": "#ff7a6b",
+  "icons": [
+    {
+      "src": "icons/duel-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/duel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
