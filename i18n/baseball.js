@@ -70,7 +70,11 @@ I18N.add({
   "bb.win": "🏆 你贏了!",
   "bb.lose": "😢 輸了,再接再厲",
   "bb.draw": "🤝 平手!",
-  "bb.desc": "給小學生玩的棒球小遊戲:主審視角打擊、投手視角投球,四種難度、三局決勝負,球場參考樂天桃園棒球場。"
+  "bb.desc": "給小學生玩的棒球小遊戲:主審視角打擊、投手視角投球,四種難度、三局決勝負,球場參考樂天桃園棒球場。",
+  "bb.autoPitch": "自動",
+  "bb.batOnly": "純打擊模式(只打擊,不投球)",
+  "bb.batEnd": "⚾ 打擊練習結束!",
+  "bb.batScore": "三局共得 {n} 分"
  },
  "zh-Hans": {
   "bb.title": "小小棒球王",
@@ -142,7 +146,11 @@ I18N.add({
   "bb.win": "🏆 你赢了!",
   "bb.lose": "😢 输了,再接再厉",
   "bb.draw": "🤝 平局!",
-  "bb.desc": "给小学生玩的棒球小游戏:主审视角打击、投手视角投球,四种难度、三局决胜负,球场参考乐天桃园棒球场。"
+  "bb.desc": "给小学生玩的棒球小游戏:主审视角打击、投手视角投球,四种难度、三局决胜负,球场参考乐天桃园棒球场。",
+  "bb.autoPitch": "自动",
+  "bb.batOnly": "纯打击模式(只打击,不投球)",
+  "bb.batEnd": "⚾ 打击练习结束!",
+  "bb.batScore": "三局共得 {n} 分"
  },
  "en": {
   "bb.title": "Little Baseball Star",
@@ -214,7 +222,11 @@ I18N.add({
   "bb.win": "🏆 You win!",
   "bb.lose": "😢 You lost — try again!",
   "bb.draw": "🤝 It's a tie!",
-  "bb.desc": "A simple baseball game for kids: bat from the umpire's view, pitch from the mound, four difficulty levels, three innings."
+  "bb.desc": "A simple baseball game for kids: bat from the umpire's view, pitch from the mound, four difficulty levels, three innings.",
+  "bb.autoPitch": "Auto",
+  "bb.batOnly": "Batting only (no pitching)",
+  "bb.batEnd": "⚾ Batting practice over!",
+  "bb.batScore": "{n} run(s) in 3 innings"
  },
  "ja": {
   "bb.title": "ちびっこ野球王",
@@ -286,7 +298,11 @@ I18N.add({
   "bb.win": "🏆 勝った!",
   "bb.lose": "😢 負けちゃった、次がんばろう",
   "bb.draw": "🤝 引き分け!",
-  "bb.desc": "小学生向けのかんたん野球ゲーム。球審目線で打って、ピッチャー目線で投げる。難易度4段階、3イニング勝負。"
+  "bb.desc": "小学生向けのかんたん野球ゲーム。球審目線で打って、ピッチャー目線で投げる。難易度4段階、3イニング勝負。",
+  "bb.autoPitch": "オート",
+  "bb.batOnly": "バッティングだけ(投げない)",
+  "bb.batEnd": "⚾ バッティング練習終了!",
+  "bb.batScore": "3イニングで{n}点"
  },
  "ko": {
   "bb.title": "꼬마 야구왕",
@@ -358,6 +374,10 @@ I18N.add({
   "bb.win": "🏆 이겼다!",
   "bb.lose": "😢 졌어요, 다시 도전!",
   "bb.draw": "🤝 무승부!",
-  "bb.desc": "어린이를 위한 간단한 야구 게임: 주심 시점 타격, 투수 시점 투구, 난이도 4단계, 3이닝 승부."
+  "bb.desc": "어린이를 위한 간단한 야구 게임: 주심 시점 타격, 투수 시점 투구, 난이도 4단계, 3이닝 승부.",
+  "bb.autoPitch": "자동",
+  "bb.batOnly": "타격만 하기(투구 없음)",
+  "bb.batEnd": "⚾ 타격 연습 끝!",
+  "bb.batScore": "3이닝 동안 {n}점"
  }
 });
