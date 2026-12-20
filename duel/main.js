@@ -1,15 +1,15 @@
 // 遊戲各檔案互相 import 時都帶同一個 ?v= 版本號:改了任何一個檔案就把全部(含 duel.html)一起換新版本,避免瀏覽器混用新舊檔案
 // 動物射擊對決:畫面、操作、遊戲流程(選單 → 倒數 5 秒 → 對戰 → 結果)
-import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js?v=20261220d";
-import { W, H, TPS, RULES, newGame, step, pos, moving, ring, fogNextAt } from "./sim.js?v=20261220d";
-import { createAI, think } from "./ai.js?v=20261220d";
-import { qrCanvas } from "./qr.js?v=20261220d";
-import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261220d";
+import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./sprites.js?v=20261221";
+import { W, H, TPS, RULES, newGame, step, pos, moving, ring, fogNextAt } from "./sim.js?v=20261221";
+import { createAI, think } from "./ai.js?v=20261221";
+import { qrCanvas } from "./qr.js?v=20261221";
+import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261221";
 
 var T = window.I18N ? I18N.t : function (k) { return k; };
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 var PA = null;
-import("../account.js?v=20261220d").then(function (m) {
+import("../account.js?v=20261221").then(function (m) {
   PA = m.default;
   PA.mount($("acctBox"), [{ label: T("duel.statAi"), game: "duAi" }, { label: T("duel.statOn"), game: "duOn" }], T, window.toast);
 }).catch(function () {});
@@ -70,7 +70,7 @@ function begin(seed, you, net) {
     acc: 0, last: performance.now(), prev: null, fx: [], endAt: 0, banner: null,
     rIn: { dir: null, tap: null, shoot: false, pShoot: false, pBomb: false, pTurret: false }, recvAt: 0
   };
-  if (net) net.again = { me: false, foe: false };
+  if (net) { stopAgain(net); net.again = { me: false, foe: false }; }
   resetInput();
   buildHud();
   show("game");
@@ -83,11 +83,19 @@ function begin(seed, you, net) {
 function again() {
   if (!game || !game.net) return begin((Math.random() * 4294967296) | 0, Math.random() < 0.5 ? 0 : 1, null);
   if (game.phase === "left") return;
-  game.net.again.me = true;
-  game.net.conn.send({ t: "again" });
+  var n = game.net;
+  n.again.me = true;
+  n.conn.send({ t: "again" });
   againUi();
   maybeRematch();
+  // 每秒再確認一次:重送「我要再來一局」,房主也每秒檢查雙方是不是都同意了
+  if (!n.againTimer) n.againTimer = setInterval(function () {
+    if (!game || game.net !== n || game.phase === "left" || n.conn.closed) return stopAgain(n);
+    if (n.again.me) n.conn.send({ t: "again" });
+    maybeRematch();
+  }, 1000);
 }
+function stopAgain(n) { if (n && n.againTimer) { clearInterval(n.againTimer); n.againTimer = 0; } }
 // 再來一局的提示:誰先提出、現在輪到誰按,畫面上說清楚(房主按了才會開始下一場)
 function againUi() {
   var n = game && game.net;
@@ -107,7 +115,7 @@ function maybeRematch() {
 }
 
 function toMenu() {
-  if (game && game.net) game.net.conn.close();
+  if (game && game.net) { stopAgain(game.net); game.net.conn.close(); }
   game = null; cancelAnimationFrame(raf);
   overlay(null); show("menu");
   $("startBtn").focus();
@@ -533,13 +541,15 @@ function onNet(net, m) {
     game.recvAt = performance.now();
     afterStep(game.s);
   } else if (m.t === "again") {
+    var was = net.again.foe;
     net.again.foe = true;
-    if (game.shown) { againUi(); if (!net.again.me && window.toast) toast(T(net.role === "host" ? "duel.net.foeAgainHost" : "duel.net.foeAgainGuest"), 4000); }
+    if (game.shown && !was) { againUi(); if (!net.again.me && window.toast) toast(T(net.role === "host" ? "duel.net.foeAgainHost" : "duel.net.foeAgainGuest"), 4000); }
     maybeRematch();
   }
 }
 
 function onLost(net) {
+  stopAgain(net);
   if (game && game.net === net) {
     game.phase = "left"; game.shown = true;
     resetInput(); overlay("end", "left");

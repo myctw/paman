@@ -4,6 +4,7 @@
 // 房間 5 分鐘後到期(expireAt):到期就不能加入,房主畫面會自動關閉並刪除;
 // 萬一房主直接關掉網頁沒刪到,Firestore 的 TTL 會依 expireAt 自動清掉,其他玩家配對時看到過期房間也會順手刪除。
 // 隨機配對:公開房間(pub = true)才查得到;先找別人正在等的房間加入,找不到就自己開一間公開房間等人。
+// game:哪一款遊戲("duel"、"baseball"),隨機配對只會配到同一款遊戲的玩家,也不能用代碼加入別款遊戲的房間
 // 網址加上 &sig=local 時改用同一個瀏覽器的 BroadcastChannel 交換(只在本機測試兩個分頁時用)
 import { firebaseConfig } from "../split-config.js?v=20261216";
 
@@ -39,9 +40,9 @@ function firestoreSignal() {
     var db = fsM.getFirestore(app), rooms = fsM.collection(db, "duelRooms");
     function ref(code) { return fsM.doc(db, "duelRooms", code); }
     return {
-      publish: function (code, offer, pub) {
+      publish: function (code, offer, pub, game) {
         return fsM.setDoc(ref(code), {
-          host: auth.currentUser.uid, offer: offer, answer: null, guest: null, pub: !!pub,
+          host: auth.currentUser.uid, offer: offer, answer: null, guest: null, pub: !!pub, game: game,
           createdAt: fsM.serverTimestamp(), alive: fsM.serverTimestamp(),
           expireAt: fsM.Timestamp.fromMillis(Date.now() + ROOM_MS)
         });
@@ -50,16 +51,16 @@ function firestoreSignal() {
       onAnswer: function (code, cb) {
         return fsM.onSnapshot(ref(code), function (snap) { var d = snap.data(); if (d && d.answer) cb(d.answer); }, function () {});
       },
-      getOffer: async function (code) {
+      getOffer: async function (code, game) {
         var snap = await fsM.getDoc(ref(code)), d = snap.data();
-        if (!d) throw err("gone");
+        if (!d || (d.game || "duel") !== game) throw err("gone");
         if (d.answer) throw err("full");
         if (d.expireAt && ms(d.expireAt) < Date.now()) throw err("gone");
         return d.offer;
       },
       // 正在等人的公開房間(最舊的在前面);過期的順手刪掉
-      listOpen: async function () {
-        var q = fsM.query(rooms, fsM.where("pub", "==", true), fsM.where("answer", "==", null), fsM.limit(20));
+      listOpen: async function (game) {
+        var q = fsM.query(rooms, fsM.where("pub", "==", true), fsM.where("game", "==", game), fsM.where("answer", "==", null), fsM.limit(20));
         var snap = await fsM.getDocs(q), now = Date.now(), out = [];
         snap.forEach(function (s) {
           var d = s.data(), exp = ms(d.expireAt);
@@ -84,10 +85,10 @@ function localSignal() {
   var bc = new BroadcastChannel("duel-sig"), rooms = {};
   bc.onmessage = function (e) {
     var m = e.data, r;
-    if (m.want && (r = rooms[m.want]) && !r.answered) bc.postMessage({ offerFor: m.want, offer: r.offer });
+    if (m.want && (r = rooms[m.want]) && !r.answered && r.game === m.game) bc.postMessage({ offerFor: m.want, offer: r.offer });
     if (m.answerFor && (r = rooms[m.answerFor]) && !r.answered) { r.answered = true; r.cb(m.answer); }
     if (m.list) {
-      var open = Object.keys(rooms).filter(function (c) { return rooms[c].pub && !rooms[c].answered; })
+      var open = Object.keys(rooms).filter(function (c) { return rooms[c].pub && !rooms[c].answered && rooms[c].game === m.game; })
         .map(function (c) { return { code: c, offer: rooms[c].offer, createdAt: rooms[c].createdAt }; });
       bc.postMessage({ listReply: m.list, rooms: open });
     }
@@ -101,18 +102,18 @@ function localSignal() {
     });
   }
   return Promise.resolve({
-    publish: function (code, offer, pub) { rooms[code] = { offer: offer, pub: !!pub, createdAt: Date.now(), cb: function () {} }; return Promise.resolve(); },
+    publish: function (code, offer, pub, game) { rooms[code] = { offer: offer, pub: !!pub, game: game, createdAt: Date.now(), cb: function () {} }; return Promise.resolve(); },
     beat: function () { return Promise.resolve(); },
     onAnswer: function (code, cb) { if (rooms[code]) rooms[code].cb = cb; return function () { if (rooms[code]) rooms[code].cb = function () {}; }; },
-    getOffer: function (code) {
-      return ask({ want: code }, function (d) { return d.offerFor === code; }, 600).then(function (r) {
+    getOffer: function (code, game) {
+      return ask({ want: code, game: game }, function (d) { return d.offerFor === code; }, 600).then(function (r) {
         if (!r.length) throw err("gone");
         return r[0].offer;
       });
     },
-    listOpen: function () {
+    listOpen: function (game) {
       var id = Math.random();
-      return ask({ list: id }, function (d) { return d.listReply === id; }, 400).then(function (r) {
+      return ask({ list: id, game: game }, function (d) { return d.listReply === id; }, 400).then(function (r) {
         return [].concat.apply([], r.map(function (x) { return x.rooms; }));
       });
     },
@@ -180,7 +181,7 @@ function opened(pc, ch, t) {
 }
 
 // 開一間房間並寫到伺服器。回傳 { code, createdAt, wait(joined) → Promise<連線>, close() }
-async function openRoom(sig, pub) {
+async function openRoom(sig, pub, game) {
   var pc = new RTCPeerConnection({ iceServers: ICE });
   var ch = pc.createDataChannel("duel", { ordered: true });
   await pc.setLocalDescription(await pc.createOffer());
@@ -188,7 +189,7 @@ async function openRoom(sig, pub) {
   var code;
   for (var tries = 0; ; tries++) {
     code = newCode();
-    try { await sig.publish(code, pc.localDescription.sdp, pub); break; }
+    try { await sig.publish(code, pc.localDescription.sdp, pub, game); break; }
     catch (e) { if (tries >= 2) { pc.close(); throw err(e && e.code === "permission-denied" ? "perm" : "err"); } }
   }
   var unsub = null, beat = null, closed = false, used = false;
@@ -240,11 +241,12 @@ async function answerRoom(sig, code, offer, t) {
 }
 
 // 建立房間(用連結或 QR Code 邀請)。h:{ ready(code), joined(), open(conn), fail(key) };回傳的函式可取消
-export function host(h) {
+export function host(h, game) {
+  game = game || "duel";
   var dead = false, room = null;
   (async function () {
     var sig = await signal();
-    room = await openRoom(sig, false);
+    room = await openRoom(sig, false, game);
     if (dead) return room.close();
     h.ready(room.code);
     var c = await room.wait(h.joined);
@@ -255,11 +257,12 @@ export function host(h) {
 }
 
 // 用代碼加入房間。h:{ open(conn), fail(key) }
-export function join(code, h) {
+export function join(code, h, game) {
+  game = game || "duel";
   var dead = false;
   (async function () {
     var sig = await signal();
-    var offer = await sig.getOffer(code);
+    var offer = await sig.getOffer(code, game);
     if (dead) return;
     var c = await answerRoom(sig, code, offer, CONNECT_MS);
     if (dead) return c.close();
@@ -270,7 +273,8 @@ export function join(code, h) {
 
 // 隨機配對。h:{ searching(), waiting(), joined(), open(conn), fail(key) }
 // 兩個人同時各開一間公開房間時,比較晚開的那一位會去加入比較早的那間,不會互等
-export function quick(h) {
+export function quick(h, game) {
+  game = game || "duel";
   var dead = false, done = false, mine = null, tried = {};
   function finish(c) { if (dead || done) return c.close(); done = true; h.open(c); }
   (async function () {
@@ -278,7 +282,7 @@ export function quick(h) {
     h.searching();
     while (!dead && !done) {
       var list = [];
-      try { list = await sig.listOpen(); } catch (e) {}
+      try { list = await sig.listOpen(game); } catch (e) {}
       if (dead || done) return;
       if (mine) list.forEach(function (r) { if (r.code === mine.code && r.createdAt) mine.createdAt = r.createdAt; });
       var cands = list.filter(function (r) {
@@ -292,7 +296,7 @@ export function quick(h) {
         catch (e) { if (dead) return; }
       }
       if (!mine) {
-        var room = mine = await openRoom(sig, true);
+        var room = mine = await openRoom(sig, true, game);
         if (dead || done) return room.close();
         h.waiting();
         room.wait(h.joined).then(finish, function () {

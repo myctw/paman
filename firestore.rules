@@ -235,13 +235,15 @@ service cloud.firestore {
     // 房間只用來交換一次連線資訊(SDP);連上後兩台裝置直接傳資料,房主會刪掉這份文件。
     // 房間 5 分鐘到期(expireAt):到期後不能加入,任何人都可以刪掉;另外在 Firestore「TTL」設定 expireAt,
     // 讓伺服器自動清掉房主沒刪到的房間。
+    // game:哪一款遊戲(duel 動物射擊對決、baseball 小小棒球王),隨機配對只配同一款
     // pub = true 是隨機配對用的公開房間:只能查詢公開房間,私人房間要知道代碼才讀得到。
     match /duelRooms/{code} {
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.pub == true;
       allow create: if signedIn()
         && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$')
-        && request.resource.data.keys().hasOnly(['host', 'offer', 'answer', 'guest', 'pub', 'createdAt', 'alive', 'expireAt'])
+        && request.resource.data.keys().hasOnly(['host', 'offer', 'answer', 'guest', 'pub', 'game', 'createdAt', 'alive', 'expireAt'])
+        && (!('game' in request.resource.data) || request.resource.data.game in ['duel', 'baseball'])
         && request.resource.data.host == request.auth.uid
         && request.resource.data.offer is string && request.resource.data.offer.size() < 20000
         && request.resource.data.answer == null

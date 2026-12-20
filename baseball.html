@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261220c"></script>
-<script src="i18n/baseball.js?v=20261220n"></script>
+<script src="i18n/baseball.js?v=20261221"></script>
 <title>小小棒球王</title>
 <meta name="description" content="休閒棒球小遊戲:主審視角打擊、投手視角投球,四種難度,可選三局、六局或完整九局,球場參考樂天桃園棒球場。">
 <link rel="manifest" href="baseball.webmanifest">
@@ -109,6 +109,34 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 #banner{position:absolute;left:0;right:0;top:40%;text-align:center;font:900 34px system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #123021,0 0 18px rgba(0,0,0,.5);pointer-events:none;z-index:4}
 #banner[hidden]{display:none}
 .big{font-size:44px;font-weight:900;margin:6px 0}
+/* 連線對戰 */
+#app input{-webkit-user-select:text;user-select:text;touch-action:auto}
+.netbox{margin-top:22px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.25);width:100%;max-width:400px;display:grid;justify-items:center;gap:10px}
+.netbox h2{margin:0}
+.nethint{font-size:13px;opacity:.8;line-height:1.5;max-width:340px}
+.netnote{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,90,90,.18);color:#ffb3b3;font-weight:700;font-size:14px}
+.netnote[hidden]{display:none}
+.joinf{display:flex;gap:6px;justify-content:center}
+.joinf input{width:8.5em;min-height:46px;padding:6px 12px;border:2px solid #2a4a38;border-radius:14px;background:#0d2318;color:#fff;font:800 18px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.joinf input::placeholder{letter-spacing:0;font-weight:400;font-size:15px;text-transform:none;color:rgba(255,255,255,.5)}
+#roomHost{display:grid;justify-items:center;gap:10px;width:100%}
+#roomHost[hidden]{display:none}
+#qr canvas{display:block;width:min(220px,58vw);height:auto;border-radius:12px}
+.rcode{font-size:14px;opacity:.9}
+.rcode b{font-size:26px;letter-spacing:.14em;margin-left:8px}
+.linkrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:400px}
+.linkrow input{flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:2px solid #2a4a38;border-radius:12px;background:#0d2318;color:#fff;font-size:13px}
+.linkrow .opt{padding:10px 14px;font-size:15px}
+.rtimer{margin:6px 0 0;font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
+.rtimer[hidden]{display:none}
+.rstatus{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 0;font-weight:700;min-height:1.6em}
+.rstatus.bad{color:#ff9a9a}
+.spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#ffd23f;animation:spin .8s linear infinite}
+.spin[hidden]{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.endnote{margin-top:10px;font-weight:700;color:#ffd23f}
+.endnote[hidden]{display:none}
+#againBtn:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -174,6 +202,19 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
     </div></div>
     <label class="chk" hidden><input type="checkbox" id="batOnly"> <span data-t="batOnly">純打擊模式</span></label>
     <button class="go" id="startBtn" data-t="start">開始比賽</button>
+    <div class="netbox">
+      <h2 data-t="net.ttl">和朋友連線對戰</h2>
+      <div class="nethint" data-t="net.hint">「隨機配對」會幫你找正在等待的玩家;「建立房間」可以把連結或 QR Code 傳給朋友。局數、難度和先攻先守照房主的設定。</div>
+      <p class="netnote" id="netNote" role="status" hidden></p>
+      <div class="row">
+        <button class="opt" id="quickBtn" data-t="net.quick">隨機配對</button>
+        <button class="opt" id="hostBtn" data-t="net.host">建立房間</button>
+      </div>
+      <form class="joinf" id="joinForm" novalidate>
+        <input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-t-ph="net.code" data-t-label="net.code">
+        <button class="opt" data-t="net.join">加入</button>
+      </form>
+    </div>
     <div id="acctBox"></div>
     <details class="how">
       <summary data-t="howto">怎麼玩</summary>
@@ -181,15 +222,34 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
     </details>
   </div>
 
+  <div class="ov" id="room" hidden>
+    <div class="big" id="roomTtl" style="font-size:28px"></div>
+    <div id="roomHost" hidden>
+      <div class="nethint" data-t="net.share">把連結或 QR Code 傳給朋友,對方打開就會加入</div>
+      <div id="qr"></div>
+      <div class="rcode"><span data-t="net.code">房間代碼</span><b id="roomCode"></b></div>
+      <div class="linkrow">
+        <input id="roomUrl" readonly aria-label="房間連結" data-t-label="net.link">
+        <button class="opt" id="copyBtn" data-t="net.copy">複製連結</button>
+        <button class="opt" id="shareRoomBtn" hidden data-t="net.shareBtn">分享</button>
+      </div>
+    </div>
+    <p class="rtimer" id="roomTimer" hidden></p>
+    <p class="rstatus" id="roomStatus" role="status" aria-live="polite"><span class="spin" id="roomSpin"></span><span id="roomMsg"></span></p>
+    <button class="go" id="roomRetry" hidden data-t="net.retry">重新建立房間</button>
+    <button class="opt" id="roomCancel" style="margin-top:12px" data-t="net.back">返回</button>
+  </div>
+
   <button type="button" id="pauseBtn" aria-label="暫停" data-t-label="pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
   <div class="ov" id="pause" hidden>
-    <div class="big" data-t="paused">暫停中</div>
+    <div class="big" id="pauseTtl" data-t="paused">暫停中</div>
     <button class="go" id="resumeBtn" data-t="resume">繼續遊戲</button>
     <button class="opt" id="quitBtn" style="margin-top:12px" data-t="home">回到主畫面</button>
   </div>
   <div class="ov" id="end" hidden>
     <div id="endTxt" class="big"></div>
     <div id="endScore" style="font-size:20px"></div>
+    <div id="endNote" class="endnote" role="status" hidden></div>
     <button class="opt share" id="shareBtn" style="margin-top:16px" data-t="shareGame">分享到 Threads</button>
     <button class="go" id="againBtn" data-t="again">再玩一次</button>
     <button class="opt" id="menuBtn" style="margin-top:12px" data-t="menu">回主選單</button>
@@ -253,6 +313,9 @@ function pickColors() {           // 你的顏色照選的;電腦從其他顏色
   YOU = TEAMS[myTeam].c;
   const others = TEAMS.filter((t, i) => i !== myTeam);
   CPU = others[Math.floor(Math.random() * others.length)].c;
+  paintTeams();
+}
+function paintTeams() {
   document.querySelectorAll("#score .you").forEach(el => el.style.color = YOU === "#1f6b3a" || YOU === "#9b1d2a" ? "#fff" : YOU);
   document.querySelectorAll("#score .cpu").forEach(el => el.style.color = CPU === "#1f6b3a" || CPU === "#9b1d2a" ? "#fff" : CPU);
   $("sYou").style.background = YOU; $("sCpu").style.background = CPU;
@@ -267,6 +330,7 @@ function applyLang() {
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = T(el.dataset.t));
   document.querySelectorAll("[data-th]").forEach(el => el.innerHTML = T(el.dataset.th));
   document.querySelectorAll("[data-t-label]").forEach(el => el.setAttribute("aria-label", T(el.dataset.tLabel)));
+  document.querySelectorAll("[data-t-ph]").forEach(el => el.placeholder = T(el.dataset.tPh));
   document.querySelectorAll("#lvRow .opt").forEach(b => b.textContent = T("lv." + b.dataset.lv));
   document.querySelectorAll("#colRow .sw").forEach(b => { b.title = T("tm." + b.dataset.c); b.setAttribute("aria-label", b.title); });
   document.querySelectorAll("#pitches button[data-i]").forEach(b => b.lastChild.textContent = T("pt." + PT[+b.dataset.i].k));
@@ -296,19 +360,24 @@ function layout() {
 addEventListener("resize", layout);
 
 // ---------- 遊戲狀態 ----------
-let G = null, innings = 3, level = "easy", youAway = true, pitchSel = 0;
+let G = null, innings = 3, level = "easy", youAway = true, pitchSel = 0, menuLevel = null;
 const youBat = () => G.top === G.youAway;
 const homeRuns = () => G.youAway ? G.score.cpu : G.score.you;
 const awayRuns = () => G.youAway ? G.score.you : G.score.cpu;
 const pView = () => G && !youBat();               // 投手視角?
 
-function newGame() {
-  pickColors();
-  const bo = $("batOnly").checked;
-  G = { cfg: LV[level], youAway: bo ? true : youAway, inning: 1, top: true, score: { you: 0, cpu: 0 }, b: 0, s: 0, o: 0, bases: [0, 0, 0], halfRuns: 0, innings, picks: 0, stealReq: false, stealing: false, batOnly: $("batOnly").checked, team: { you: roster(YOU), cpu: roster(CPU) }, order: { you: 0, cpu: 0 }, nextBatter: false,
-        state: "banner", pitch: null, swing: null, aiSwing: null, hold: null, aim: null, res: null, hit: null, replay: null, cross: null,
-        windEnd: 0, windDur: 1, bannerUntil: 0, pitchLabel: null };
-  $("menu").hidden = true; $("end").hidden = true;
+// o:連線對戰時由房主決定的設定 { net, innings, level, away, you, foe, team };單機時不給
+function newGame(o) {
+  o = o && o.net ? o : null;
+  if (o) { if (menuLevel === null) menuLevel = level; level = o.level; YOU = o.you; CPU = o.foe; paintTeams(); }
+  else pickColors();
+  const bo = !o && $("batOnly").checked;
+  G = { cfg: LV[level], youAway: o ? o.away : bo ? true : youAway, inning: 1, top: true, score: { you: 0, cpu: 0 }, b: 0, s: 0, o: 0, bases: [0, 0, 0], halfRuns: 0, innings: o ? o.innings : innings, picks: 0, stealReq: false, stealing: false, batOnly: bo, team: o ? o.team : { you: roster(YOU), cpu: roster(CPU) }, order: { you: 0, cpu: 0 }, nextBatter: false,
+        state: "banner", pitch: null, swing: null, aiSwing: null, hold: null, aim: null, res: null, hit: null, hitArgs: null, replay: null, cross: null,
+        windEnd: 0, windDur: 1, bannerUntil: 0, pitchLabel: null, net: o ? o.net : null, netPitch: null };
+  if (o) { stopAgain(o.net); o.net.again = { me: false, foe: false }; }
+  document.querySelectorAll("#score span.cpu").forEach(el => { el.dataset.t = G.net ? "foe" : "cpu"; el.textContent = T(el.dataset.t); });
+  $("menu").hidden = true; $("end").hidden = true; $("room").hidden = true; $("pause").hidden = true;
   showBanner();
 }
 function showBanner() {
@@ -361,12 +430,13 @@ function aiPitch() {
 }
 function startWindup(pend, dur) {
   G.pending = pend; G.windDur = dur; G.windEnd = NOW() + dur; G.state = "windup";
-  G.swing = null; G.aiSwing = null; G.hit = null; G.replay = null; G.cross = null; G.res = null;
+  G.swing = null; G.aiSwing = null; G.hit = null; G.hitArgs = null; G.replay = null; G.cross = null; G.res = null;
+  if (G.net && !youBat()) G.net.conn.send({ t: "pitch", type: pend.type, target: pend.target, wind: dur });   // 連線:把這一球傳給打者
 }
 function launch(now) {
   G.stealing = youBat() ? !!(G.stealReq && canSteal()) : !!(G.cpuLead && canSteal());
   G.stealReq = false;
-  const p = G.pending, base = youBat() ? G.cfg.travel : 1250;
+  const p = G.pending, base = youBat() || G.net ? G.cfg.travel : 1250;
   G.pitch = { type: p.type, target: p.target, start: now, travel: base * PT[p.type].mul, done: false, hit: false };
   G.state = "pitch";
   if (youBat() && G.cfg.showPitch) G.pitchLabel = { txt: PT[p.type].ic + " " + T("pt." + PT[p.type].k), until: now + 900 };
@@ -411,7 +481,7 @@ function doSteal() {                       // 回傳要顯示的文字
   if (lead === 1) { b[1] = 0; if (ok) b[2] = 1; if (b[0]) { b[0] = 0; b[1] = 1; } }
   else { b[0] = 0; if (ok) b[1] = 1; }
   if (!ok) G.o++;
-  return T(wild ? "stealErr" : ok ? "stealOk" : "stealFail");
+  return wild ? "stealErr" : ok ? "stealOk" : "stealFail";
 }
 function pickoff() {                       // 你當投手時牽制,結果在牽制畫面播完時顯示
   if (!G || youBat() || G.state !== "ready" || !onBase() || G.picks >= PICK_MAX) return;
@@ -428,53 +498,61 @@ function pickoff() {                       // 你當投手時牽制,結果在牽
   G.cpuLead = out ? undefined : G.cpuLead;
   const now = NOW();
   G.pickAnim = { t0: now, base: i + 1, out, lead, wild, others: G.bases.map((b, j) => b && j !== i ? j + 1 : 0).filter(Boolean) };
-  G.res = { txt: T(out ? "pickOut" : wild ? "pickErr" : "pickSafe"), sub: G.o >= 3 ? T("change") : "", col: out ? "#7dffa1" : "#fff", t0: now + 900, until: now + 2300 };
+  const k = [out ? "pickOut" : wild ? "pickErr" : "pickSafe", G.o >= 3 ? [["change"]] : []];
+  G.res = { txt: T(k[0]), sub: subTxt(k[1]), col: out ? "#7dffa1" : "#fff", t0: now + 900, until: now + 2300, k };
   G.ump = null; G.hudAt = now + 900;
   G.state = "result";
+  if (G.net) netSync(null);
 }
+// 結果文字存成「鍵 + 參數」,連線時對方用自己的語言顯示
+function subTxt(sk) { return sk.map(([k, v]) => T(k, v)).join(" "); }
 function outcome(kind, extra) {
-  let txt, col = "#fff", runs = 0, done = false, stealTxt = "";
+  let tk, col = "#fff", runs = 0, done = false;
+  const sk = [];
   // 這一球有人盜壘:球沒打進場內(好球、壞球)才算;界外球跑者回原壘;保送和觸身球照推進
-  if (G.stealing && (kind === "strike" || (kind === "ball" && G.b < 3))) stealTxt = doSteal();
+  if (G.stealing && (kind === "strike" || (kind === "ball" && G.b < 3))) sk.push([doSteal()]);
   G.stealing = false;
-  if (kind === "hbp") { txt = T("hbp"); runs = walk(); done = true; col = "#ff9a3d"; G.ouch = NOW(); }
-  else if (kind === "ball") { G.b++; col = "#8fd3ff"; if (G.b >= 4) { txt = T("walk"); runs = walk(); done = true; } else txt = T("ball"); }
+  if (kind === "hbp") { tk = "hbp"; runs = walk(); done = true; col = "#ff9a3d"; G.ouch = NOW(); }
+  else if (kind === "ball") { G.b++; col = "#8fd3ff"; if (G.b >= 4) { tk = "walk"; runs = walk(); done = true; } else tk = "ball"; }
   else if (kind === "strike") {
     G.s++;
-    if (G.s >= 3) { txt = T(extra === "look" ? "kLook" : "k"); G.o++; done = true; col = "#ff7a7a"; }
-    else { txt = T(extra === "chase" ? "chase" : extra === "swing" ? "swing" : "strike"); col = "#ffd86b"; }
+    if (G.s >= 3) { tk = extra === "look" ? "kLook" : "k"; G.o++; done = true; col = "#ff7a7a"; }
+    else { tk = extra === "chase" ? "chase" : extra === "swing" ? "swing" : "strike"; col = "#ffd86b"; }
   }
-  else if (kind === "foul") { if (G.s < 2) G.s++; txt = T(extra || "foul"); col = "#ffd86b"; }
-  else if (kind === "out") { G.o++; done = true; txt = T(extra); col = "#ff7a7a"; }
-  else if (kind === "error") { runs = advance(1); done = true; txt = T("error"); col = "#ffb14d"; }
+  else if (kind === "foul") { if (G.s < 2) G.s++; tk = extra || "foul"; col = "#ffd86b"; }
+  else if (kind === "out") { G.o++; done = true; tk = extra; col = "#ff7a7a"; }
+  else if (kind === "error") { runs = advance(1); done = true; tk = "error"; col = "#ffb14d"; }
   else {
     runs = advance(HIT[kind]); done = true; col = "#7dffa1";
-    txt = T(kind);
+    tk = kind;
     if (navigator.vibrate && youBat()) navigator.vibrate(kind === "hr" ? [40, 60, 40] : 30);
   }
   if (done) { G.b = 0; G.s = 0; G.nextBatter = true; }
-  let sub = stealTxt;
   if (runs) {
     runs = Math.min(runs, RUN_CAP - G.halfRuns);
-    G.score[youBat() ? "you" : "cpu"] += runs; G.halfRuns += runs; sub = (sub ? sub + " " : "") + T("runs", { n: runs });
-    if (G.halfRuns >= RUN_CAP) { G.o = 3; sub += " " + T("cap", { n: RUN_CAP }); }
+    G.score[youBat() ? "you" : "cpu"] += runs; G.halfRuns += runs; sk.push(["runs", { n: runs }]);
+    if (G.halfRuns >= RUN_CAP) { G.o = 3; sk.push(["cap", { n: RUN_CAP }]); }
   }
-  if (G.o >= 3) { sub = (sub ? sub + " " : "") + T("change"); if (!done) { G.b = 0; G.s = 0; } }
+  if (G.o >= 3) { sk.push(["change"]); if (!done) { G.b = 0; G.s = 0; } }
   const now = NOW(), rp = G.replay;
   const t0 = rp ? rp.showAt : now;
   let until = rp ? rp.end + 900 : now + (kind in HIT || runs ? 1900 : 1150);
-  G.ump = null;
-  if (pView() && !rp) {
-    const k3 = kind === "strike" && done;
-    if (k3) { const v = Math.floor(Math.random() * UMP_K); G.ump = { kind: "k", v, t0: now }; until = now + 2300; }
-    else if (kind === "strike") G.ump = { kind: "strike", t0: now };
-    else if (kind === "ball") G.ump = { kind: done ? "walk" : "ball", t0: now };
-    else if (kind === "hbp") G.ump = { kind: "walk", t0: now };
-    else if (kind === "foul") G.ump = { kind: "foul", t0: now };
-  }
-  G.res = { txt, sub, col, t0, until };
+  G.ump = umpFor(kind, done, rp, now);
+  if (G.ump && G.ump.kind === "k") until = now + 2300;
+  G.res = { txt: T(tk), sub: subTxt(sk), col, t0, until, k: [tk, sk] };
   G.state = "result";
   if (!rp) updateHud(); else G.hudAt = rp.showAt;      // 有轉播畫面時,等球落地才更新比分
+  if (G.net) netSync({ kind, done });
+}
+// 投手視角才有主審手勢
+function umpFor(kind, done, rp, now) {
+  if (!pView() || rp) return null;
+  if (kind === "strike" && done) return { kind: "k", v: Math.floor(Math.random() * UMP_K), t0: now };
+  if (kind === "strike") return { kind: "strike", t0: now };
+  if (kind === "ball") return { kind: done ? "walk" : "ball", t0: now };
+  if (kind === "hbp") return { kind: "walk", t0: now };
+  if (kind === "foul") return { kind: "foul", t0: now };
+  return null;
 }
 
 // 打出去的球:q 揮棒品質(0~1)、p 力道(0~1)。真實棒球打出去大約只有 3 成是安打,這裡也照這個比例
@@ -537,12 +615,16 @@ function resolveAI(now) {
 }
 
 // ---------- 擊球:近景飛出去,接著切到廣角鏡頭看守備 ----------
-function startHit(kind, dir, err) {
-  const p = G.pitch, from = scr(p.target.x, p.target.y), now = NOW();
-  p.hit = true;
+function hitPath(kind, dir, start) {
+  const p = G.pitch, from = scr(p.target.x, p.target.y);
   const end = kind === "foul" ? { x: 180 + dir * 160, y: moundY + 30, h: 60, d: 900 } : { x: 180 + dir * 80, y: horizonY, h: 60, d: 700 };
   if (pView()) Object.assign(end, { x: 180 + dir * 160, y: LH * .9, h: 80 });   // 投手視角:球往自己這邊飛
-  G.hit = Object.assign({ kind, x0: from.x, y0: from.y, start: now }, end);
+  return Object.assign({ kind, x0: from.x, y0: from.y, start }, end);
+}
+function startHit(kind, dir, err) {
+  const now = NOW();
+  G.pitch.hit = true;
+  G.hit = hitPath(kind, dir, now); G.hitArgs = { kind, dir };
   if (kind !== "foul") G.replay = makeReplay(kind, dir, now + (pView() ? 260 : 380), err);
 }
 
@@ -624,7 +706,7 @@ function afterResult() {
   if (G.nextBatter) { G.order[youBat() ? "you" : "cpu"]++; G.nextBatter = false; G.picks = 0; }
   G.cpuLead = undefined; G.stealReq = false; G.pickAnim = null;
   G.ump = null; G.ouch = 0;
-  G.res = null; G.pitch = null; G.cross = null; G.aiSwing = null; G.swing = null; G.hit = null; G.replay = null;
+  G.res = null; G.pitch = null; G.cross = null; G.aiSwing = null; G.swing = null; G.hit = null; G.hitArgs = null; G.replay = null;
   updateHud();
   if (!G.top && G.inning === G.innings && homeRuns() > awayRuns()) return gameOver();     // 再見安打
   if (G.o >= 3) {
@@ -639,10 +721,14 @@ function afterResult() {
 function gameOver() {
   G.state = "over"; updateHud();
   const y = G.score.you, c = G.score.cpu;
-  if (!G.batOnly && PA) PA.record("bb" + G.innings, y > c ? "w" : y < c ? "l" : "d");   // 純打擊模式不算勝敗
+  if (!G.batOnly && !G.net && PA) PA.record("bb" + G.innings, y > c ? "w" : y < c ? "l" : "d");   // 純打擊模式、連線對戰不算戰績
   $("endTxt").textContent = G.batOnly ? T("batEnd") : T(y > c ? "win" : y < c ? "lose" : "draw");
-  $("endScore").textContent = G.batOnly ? T("batScore", { n: y, i: G.innings }) + "(" + T("lv." + level) + ")" : T("you") + " " + y + " : " + c + " " + T("cpu") + "(" + T("lv." + level) + ")";
-  $("shareBtn").hidden = !!G.batOnly;
+  $("endScore").textContent = G.batOnly ? T("batScore", { n: y, i: G.innings }) + "(" + T("lv." + level) + ")" : T("you") + " " + y + " : " + c + " " + T(G.net ? "foe" : "cpu") + "(" + (G.net ? T("net.tag") + "・" : "") + T("lv." + level) + ")";
+  $("shareBtn").hidden = !!G.batOnly || !!G.net;
+  $("againBtn").hidden = false; $("againBtn").disabled = false;
+  $("againBtn").textContent = T(G.net ? "net.again" : "again");
+  $("endNote").hidden = true;
+  if (G.net) againUi();
   $("end").hidden = false;
 }
 
@@ -659,7 +745,7 @@ cv.addEventListener("pointerdown", e => {
     if (!inBatter(p)) { if (G.state === "ready") flashTip(T("tPress")); return; }
     G.hold = { id: e.pointerId, pts: [p], moved: 0, start: p };
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-    if (G.state === "ready") startWindup(aiPitch(), 700 + Math.random() * 900);
+    if (G.state === "ready" && !G.net) startWindup(aiPitch(), 700 + Math.random() * 900);   // 連線時等對手投球
   } else if (G.state === "ready") {
     G.aim = { id: e.pointerId, p };
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
@@ -732,7 +818,7 @@ function setTip(now) {
   if (!G || !youBat()) return;
   let m = "";
   if (tipFlash > now) m = tipMsg;
-  else if (G.state === "ready") m = G.stealReq ? T("stealOn") : T("tReady");
+  else if (G.state === "ready") m = G.stealReq ? T("stealOn") : T(G.net && G.hold ? "net.waitPitch" : "tReady");
   else if (G.state === "windup") m = T(G.hold ? "tWind" : "tNeed");
   else if (G.state === "pitch") m = G.swing ? "" : T(G.hold ? "tSwipe" : "tNeed");
   if ($("tip").textContent !== m) $("tip").textContent = m;
@@ -764,14 +850,19 @@ function floatBtns() {
   }
   if (showPick) { const left = PICK_MAX - G.picks, t = T("pick") + "(" + T("pickLeft", { n: left }) + ")"; if (pk.textContent !== t) pk.textContent = t; pk.disabled = left <= 0; }
 }
-$("stealBtn").addEventListener("click", () => { if (G && youBat() && canSteal()) G.stealReq = !G.stealReq; });
+$("stealBtn").addEventListener("click", () => {
+  if (!G || !youBat() || !canSteal()) return;
+  G.stealReq = !G.stealReq;
+  if (G.net) G.net.conn.send({ t: "lead", on: G.stealReq });     // 投手畫面會看到「跑者離壘很遠」
+});
 $("pickBtn").addEventListener("click", pickoff);
 
 // ---------- 主迴圈 ----------
 function update(now) {
   if (G.state === "banner" && now >= G.bannerUntil) { $("banner").hidden = true; G.state = "ready"; updateHud(); }
   if (G.state === "windup" && now >= G.windEnd) launch(now);
-  if (G.state === "ready" && !youBat() && G.cpuLead === undefined) G.cpuLead = canSteal() && Math.random() < CPU_TRY[level];
+  if (G.state === "ready" && !youBat() && !G.net && G.cpuLead === undefined) G.cpuLead = canSteal() && Math.random() < CPU_TRY[level];
+  if (G.net && G.netPitch && youBat() && G.state === "ready") { const np = G.netPitch; G.netPitch = null; startWindup(np, np.wind); }
   floatBtns();
   if (autoPitch && !youBat() && G.state === "ready" && !G.aim) {
     if (!G.autoAt) G.autoAt = now + 700;
@@ -788,7 +879,7 @@ function update(now) {
       if (!G.swing && G.hold && G.hold.moved > 40 && now >= arr + hitCfg().W * 1.2) swingFrom(G.hold.pts);
       if (G.swing && now >= Math.max(arr, G.swing.time)) resolveSwing(now);
       else if (!G.swing && now >= arr + hitCfg().W * 1.3) resolveTake();
-    } else if (now >= arr) resolveAI(now);
+    } else if (!G.net && now >= arr) resolveAI(now);          // 連線時由打者那邊判定,結果傳過來
   }
   if (G.hudAt && now >= G.hudAt) { G.hudAt = 0; updateHud(); }
   if (G.state === "result" && now >= G.res.until) afterResult();
@@ -1458,12 +1549,17 @@ $("colRow").innerHTML = TEAMS.map((t, i) => `<button class="opt sw${i === myTeam
 $("colRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; myTeam = +b.dataset.c; document.querySelectorAll("#colRow .sw").forEach(x => x.classList.toggle("sel", x === b)); });
 $("batOnly").addEventListener("change", e => $("sideRow").classList.toggle("off", e.target.checked));
 $("innRow").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; innings = +b.dataset.inn; document.querySelectorAll("#innRow .opt").forEach(x => x.classList.toggle("sel", x === b)); });
-$("startBtn").addEventListener("click", newGame);
-$("pauseBtn").addEventListener("click", () => setPause(true));
-$("resumeBtn").addEventListener("click", () => setPause(false));
-$("quitBtn").addEventListener("click", () => { setPause(false); $("banner").hidden = true; G = null; $("menu").hidden = false; });
-// 切到別的 App 或分頁時自動暫停
-document.addEventListener("visibilitychange", () => { if (document.hidden && G && G.state !== "over") setPause(true); });
+$("startBtn").addEventListener("click", () => newGame());
+// 連線對戰不能暫停:按暫停鍵只問要不要離開,比賽照常進行
+$("pauseBtn").addEventListener("click", () => {
+  if (G && G.net) { $("pauseTtl").textContent = T("net.leaveQ"); $("resumeBtn").textContent = T("net.stay"); $("pause").hidden = false; return; }
+  $("pauseTtl").textContent = T("paused"); $("resumeBtn").textContent = T("resume");
+  setPause(true);
+});
+$("resumeBtn").addEventListener("click", () => { if (G && G.net) $("pause").hidden = true; else setPause(false); });
+$("quitBtn").addEventListener("click", () => { setPause(false); $("pause").hidden = true; backToMenu(); });
+// 切到別的 App 或分頁時自動暫停(連線對戰不暫停)
+document.addEventListener("visibilitychange", () => { if (document.hidden && G && !G.net && G.state !== "over") setPause(true); });
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 let PA = null;
 import("./account.js?v=20261220b").then(m => {
@@ -1471,8 +1567,15 @@ import("./account.js?v=20261220b").then(m => {
   PA.mount($("acctBox"), [{ label: T("inn3"), game: "bb3" }, { label: T("inn6"), game: "bb6" }, { label: T("inn9"), game: "bb9" }], (k, v) => I18N.t(k, v), window.toast,
     { shareLabel: T("shareStats"), onShare: st => shareImage(statsCard(st), T("shareStatsTxt")) });
 }).catch(() => {});
-$("againBtn").addEventListener("click", newGame);
-$("menuBtn").addEventListener("click", () => { $("end").hidden = true; $("menu").hidden = false; G = null; });
+$("againBtn").addEventListener("click", () => { if (G && G.net) netAgain(); else newGame(); });
+$("menuBtn").addEventListener("click", backToMenu);
+function backToMenu() {
+  if (G && G.net) { stopAgain(G.net); G.net.conn.close(); }
+  if (menuLevel !== null) { level = menuLevel; menuLevel = null; }
+  $("banner").hidden = true; $("end").hidden = true; $("pause").hidden = true; $("room").hidden = true;
+  G = null; $("menu").hidden = false;
+  document.querySelectorAll("#score span.cpu").forEach(el => { el.dataset.t = "cpu"; el.textContent = T("cpu"); });
+}
 document.addEventListener("contextmenu", e => e.preventDefault());
 // iPhone 會忽略 user-scalable=no,另外擋住:兩指縮放、連點兩下放大、長按放大鏡與選取
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
@@ -1485,11 +1588,241 @@ $("app").addEventListener("touchend", e => {                                    
   if (now - lastTouchEnd < 350) { e.preventDefault(); if (e.target.closest("button")) e.target.closest("button").click(); }
   lastTouchEnd = now;
 }, { passive: false });
-document.addEventListener("selectionchange", () => { const sel = getSelection(); if (sel && sel.rangeCount && $("app").contains(sel.anchorNode)) sel.removeAllRanges(); });
+document.addEventListener("selectionchange", () => { if (document.activeElement && document.activeElement.tagName === "INPUT") return; const sel = getSelection(); if (sel && sel.rangeCount && $("app").contains(sel.anchorNode)) sel.removeAllRanges(); });
+
+// ---------- 連線對戰 ----------
+// 投手那一邊決定這一球(球種、位置)傳給打者;打者那一邊判定揮棒、算出結果,再把整個狀態傳回投手。
+// 兩邊都照同樣的狀態換打者、換局,所以畫面一致。連線用動物射擊對決同一套(duel/net.js):WebRTC 直接連線、Firestore 只交換一次連線資訊
+const NET_V = "20261221", ROOM_MS = 5 * 60 * 1000;
+let netP = null;
+function netMods() {
+  if (!netP) netP = Promise.all([import("./duel/net.js?v=" + NET_V), import("./duel/qr.js?v=" + NET_V)]).catch(e => { netP = null; throw e; });
+  return netP;
+}
+let cancelRoom = null, roomGen = 0, roomKind = "", roomEnd = 0, roomTimer = 0;
+
+function wire(net) {
+  net.conn.onmessage = m => onNet(net, m);
+  net.conn.onclose = () => onLost(net);
+}
+function hostStart(net) {
+  const hostC = TEAMS[myTeam].c, gt = TEAMS[net.guestTeam];
+  let guestC = gt ? gt.c : null;
+  if (!guestC || guestC === hostC) { const others = TEAMS.filter(t => t.c !== hostC); guestC = others[Math.floor(Math.random() * others.length)].c; }
+  const hr = roster(hostC), gr = roster(guestC);
+  net.conn.send({ t: "start", innings, level, away: !youAway, you: guestC, foe: hostC, team: { you: gr, cpu: hr } });
+  newGame({ net, innings, level, away: youAway, you: hostC, foe: guestC, team: { you: hr, cpu: gr } });
+}
+const okColor = c => TEAMS.some(t => t.c === c);
+const okTeam = t => t && Array.isArray(t.bat) && Array.isArray(t.pit);
+function onNet(net, m) {
+  if (m.t === "hello" && net.role === "host") { net.guestTeam = m.team | 0; if (!G) hostStart(net); return; }
+  if (m.t === "start" && net.role === "guest") {
+    if (!LV[m.level] || [3, 6, 9].indexOf(m.innings) < 0 || !okColor(m.you) || !okColor(m.foe) || !m.team || !okTeam(m.team.you) || !okTeam(m.team.cpu)) return;
+    return newGame({ net, innings: m.innings, level: m.level, away: !!m.away, you: m.you, foe: m.foe, team: m.team });
+  }
+  if (!G || G.net !== net) return;
+  if (m.t === "pitch" && youBat() && m.target) {
+    G.netPitch = { type: Math.max(0, Math.min(PT.length - 1, m.type | 0)), target: { x: +m.target.x || 0, y: +m.target.y || 0 }, wind: Math.max(200, Math.min(3000, +m.wind || 620)) };
+  } else if (m.t === "lead" && !youBat()) {
+    G.cpuLead = !!m.on;
+  } else if (m.t === "sync" && m.res && Array.isArray(m.res.k)) {
+    applySync(m);
+  } else if (m.t === "again") {
+    const was = net.again.foe;
+    net.again.foe = true;
+    if (G.state === "over" && !was) againUi();
+  }
+}
+// 把這一球的結果傳給對手(時間都換成「距離現在幾毫秒」,兩台裝置的時鐘不用對齊)
+function netSync(u) {
+  const now = NOW(), R = t => t - now, r = G.res, rp = G.replay;
+  G.net.conn.send({
+    t: "sync", sc: [G.score.you, G.score.cpu], b: G.b, s: G.s, o: G.o, bases: G.bases.slice(), hr: G.halfRuns, nb: G.nextBatter, picks: G.picks,
+    lead: youBat() ? !!G.stealReq : !!G.cpuLead, cross: G.cross, u,
+    res: { k: r.k, col: r.col, t0: R(r.t0), until: R(r.until) },
+    hit: G.hitArgs && G.hit ? { kind: G.hitArgs.kind, dir: G.hitArgs.dir, start: R(G.hit.start) } : null,
+    rp: rp ? Object.assign({}, rp, { st: R(rp.st), showAt: R(rp.showAt), end: R(rp.end) }) : null,
+    sw: G.swing ? R(G.swing.time) : null,
+    pick: G.pickAnim ? Object.assign({}, G.pickAnim, { t0: R(G.pickAnim.t0) }) : null,
+    ouch: G.ouch ? R(G.ouch) : null, hudAt: G.hudAt ? R(G.hudAt) : null
+  });
+}
+function applySync(m) {
+  const now = NOW(), A = t => t + now;
+  G.score = { you: m.sc[1] | 0, cpu: m.sc[0] | 0 };
+  G.b = m.b | 0; G.s = m.s | 0; G.o = m.o | 0; G.bases = (m.bases || [0, 0, 0]).slice(0, 3).map(x => x ? 1 : 0); G.halfRuns = m.hr | 0; G.nextBatter = !!m.nb; G.picks = m.picks | 0;
+  if (youBat()) G.stealReq = !!m.lead; else G.cpuLead = !!m.lead;
+  G.stealing = false; G.netPitch = null; G.hold = null; G.aim = null;
+  G.cross = m.cross || null; G.swing = null; G.aiSwing = null; G.hit = null; G.hitArgs = null; G.replay = null; G.pickAnim = null; G.ump = null;
+  if (G.pitch) G.pitch.done = true;
+  if (m.hit && G.pitch) { G.pitch.hit = true; G.hit = hitPath(m.hit.kind, +m.hit.dir || 0, A(m.hit.start)); }
+  if (m.rp) G.replay = Object.assign(m.rp, { st: A(m.rp.st), showAt: A(m.rp.showAt), end: A(m.rp.end), offense: youBat() ? YOU : CPU, defense: youBat() ? CPU : YOU });
+  if (m.sw != null && G.pitch) { const q = scr(G.pitch.target.x, G.pitch.target.y); G.aiSwing = { time: A(m.sw), x: q.x, y: q.y }; }
+  if (m.pick) G.pickAnim = Object.assign(m.pick, { t0: A(m.pick.t0) });
+  G.ouch = m.ouch != null ? A(m.ouch) : 0;
+  const k = m.res.k;
+  G.res = { txt: T(k[0]), sub: subTxt(k[1] || []), col: m.res.col, t0: A(m.res.t0), until: A(m.res.until), k };
+  if (m.u) { G.ump = umpFor(m.u.kind, m.u.done, G.replay, now); if (G.ump && G.ump.kind === "k") G.res.until = Math.max(G.res.until, now + 2300); }
+  G.hudAt = m.hudAt != null ? A(m.hudAt) : 0;
+  G.state = "result";
+  if (!G.replay) updateHud();
+}
+function onLost(net) {
+  stopAgain(net);
+  if (G && G.net === net) {
+    G.state = "over"; G.hold = null; G.aim = null;
+    $("banner").hidden = true; $("pause").hidden = true;
+    $("endTxt").textContent = T("net.left"); $("endScore").textContent = "";
+    $("againBtn").hidden = true; $("shareBtn").hidden = true; $("endNote").hidden = true;
+    $("end").hidden = false;
+  } else if (!$("room").hidden) roomStatus(T("net.e.lost"), false, true);
+}
+
+// 比賽結束後「再來一局」:雙方都按了才開始;每秒重送一次並檢查,房主看到雙方都同意就開新的一局
+function netAgain() {
+  const n = G.net;
+  if (n.conn.closed) return;
+  n.again.me = true;
+  n.conn.send({ t: "again" });
+  againUi();
+  maybeRematch(n);
+  if (!n.againTimer) n.againTimer = setInterval(() => {
+    if (!G || G.net !== n || n.conn.closed) return stopAgain(n);
+    if (n.again.me) n.conn.send({ t: "again" });
+    maybeRematch(n);
+  }, 1000);
+}
+function stopAgain(n) { if (n && n.againTimer) { clearInterval(n.againTimer); n.againTimer = 0; } }
+function maybeRematch(n) { if (n.role === "host" && n.again.me && n.again.foe && G && G.net === n && G.state === "over") hostStart(n); }
+function againUi() {
+  const n = G && G.net; if (!n) return;
+  $("againBtn").disabled = n.again.me;
+  $("againBtn").textContent = T(n.again.foe && !n.again.me ? "net.agree" : "net.again");
+  const note = n.again.me ? T("net.waitAgain") : n.again.foe ? T("net.foeAgain") : "";
+  $("endNote").textContent = note; $("endNote").hidden = !note;
+}
+
+// ---------- 房間畫面 ----------
+function roomStatus(msg, busy, bad) {
+  $("roomMsg").textContent = msg; $("roomSpin").hidden = !busy;
+  $("roomStatus").classList.toggle("bad", !!bad);
+}
+function roomUrl(code) {
+  const u = new URL(location.href), sig = u.searchParams.get("sig");
+  u.search = ""; u.hash = "";
+  u.searchParams.set("room", code);
+  if (sig) u.searchParams.set("sig", sig);
+  return u.toString();
+}
+function dropRoomParam() {
+  const u = new URL(location.href);
+  if (!u.searchParams.has("room")) return;
+  u.searchParams.delete("room"); history.replaceState(null, "", u.toString());
+}
+function closeRoom() { roomGen++; if (cancelRoom) { cancelRoom(); cancelRoom = null; } stopDeadline(); }
+// 房間(和隨機配對)5 分鐘內沒開始就自動關閉:刪掉伺服器上的房間,回到主選單
+function startDeadline() { roomEnd = Date.now() + ROOM_MS; resumeDeadline(); }
+function resumeDeadline() { clearInterval(roomTimer); roomTimer = setInterval(tickDeadline, 1000); tickDeadline(); }
+function pauseDeadline() { clearInterval(roomTimer); roomTimer = 0; $("roomTimer").hidden = true; }
+function stopDeadline() { pauseDeadline(); roomEnd = 0; }
+function tickDeadline() {
+  const left = Math.max(0, Math.ceil((roomEnd - Date.now()) / 1000));
+  $("roomTimer").hidden = false;
+  $("roomTimer").textContent = T(roomKind === "quick" ? "net.quickLeft" : "net.closeIn", { t: Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") });
+  if (left > 0) return;
+  const msg = T(roomKind === "quick" ? "net.noMatch" : "net.expired");
+  closeRoom(); dropRoomParam();
+  $("room").hidden = true; $("menu").hidden = false;
+  $("netNote").textContent = msg; $("netNote").hidden = false;
+  if (window.toast) toast(msg, 5000);
+}
+function roomScreen(kind, title) {
+  closeRoom();
+  roomKind = kind;
+  $("netNote").hidden = true;
+  $("menu").hidden = true; $("room").hidden = false;
+  $("roomTtl").textContent = title;
+  $("roomHost").hidden = true; $("roomRetry").hidden = true;
+}
+function netStart(conn) {
+  cancelRoom = null; stopDeadline(); dropRoomParam();
+  const net = { conn, role: conn.role, again: { me: false, foe: false } }; wire(net);
+  roomStatus(T("net.waitStart"), true);
+  if (conn.role === "guest") conn.send({ t: "hello", team: myTeam });
+}
+function netFail(key) {
+  cancelRoom = null; stopDeadline(); dropRoomParam();
+  $("roomHost").hidden = true; $("roomRetry").hidden = roomKind === "join";
+  roomStatus(T("net.e." + key), false, true);
+}
+// 載入連線模組後才開始;途中按了返回(roomGen 改變)就不做
+function withNet(fn) {
+  const gen = roomGen;
+  netMods().then(([N, Q]) => { if (gen === roomGen) cancelRoom = fn(N, Q); }).catch(() => { if (gen === roomGen) netFail("nofb"); });
+}
+function startHost() {
+  roomScreen("host", T("net.hostTtl"));
+  roomStatus(T("net.making"), true);
+  withNet((N, Q) => N.host({
+    ready: code => {
+      const url = roomUrl(code);
+      $("roomCode").textContent = code; $("roomUrl").value = url;
+      const q = Q.qrCanvas(url, 6); q.setAttribute("role", "img"); q.setAttribute("aria-label", "QR Code");
+      $("qr").replaceChildren(q);
+      $("roomHost").hidden = false;
+      roomStatus(T("net.waiting"), true);
+      startDeadline();
+    },
+    joined: () => { pauseDeadline(); roomStatus(T("net.connecting"), true); },
+    open: netStart, fail: netFail
+  }, "baseball"));
+}
+function startQuick() {
+  roomScreen("quick", T("net.quickTtl"));
+  roomStatus(T("net.searching"), true);
+  startDeadline();
+  withNet(N => N.quick({
+    searching: () => { if (!roomTimer && roomEnd) resumeDeadline(); roomStatus(T("net.searching"), true); },
+    waiting: () => roomStatus(T("net.waitRandom"), true),
+    joined: () => { pauseDeadline(); roomStatus(T("net.connecting"), true); },
+    open: netStart, fail: netFail
+  }, "baseball"));
+}
+function startJoin(code) {
+  roomScreen("join", T("net.joinTtl", { c: code }));
+  roomStatus(T("net.joining"), true);
+  withNet(N => N.join(code, { open: netStart, fail: netFail }, "baseball"));
+}
+const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
+$("quickBtn").addEventListener("click", startQuick);
+$("hostBtn").addEventListener("click", startHost);
+$("roomRetry").addEventListener("click", () => roomKind === "quick" ? startQuick() : startHost());
+$("roomCancel").addEventListener("click", () => { closeRoom(); dropRoomParam(); $("room").hidden = true; $("menu").hidden = false; });
+$("joinForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const c = $("joinCode").value.trim().toUpperCase();
+  if (!CODE_RE.test(c)) { $("joinCode").setCustomValidity(T("net.badCode")); $("joinCode").reportValidity(); return; }
+  startJoin(c);
+});
+$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.toUpperCase(); });
+$("copyBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("roomUrl").value); if (window.toast) toast(T("net.copied")); } catch (e) { $("roomUrl").select(); }
+});
+if (navigator.share) {
+  $("shareRoomBtn").hidden = false;
+  $("shareRoomBtn").addEventListener("click", () => navigator.share({ title: T("title"), text: T("net.invite"), url: $("roomUrl").value }).catch(() => {}));
+}
+addEventListener("pagehide", () => { closeRoom(); if (G && G.net) G.net.conn.close(); });
 
 applyLang();
 layout();
 requestAnimationFrame(frame);
+// 打開別人分享的房間網址:直接加入
+(() => {
+  const c = (new URLSearchParams(location.search).get("room") || "").toUpperCase();
+  if (CODE_RE.test(c)) startJoin(c); else dropRoomParam();
+})();
 window.__dbg = () => G;
 </script>
 </body>
