@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261220d"></script>
-<script src="i18n/duel.js?v=20261221"></script>
+<script src="i18n/duel.js?v=20261221c"></script>
 <title>動物射擊對決</title>
 <meta name="description" content="兔子和熊貓的像素風對決小遊戲:在棋盤上移動、射擊、打開木箱拿到炸彈和機關,把對手的三顆心打光就贏了。">
 <link rel="manifest" href="duel.webmanifest">
@@ -36,11 +36,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261217">
-<script type="module" src="duel/main.js?v=20261221"></script>
+<script type="module" src="duel/main.js?v=20261221c"></script>
 <link rel="modulepreload" href="duel/sim.js?v=20261221">
 <link rel="modulepreload" href="duel/ai.js?v=20261221">
 <link rel="modulepreload" href="duel/sprites.js?v=20261221">
-<link rel="modulepreload" href="duel/net.js?v=20261221">
+<link rel="modulepreload" href="duel/net.js?v=20261221c">
 <link rel="modulepreload" href="duel/qr.js?v=20261221">
 <style>
 #duel{max-width:760px}
@@ -71,7 +71,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .online .hint{margin:0;color:var(--muted);font-size:.88rem;text-align:center}
 .onrow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .joinf{display:flex;gap:6px}
-.joinf input{width:8.5em;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:16px;background:var(--field);color:var(--ink);font:600 1.05rem var(--rune);letter-spacing:.12em;text-transform:uppercase}
+.joinf input{width:7em;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:16px;background:var(--field);color:var(--ink);font:600 1.05rem var(--rune);letter-spacing:.12em;text-transform:uppercase}
 .joinf input::placeholder{letter-spacing:0;font-family:var(--sans);font-weight:400;font-size:.95rem;text-transform:none}
 #room{display:grid;justify-items:center;gap:12px;text-align:center}
 #room h2{margin:0;font-size:1.25rem}
@@ -225,7 +225,7 @@ body.playing .totop{display:none!important}
           <button type="button" class="btn primary" id="quickBtn" data-i18n="duel.net.quick">隨機配對</button>
           <button type="button" class="btn primary" id="hostBtn" data-i18n="duel.net.host">建立房間</button>
           <form class="joinf" id="joinForm" novalidate>
-            <input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-i18n-attr="placeholder:duel.net.code;aria-label:duel.net.code">
+            <input id="joinCode" maxlength="3" inputmode="numeric" pattern="[0-9]{3}" autocomplete="off" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-i18n-attr="placeholder:duel.net.code;aria-label:duel.net.code">
             <button class="btn" data-i18n="duel.net.join">加入</button>
           </form>
         </div>

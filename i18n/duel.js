@@ -32,7 +32,7 @@ I18N.add({
   "duel.net.expired": "房間 5 分鐘內沒有開始,已自動關閉。",
   "duel.net.join": "加入",
   "duel.net.code": "房間代碼",
-  "duel.net.badCode": "請輸入 6 碼的房間代碼",
+  "duel.net.badCode": "請輸入 3 碼數字的房間代碼",
   "duel.net.hostTtl": "你的房間",
   "duel.net.joinTtl": "加入房間 {c}",
   "duel.net.share": "把連結或 QR Code 傳給朋友,對方打開就會加入",

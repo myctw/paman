@@ -241,7 +241,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.pub == true;
       allow create: if signedIn()
-        && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$')
+        && code.matches('^([0-9]{3}|[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6})$')   // 3 碼數字;6 碼是舊版網頁還在快取時用的
         && request.resource.data.keys().hasOnly(['host', 'offer', 'answer', 'guest', 'pub', 'game', 'createdAt', 'alive', 'expireAt'])
         && (!('game' in request.resource.data) || request.resource.data.game in ['duel', 'baseball'])
         && request.resource.data.host == request.auth.uid

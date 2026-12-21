@@ -4,7 +4,7 @@ import { buildSprites, charCanvas, iconCanvas, TEAM, TILE, ANIMALS } from "./spr
 import { W, H, TPS, RULES, newGame, step, pos, moving, ring, fogNextAt } from "./sim.js?v=20261221";
 import { createAI, think } from "./ai.js?v=20261221";
 import { qrCanvas } from "./qr.js?v=20261221";
-import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261221";
+import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261221c";
 
 var T = window.I18N ? I18N.t : function (k) { return k; };
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
@@ -655,11 +655,11 @@ $("roomRetry").addEventListener("click", function () { if (roomKind === "quick")
 $("roomCancel").addEventListener("click", function () { closeRoom(); dropRoomParam(); show("menu"); $("hostBtn").focus(); });
 $("joinForm").addEventListener("submit", function (e) {
   e.preventDefault();
-  var c = $("joinCode").value.trim().toUpperCase();
+  var c = $("joinCode").value.trim();
   if (!validCode(c)) { $("joinCode").setCustomValidity(T("duel.net.badCode")); $("joinCode").reportValidity(); return; }
   startJoin(c);
 });
-$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.toUpperCase(); });
+$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.replace(/[^0-9]/g, ""); });
 $("copyBtn").addEventListener("click", async function () {
   var url = $("roomUrl").value;
   try { await navigator.clipboard.writeText(url); if (window.toast) toast(T("duel.net.copied")); }
@@ -676,5 +676,5 @@ addEventListener("pagehide", function () { closeRoom(); if (game && game.net) ga
 // 打開別人分享的房間網址:直接加入
 (function () {
   var c = new URLSearchParams(location.search).get("room");
-  if (c) { c = c.toUpperCase(); if (validCode(c)) startJoin(c); else dropRoomParam(); }
+  if (c) { if (validCode(c)) startJoin(c); else dropRoomParam(); }
 })();

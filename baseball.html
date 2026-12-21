@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261216b"></script>
 <script src="i18n/common.js?v=20261220c"></script>
-<script src="i18n/baseball.js?v=20261221b"></script>
+<script src="i18n/baseball.js?v=20261221c"></script>
 <title>小小棒球王</title>
 <meta name="description" content="休閒棒球小遊戲:主審視角打擊、投手視角投球,四種難度,可選三局、六局或完整九局,球場參考樂天桃園棒球場。">
 <link rel="manifest" href="baseball.webmanifest">
@@ -120,9 +120,11 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .nethint{font-size:13px;opacity:.8;line-height:1.5;max-width:340px}
 .netnote{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,90,90,.18);color:#ffb3b3;font-weight:700;font-size:14px}
 .netnote[hidden]{display:none}
-.joinf{display:flex;gap:6px;justify-content:center}
-.joinf input{width:8.5em;min-height:46px;padding:6px 12px;border:2px solid #2a4a38;border-radius:14px;background:#0d2318;color:#fff;font:800 18px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-.joinf input::placeholder{letter-spacing:0;font-weight:400;font-size:15px;text-transform:none;color:rgba(255,255,255,.5)}
+/* 隨機配對、建立房間、房間代碼、加入排在同一列 */
+.joinf{display:flex;gap:6px;width:100%}
+.joinf .opt{flex:1 1 auto;min-width:0;padding:6px 8px;font-size:15px;line-height:1.2}
+.joinf input{flex:1 1 5em;width:5em;min-width:0;min-height:46px;padding:6px 4px;text-align:center;border:2px solid #2a4a38;border-radius:14px;background:#0d2318;color:#fff;font:800 18px system-ui,sans-serif;letter-spacing:.12em}
+.joinf input::placeholder{letter-spacing:0;font-weight:400;font-size:14px;color:rgba(255,255,255,.5)}
 #roomHost{display:grid;justify-items:center;gap:10px;width:100%}
 #roomHost[hidden]{display:none}
 #qr canvas{display:block;width:min(220px,58vw);height:auto;border-radius:12px}
@@ -210,12 +212,10 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
       <h2 data-t="net.ttl">和朋友連線對戰</h2>
       <div class="nethint" data-t="net.hint">「隨機配對」會幫你找正在等待的玩家;「建立房間」可以把連結或 QR Code 傳給朋友。局數、難度和先攻先守照房主的設定。</div>
       <p class="netnote" id="netNote" role="status" hidden></p>
-      <div class="row">
-        <button class="opt" id="quickBtn" data-t="net.quick">隨機配對</button>
-        <button class="opt" id="hostBtn" data-t="net.host">建立房間</button>
-      </div>
       <form class="joinf" id="joinForm" novalidate>
-        <input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-t-ph="net.code" data-t-label="net.code">
+        <button type="button" class="opt" id="quickBtn" data-t="net.quick">隨機配對</button>
+        <button type="button" class="opt" id="hostBtn" data-t="net.host">建立房間</button>
+        <input id="joinCode" maxlength="3" inputmode="numeric" pattern="[0-9]{3}" autocomplete="off" spellcheck="false" placeholder="房間代碼" aria-label="房間代碼" data-t-ph="net.code" data-t-label="net.code">
         <button class="opt" data-t="net.join">加入</button>
       </form>
     </div>
@@ -1972,7 +1972,7 @@ document.addEventListener("selectionchange", () => { if (document.activeElement 
 // ---------- 連線對戰 ----------
 // 投手那一邊決定這一球(球種、位置)傳給打者;打者那一邊判定揮棒、算出結果,再把整個狀態傳回投手。
 // 兩邊都照同樣的狀態換打者、換局,所以畫面一致。連線用動物射擊對決同一套(duel/net.js):WebRTC 直接連線、Firestore 只交換一次連線資訊
-const NET_V = "20261221", ROOM_MS = 5 * 60 * 1000;
+const NET_V = "20261221c", ROOM_MS = 5 * 60 * 1000;
 let netP = null;
 function netMods() {
   if (!netP) netP = Promise.all([import("./duel/net.js?v=" + NET_V), import("./duel/qr.js?v=" + NET_V)]).catch(e => { netP = null; throw e; });
@@ -2179,18 +2179,18 @@ function startJoin(code) {
   roomStatus(T("net.joining"), true);
   withNet(N => N.join(code, { open: netStart, fail: netFail }, "baseball"));
 }
-const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
+const CODE_RE = /^[0-9]{3}$/;   // 房間代碼:3 碼數字
 $("quickBtn").addEventListener("click", startQuick);
 $("hostBtn").addEventListener("click", startHost);
 $("roomRetry").addEventListener("click", () => roomKind === "quick" ? startQuick() : startHost());
 $("roomCancel").addEventListener("click", () => { closeRoom(); dropRoomParam(); $("room").hidden = true; $("menu").hidden = false; });
 $("joinForm").addEventListener("submit", e => {
   e.preventDefault();
-  const c = $("joinCode").value.trim().toUpperCase();
+  const c = $("joinCode").value.trim();
   if (!CODE_RE.test(c)) { $("joinCode").setCustomValidity(T("net.badCode")); $("joinCode").reportValidity(); return; }
   startJoin(c);
 });
-$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.toUpperCase(); });
+$("joinCode").addEventListener("input", function () { this.setCustomValidity(""); this.value = this.value.replace(/[^0-9]/g, ""); });
 $("copyBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("roomUrl").value); if (window.toast) toast(T("net.copied")); } catch (e) { $("roomUrl").select(); }
 });
@@ -2205,7 +2205,7 @@ layout();
 requestAnimationFrame(frame);
 // 打開別人分享的房間網址:直接加入
 (() => {
-  const c = (new URLSearchParams(location.search).get("room") || "").toUpperCase();
+  const c = (new URLSearchParams(location.search).get("room") || "");
   if (CODE_RE.test(c)) startJoin(c); else dropRoomParam();
 })();
 window.__dbg = () => G;
