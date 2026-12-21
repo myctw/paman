@@ -4,7 +4,7 @@
 
 1. 到 https://console.firebase.google.com 新增專案(Google Analytics 可以關掉)。
 2. **Authentication** → 開始使用 → 登入方式:啟用「匿名」和「Google」。
-   再到 Authentication → 設定 → 授權網域,加入 `blog.myctw.cc`。
+   再到 Authentication → 設定 → 授權網域,加入 `tools.myctw.cc`。
 3. **Firestore Database** → 建立資料庫 → 選「正式版模式」,位置選 `asia-east1`(台灣)。
 4. Firestore → **規則**:把 repo 裡 `firestore.rules` 的內容整個貼上 → 發布。
 5. (選用,需要開啟帳單)Google Cloud console → Firestore → Databases → (default) → **Time-to-live (TTL)**:

@@ -22,7 +22,7 @@ TPL = """
         </div>
         <div class="phone" aria-hidden="true"><div class="scr">
           <div class="status"><span>9:41</span><span>●●●</span></div>
-          <div class="cbar"><div class="url">blog.myctw.cc/paman</div><div class="dot hl">⋮</div></div>
+          <div class="cbar"><div class="url">tools.myctw.cc</div><div class="dot hl">⋮</div></div>
           <div class="app">
             <div class="t">{app}</div>
             <div class="in">1000</div>
@@ -41,7 +41,7 @@ TPL = """
         </div>
         <div class="phone" aria-hidden="true"><div class="scr dim">
           <div class="status"><span>9:41</span><span>●●●</span></div>
-          <div class="cbar"><div class="url">blog.myctw.cc/paman</div><div class="dot">⋮</div></div>
+          <div class="cbar"><div class="url">tools.myctw.cc</div><div class="dot">⋮</div></div>
           <div class="app"><div class="t">{app}</div><div class="in">1000</div></div>
           <div class="menu">
             <div class="row"><span>{mNewTab}</span></div>

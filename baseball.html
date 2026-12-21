@@ -18,12 +18,12 @@
 <meta property="og:site_name" content="PAMAN 小工具">
 <meta property="og:title" content="小小棒球王">
 <meta property="og:description" content="休閒棒球小遊戲:主審視角打擊、投手視角投球,可選三局、六局或完整九局。">
-<meta property="og:url" content="https://blog.myctw.cc/paman/baseball.html">
-<meta property="og:image" content="https://blog.myctw.cc/paman/icons/baseball-og.png">
+<meta property="og:url" content="https://tools.myctw.cc/baseball.html">
+<meta property="og:image" content="https://tools.myctw.cc/icons/baseball-og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://blog.myctw.cc/paman/icons/baseball-og.png">
+<meta name="twitter:image" content="https://tools.myctw.cc/icons/baseball-og.png">
 <meta name="theme-color" content="#9b1d2a">
 <script>
 (function(){
@@ -1139,43 +1139,6 @@ function headBack(x, y, r, col) {
   [-.5, 0, .5].forEach(k => line(x + k * .2 * r, y - 1.2 * r, x + k * .9 * r, y - .3 * r, .04 * r, tone(col, -.35)));   // 帽子縫線
   circ(x, y - 1.2 * r, .1 * r, tone(col, -.3));
 }
-// 側面的上衣(原點在腰,面向 +x):前襟、鈕扣、皮帶
-function jerseySide(w, h, col) {
-  const g = ctx.createLinearGradient(-w * .6, -h, w * .6, 0);
-  g.addColorStop(0, tone(col, -.32)); g.addColorStop(.55, col); g.addColorStop(1, tone(col, .2));
-  ctx.fillStyle = g; ctx.beginPath();
-  ctx.moveTo(-.45 * w, 0);
-  ctx.quadraticCurveTo(-.6 * w, -.5 * h, -.42 * w, -.92 * h);
-  ctx.quadraticCurveTo(-.1 * w, -1.07 * h, .3 * w, -.98 * h);
-  ctx.quadraticCurveTo(.62 * w, -.7 * h, .52 * w, -.35 * h);
-  ctx.quadraticCurveTo(.46 * w, -.1 * h, .44 * w, 0);
-  ctx.closePath(); ctx.fill();
-  const pl = tone(col, .55);
-  line(.42 * w, -.06 * h, .5 * w, -.62 * h, .045 * w, pl);
-  [.2, .4, .58].forEach(k => circ(.44 * w + k * .1 * w, -k * h, .035 * w, pl));
-  line(.3 * w, -.98 * h, .44 * w, -.8 * h, .05 * w, pl);                  // 領口滾邊
-  ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.beginPath(); ctx.ellipse(-.1 * w, -.45 * h, .12 * w, .3 * h, .2, 0, Math.PI * 2); ctx.fill();   // 衣服皺褶
-  rr(-.47 * w, -.07 * h, .95 * w, .09 * h, .03 * w, "#1b1b20");
-  rr(.28 * w, -.068 * h, .12 * w, .072 * h, .015 * w, "#c9c9cf");
-}
-// 腿:褲子到小腿中間,下面是球隊顏色的長襪,再來是釘鞋
-function legSide(h, k, f, U, col, d, back) {
-  const pc = back ? PANT_D : PANT, m = [k[0] + (f[0] - k[0]) * .55, k[1] + (f[1] - k[1]) * .55], an = [f[0], f[1] - 4 * U];
-  seg(m, an, 9.5 * U, 7 * U, back ? tone(col, -.22) : col);
-  seg(h, k, 17 * U, 12.5 * U, pc);
-  seg(k, m, 12.5 * U, 10.5 * U, pc);
-  line(m[0] - 5 * U, m[1] + .5 * U, m[0] + 5 * U, m[1] + .5 * U, 1.2 * U, tone(pc, -.25));   // 褲管收口
-  shoe(f[0], f[1], d, 5 * U);
-}
-// 手臂:短袖 + 手臂 + 手(打擊手套 / 皮膚)
-function armSide(s, el, h, U, col, back, glove) {
-  const c = back ? tone(col, -.2) : col, sk = back ? SKIN_S : SKIN, sl = [s[0] + (el[0] - s[0]) * .5, s[1] + (el[1] - s[1]) * .5];
-  seg(s, el, 9.5 * U, 8 * U, sk);
-  seg(s, sl, 12 * U, 10.5 * U, c);
-  seg(el, h, 8 * U, 6.2 * U, sk);
-  if (glove) { circ(h[0], h[1], 4.6 * U, back ? "#d9d9de" : "#f5f5f7"); circ(h[0] - .8 * U, h[1] + 1 * U, 2 * U, "#2d2f36"); }
-  else { ctx.fillStyle = skinGrad(h[0], h[1], 4 * U); ctx.beginPath(); ctx.arc(h[0], h[1], 4 * U, 0, Math.PI * 2); ctx.fill(); }
-}
 // 球棒:握把細、往前慢慢變粗、尾端圓;木頭漸層
 function batDraw(h, a, L, U) {
   const c = Math.cos(a), s = Math.sin(a), P = k => [h[0] + c * L * k, h[1] + s * L * k];
@@ -1242,8 +1205,6 @@ const batNo = side => G.team[side].bat[G.order[side] % 9];
 const pitNo = side => G.team[side].pit[(G.inning - 1) % 3];
 // ---------- 打者動作 ----------
 // 分成三段:準備(球投出後抬前腳、球棒往後拉)→ 揮棒(跨步、轉腰、手往前推、球棒掃過擊球點)→ 收棒(球棒繞到肩膀上)
-// 主審視角打者面向右邊(本壘在右);投手視角用鏡像畫,打者面向左邊
-function limb(a, b, c, w, col) { line(a[0], a[1], b[0], b[1], w, col); line(b[0], b[1], c[0], c[1], w, col); }
 function knee(a, c, len, bend) {     // 兩點之間的關節(膝蓋、手肘):bend 是往畫面右(+)或左(-)突出,大小 0~1
   const mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, d = Math.hypot(c[0] - a[0], c[1] - a[1]), h = Math.sqrt(Math.max(0, len * len - d * d / 4));
   return [mx + h * bend, my];
@@ -1255,65 +1216,180 @@ function batterPose(sw, now, pitchT) {
   if (sw) { p = (now - (sw.time - 120)) / 300; if (p > 0) load = Math.max(0, 1 - p * 4); }
   return { load, p: Math.max(-1, Math.min(1.6, p)) };
 }
+// ---------- 打者:3D 骨架 ----------
+// 關節先放在 3D 空間(單位約 1 公分,身高約 178),再依兩個鏡頭投影,所以從哪邊看關節都對得起來。
+// X:胸口朝本壘板的方向、Y:往上、Z:朝投手。右打:左肩和左腳在前(+Z),右肩和右腳在後
+const v3 = {
+  add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  mix: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+  unit: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1e-6; return [a[0] / l, a[1] / l, a[2] / l]; }
+};
+// 兩段骨頭中間的關節(手肘、膝蓋):骨頭長度固定,往 hint 的方向彎
+function joint3(a, c, l1, l2, hint) {
+  const d = v3.add(c, a, -1), L = Math.hypot(d[0], d[1], d[2]) || 1e-6, n = v3.unit(d), m = Math.min(L, l1 + l2 - .01);
+  const x = (l1 * l1 - l2 * l2 + m * m) / (2 * m), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  return v3.add(v3.add(a, n, x), v3.unit(v3.add(hint, n, -v3.dot(hint, n))), h);
+}
+// 關鍵姿勢:準備、抬腳蓄力、擊球、收棒。hy/cy:骨盆和胸口轉向投手的角度;az/el:球棒的方位和仰角;toe/hipE/elF/elB:腳尖、手肘的方向
+const BAT_KEY = [
+  { pel: [-6, 84, -3], hy: -.05, cy: -.18, lean: .2, ff: [1, 0, 25], bf: [0, 0, -25], heel: 0, hand: [26, 143, -15], az: -2.75, el: .78, tf: [.9, 0, .45], tb: [1, 0, .05], elF: [.45, -1, .35], elB: [-.35, -.55, -1], fy: 0 },
+  { pel: [-6, 83, -8], hy: -.2, cy: -.42, lean: .2, ff: [3, 13, 17], bf: [0, 0, -25], heel: 0, hand: [23, 145, -23], az: -2.6, el: .85, tf: [.95, 0, .3], tb: [1, 0, .05], elF: [.45, -1, .35], elB: [-.35, -.4, -1], fy: 0 },
+  { pel: [-3, 77, 5], hy: 1.05, cy: .95, lean: .24, ff: [2, 0, 38], bf: [1, 0, -22], heel: 9, hand: [35, 110, 14], az: .1, el: -.1, tf: [.6, 0, .8], tb: [.6, 0, .8], elF: [-.2, -.5, 1], elB: [-.1, -1, -.3], fy: -.45 },
+  { pel: [-3, 80, 8], hy: 1.45, cy: 1.75, lean: .06, ff: [2, 0, 38], bf: [2, 0, -18], heel: 14, hand: [-17, 143, 17], az: 4.0, el: .3, tf: [.5, 0, .85], tb: [.3, 0, 1], elF: [-.9, -.5, .7], elB: [.8, -.3, 1], fy: .1 }
+];
+function mixPose(a, b, t) {
+  const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? v3.mix(a[k], b[k], t) : a[k] + (b[k] - a[k]) * t; return o;
+}
+// 打擊頭盔的頭:turn 是臉轉離鏡頭的角度(0 正對鏡頭、±π/2 側面、π 背對),每個部位照經度算位置
+function headBat(x, y, r, turn, col) {
+  const X = (lon, R) => x + Math.sin(turn + lon) * R * r, V = lon => Math.cos(turn + lon), s = Math.sin(turn), front = Math.cos(turn);
+  ctx.fillStyle = skinGrad(x, y, r);
+  ctx.beginPath(); ctx.ellipse(x, y, .87 * r, r, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + s * .2 * r, y + .42 * r, (.64 + .06 * Math.abs(s)) * r, .66 * r, 0, 0, Math.PI * 2); ctx.fill();   // 下顎
+  if (front < .1) ell(x - s * .2 * r, y + .32 * r, .8 * r, .5 * r, HAIR);          // 後腦的短髮
+  if (front > -.2) {
+    const eye = l => { const c = V(l); if (c < .15) return; ell(X(l, .84), y + .02 * r, .15 * r * c, .085 * r, "#fff"); circ(X(l + .04, .87), y + .02 * r, .07 * r, "#2a1d16"); line(X(l - .2, .88), y - .14 * r, X(l + .2, .88), y - .14 * r, .08 * r, "#3b2a1e"); };
+    eye(-.4); eye(.4);
+    ctx.fillStyle = SKIN; ctx.beginPath(); ctx.moveTo(X(-.05, .85), y); ctx.lineTo(X(0, 1.12), y + .3 * r); ctx.lineTo(X(-.14, .86), y + .36 * r); ctx.lineTo(X(.14, .86), y + .36 * r); ctx.closePath(); ctx.fill();   // 鼻子
+    line(X(-.12, .9), y + .35 * r, X(.1, .95), y + .35 * r, .05 * r, "rgba(130,70,45,.6)");
+    line(X(-.27, .78), y + .62 * r, X(.27, .78), y + .62 * r, .07 * r, "#9a5b45");
+  }
+  // 帽簷
+  const brim = () => {
+    ctx.fillStyle = tone(col, -.3); ctx.beginPath();
+    for (let i = -8; i <= 8; i++) { const l = i / 8 * 1.15; ctx.lineTo(X(l, 1.08), y - .34 * r); }
+    for (let i = 8; i >= -8; i--) { const l = i / 8 * 1.15; ctx.lineTo(X(l, 1.08 + .72 * Math.cos(l * 1.3)), y - .2 * r + .14 * r * Math.cos(l)); }
+    ctx.closePath(); ctx.fill();
+  };
+  if (front < 0) brim();
+  // 頭盔:前面露出臉、兩側護耳往下、後面到後腦
+  const rim = lon => { const a = Math.abs(Math.atan2(Math.sin(lon), Math.cos(lon))); return a < .85 ? -.3 : a < 1.15 ? -.3 + (a - .85) / .3 * .85 : a < 1.9 ? .55 : .55 - Math.min(1, (a - 1.9) / .5) * .17; };
+  const g = ctx.createRadialGradient(x - .45 * r, y - .75 * r, .05 * r, x, y - .2 * r, 1.5 * r);
+  g.addColorStop(0, tone(col, .6)); g.addColorStop(.3, tone(col, .12)); g.addColorStop(.65, col); g.addColorStop(1, tone(col, -.5));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - .18 * r, 1.08 * r, 1.03 * r, 0, Math.PI, Math.PI * 2);
+  for (let i = 24; i >= -24; i--) { const p = i / 24 * Math.PI / 2; ctx.lineTo(x + Math.sin(p) * 1.08 * r, y + rim(p - turn) * r); }
+  ctx.closePath(); ctx.fill();
+  if (r > 4) [-1.5, 1.5].forEach(l => { if (V(l) > .25) ell(X(l, 1.0), y + .16 * r, .11 * r * V(l), .12 * r, tone(col, -.6)); });
+  if (front >= 0) brim();
+}
 function drawBatter(now, col, sw, ready, bx, f, u, mirror, num) {
   const ouch = G && G.ouch && now - G.ouch < 900 ? (now - G.ouch) / 900 : 0;
   if (ouch) { f -= Math.sin(ouch * Math.PI) * 26 * u; }
-  const m = mirror ? -1 : 1;
+  const m = mirror ? -1 : 1, U = u;
   const pp = G && G.pitch && !G.pitch.hit ? (now - G.pitch.start) / G.pitch.travel : null;
   const P = batterPose(sw, now, pp), sp = P.p, e = sp > 0 ? ease(Math.min(1, sp / .5)) : 0, fo = sp > .5 ? ease(Math.min(1, (sp - .5) / .6)) : 0;
-  ctx.save(); ctx.translate(bx, 0); ctx.scale(m, 1);
   const tgt = sw ? [(sw.x - bx) * m, sw.y] : null;
-  const U = u * 1.1;
+  const poseAt = (ld, e1, f1) => mixPose(mixPose(mixPose(BAT_KEY[0], BAT_KEY[1], ld), BAT_KEY[2], e1), BAT_KEY[3], f1);
+  const K = poseAt(P.load, e, fo);
+  if (sp <= 0) K.hand[1] += Math.sin(now / 420) * .8;                     // 等球時雙手輕輕晃
+  // 鏡頭:主審視角在打者後方偏背側,投手視角在前方;x 是畫面左右,dep 越大離鏡頭越遠
+  const yaw = mirror ? -.32 : .48, cs = Math.cos(yaw), sn = Math.sin(yaw), sg = mirror ? -1 : 1;
+  const dep = p => sg * (p[0] * sn + p[2] * cs), prX = p => p[0] * cs - p[2] * sn;
+  const pr = p => [prX(p) * U, f - (p[1] + dep(p) * .13) * U];
+  // 骨架
+  const turnY = (t, x, z) => [x * Math.cos(t) - z * Math.sin(t), 0, x * Math.sin(t) + z * Math.cos(t)];
+  const hipAx = turnY(K.hy, 0, 1), shAx = turnY(K.cy, 0, 1), nrm = turnY(K.cy, 1, 0);
+  const spine = [Math.sin(K.lean), Math.cos(K.lean), 0], chest = v3.add(K.pel, spine, 51);
+  const hF = v3.add(K.pel, hipAx, 9), hB = v3.add(K.pel, hipAx, -9), sF = v3.add(chest, shAx, 17), sB = v3.add(chest, shAx, -17);
+  const aF = v3.add(K.ff, [0, 8, 0]), aB = v3.add(K.bf, [0, 8 + K.heel, 0]);
+  const kF = joint3(hF, aF, 41, 40, v3.add(K.tf, [0, 0, -.25])), kB = joint3(hB, aB, 41, 40, v3.add(K.tb, [0, 0, .25]));
+  const head = v3.add(v3.add(chest, spine, 9), [2.5, 12.5, 0]);
+  // 球棒:繞著身體轉一圈(捕手側 → 本壘 → 投手側 → 背後);擊球瞬間對準球
+  const batAt = k => {
+    const d = [Math.cos(k.el) * Math.cos(k.az), Math.sin(k.el), Math.cos(k.el) * Math.sin(k.az)], h = pr(k.hand), t = pr(v3.add(k.hand, d, 84));
+    return { h, d, a: Math.atan2(t[1] - h[1], t[0] - h[0]), L: Math.hypot(t[0] - h[0], t[1] - h[1]) };
+  };
+  const B = batAt(K);
+  if (tgt && sp > .2 && sp < .8) {
+    const w = 1 - Math.min(1, Math.abs(sp - .5) / .3), aT = Math.atan2(tgt[1] - B.h[1], tgt[0] - B.h[0]);
+    B.a += Math.atan2(Math.sin(aT - B.a), Math.cos(aT - B.a)) * w; B.L += (82 * U - B.L) * w;
+  }
+  const gripB = B.h, gripT = [B.h[0] + Math.cos(B.a) * B.L * .085, B.h[1] + Math.sin(B.a) * B.L * .085];
+  const eF = joint3(sF, K.hand, 30, 27, K.elF), hT = v3.add(K.hand, B.d, 7), eB = joint3(sB, hT, 30, 27, K.elB);
+
+  ctx.save(); ctx.translate(bx, 0); ctx.scale(m, 1);
   ell(0, f, 40 * u, 8 * u, "rgba(0,0,0,.22)");
   if (ready) ell(0, f - 85 * u, 56 * u, 108 * u, "rgba(255,230,90," + (.25 + .15 * Math.sin(now / 120)) + ")");
-  // 重心:揮棒時往前(右)移、身體微蹲
-  const shift = (-5 * P.load + 12 * e - 3 * fo) * u, crouch = (5 + 4 * e) * U;
-  const hip = [shift, f - 74 * U + crouch];
-  // 前腳(右):準備時抬起、揮棒時跨出去踩穩;後腳(左):揮棒時腳跟抬起、膝蓋往前轉
-  const lift = Math.sin(Math.min(1, P.load) * Math.PI * .5) * (sp > 0 ? 0 : 1);
-  const ff = [(25 - 5 * lift + 11 * e) * u, f - lift * 20 * u];
-  const bf = [(-23 + 3 * e) * u, f - 4 * e * u];
-  const hipF = [hip[0] + 6 * U, hip[1]], hipB = [hip[0] - 6 * U, hip[1]];
-  const kB = knee(hipB, bf, 39 * U, -.55 + 1.1 * e), kF = knee(hipF, ff, 39 * U, .45 + .35 * lift);
-  legSide(hipB, kB, bf, U, col, 1, true);
-  legSide(hipF, kF, ff, U, col, 1, false);
-  const pg = ctx.createRadialGradient(hip[0] - 4 * U, hip[1] - 6 * U, 2 * U, hip[0], hip[1], 16 * U);
-  pg.addColorStop(0, "#fff"); pg.addColorStop(1, PANT_D);
-  ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(hip[0], hip[1] - 2 * U, 14 * U, 10 * U, 0, 0, Math.PI * 2); ctx.fill();
-  // 手的位置:準備(肩膀旁)→ 擊球點前方 → 收到前肩上方
-  const sh = [hip[0] + 5 * U, hip[1] - 46 * U];
-  const H0 = [sh[0] + (12 - 8 * P.load) * U, sh[1] + (5 - 6 * P.load) * U];
-  const H1 = [sh[0] + 27 * U, sh[1] + 23 * U];
-  const H2 = [sh[0] + 6 * U, sh[1] - 16 * U];
-  const H = sp <= 0 ? H0 : sp < .5 ? [H0[0] + (H1[0] - H0[0]) * e, H0[1] + (H1[1] - H0[1]) * e] : [H1[0] + (H2[0] - H1[0]) * fo, H1[1] + (H2[1] - H1[1]) * fo];
-  // 球棒角度:往後拉 → 指向球 → 繞到背後上方
-  const idle = -2.25 - .25 * P.load, aT = tgt ? Math.atan2(tgt[1] - H1[1], tgt[0] - H1[0]) : 0;
-  const a = sp <= 0 ? idle : sp < .5 ? idle + (aT - idle) * e : aT + (-2.3 - aT) * fo;
-  const L = 84 * U;
-  const shL = [hip[0] - 9 * U, hip[1] - 46 * U], shR = [hip[0] + 10 * U, hip[1] - 47 * U];
-  armSide(shL, knee(shL, H, 25 * U, -.35), H, U, col, true, true);       // 後面那隻手先畫
-  // 身體:轉腰時往前傾、變窄(看起來在轉身)
-  const TW = (31 - 5 * e + 3 * fo) * U, lean = (.06 * e - .04 * P.load);
-  ctx.save(); ctx.translate(hip[0], hip[1]); ctx.rotate(lean);
-  jerseySide(TW, 50 * U, col);
-  seg([1.5 * U, -48 * U], [3 * U, -58 * U], 9.5 * U, 8.5 * U, SKIN_S);   // 脖子
-  headSide((3.5 + 3 * e) * U, -68 * U, 12 * U, 1, col, "helmet");        // 眼睛一直盯著球
-  ctx.restore();
-  // 揮棒的殘影
-  if (sp > .2 && sp < .75) for (let i = 1; i <= 3; i++) {
-    const q = sp - i * .06, ei = ease(Math.min(1, Math.max(0, q) / .5)), ai = q < .5 ? idle + (aT - idle) * ei : aT + (-2.3 - aT) * ease((q - .5) / .6);
-    ctx.globalAlpha = .18 / i; line(H[0], H[1], H[0] + Math.cos(ai) * L, H[1] + Math.sin(ai) * L, 9 * u, "#fff"); ctx.globalAlpha = 1;
-  }
-  batDraw(H, a, L, U);
-  armSide(shR, knee(shR, H, 25 * U, .5), H, U, col, false, true);
+  const guard = tone(col, -.12);
+  const leg = (h, k, a, ft, toe, heel, front, far) => {
+    const pc = far ? PANT_D : PANT, H = pr(h), N = pr(k), A = pr(a), t = v3.unit(toe);
+    const hl = pr(v3.add([ft[0], 2.6 + heel, ft[2]], t, -5)), te = pr(v3.add([ft[0], ft[1] ? ft[1] : 2.2, ft[2]], t, 15));
+    if (ft[1]) hl[1] -= ft[1] * U;
+    seg([hl[0], hl[1] - 1.2 * U], te, 8 * U, 5 * U, SHOE);                 // 釘鞋
+    line(hl[0], hl[1] + 2.4 * U, te[0], te[1] + 2 * U, 1.3 * U, "#e8e8ec");
+    seg(N, A, 13 * U, 8.6 * U, pc);
+    seg(H, N, 19 * U, 13.4 * U, pc);
+    line(H[0], H[1], N[0], N[1], 1.5 * U, col); line(N[0], N[1], A[0], A[1], 1.5 * U, col);   // 褲管側邊的線條
+    if (front) { const p = q => [N[0] + (A[0] - N[0]) * q, N[1] + (A[1] - N[1]) * q]; seg(p(.3), p(.92), 11.5 * U, 9 * U, guard); [.45, .72].forEach(q => { const c = p(q); line(c[0] - 5 * U, c[1], c[0] + 5 * U, c[1], 1.3 * U, tone(col, -.45)); }); }   // 護脛
+  };
+  // 身體:每個高度是一個橢圓截面,投影出左右邊緣再連成平滑輪廓
+  const ring = (c, ax, A, D) => { const nx = [ax[2], 0, -ax[0]], w = Math.hypot(prX(ax) * A, prX(nx) * D) * U, q = pr(c); return [q[0] - w, q[0] + w, q[1]]; };
+  const body = (rs, fill) => {
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(rs[0][0], rs[0][2]);
+    const pts = rs.map(q => [q[0], q[2]]).concat(rs.slice().reverse().map(q => [q[1], q[2]]));
+    for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); ctx.closePath(); ctx.fill();
+  };
+  const at = k => v3.add(K.pel, spine, k), midAx = v3.unit(v3.mix(hipAx, shAx, .5));
+  const grad = (r, c) => { const g = ctx.createLinearGradient(r[0], 0, r[1], 0), l = m > 0; g.addColorStop(l ? 0 : 1, tone(c, .2)); g.addColorStop(l ? .4 : .6, c); g.addColorStop(l ? 1 : 0, tone(c, -.35)); return g; };
+  const pelvis = () => {
+    const hip = v3.add(at(-3), turnY(K.hy, -1.5, 0)), r = [ring(at(-15), hipAx, 3, 3), ring(at(-12), hipAx, 13, 10), ring(at(-7), hipAx, 16.5, 12.5), ring(hip, hipAx, 17.2, 13), ring(at(5), hipAx, 16.5, 12.6), ring(at(10), hipAx, 15.2, 11.2), ring(at(14), midAx, 14.5, 10.5)];
+    body(r, grad(r[3], PANT));
+  };
+  const torso = () => {
+    const bl = ring(at(12), midAx, 14.8, 10.8), r = [bl, ring(at(20), midAx, 15, 11), ring(at(32), shAx, 17.5, 12), ring(at(43), shAx, 19, 12.5), ring(at(51), shAx, 17.5, 9.5), ring(at(56.5), shAx, 8, 6.5)];
+    const g = grad(r[3], col); body(r, g);
+    const by = bl[2]; line(bl[0] + 1 * U, by, bl[1] - 1 * U, by, 3.4 * U, "#1b1b20");   // 皮帶
+    ctx.strokeStyle = "rgba(0,0,0,.16)"; ctx.lineWidth = 1.4 * U; ctx.lineCap = "round";                       // 腰間皺褶
+    [18, 25].forEach((h, i) => { const q = ring(at(h), midAx, 14, 10); ctx.beginPath(); ctx.moveTo(q[0] + 3 * U, q[2]); ctx.quadraticCurveTo((q[0] + q[1]) / 2, q[2] + (i ? 5 : 3) * U, q[1] - 8 * U, q[2] - 2 * U); ctx.stroke(); });
+    // 背號貼在背上;轉身後看到胸口就改畫前襟
+    const back = -dep([-nrm[0], 0, -nrm[2]]);
+    if (back > .24 && num != null) {
+      const c = pr(v3.add(at(35), nrm, -12)), rx = -prX(shAx);
+      ctx.save(); ctx.globalAlpha = Math.min(1, (back - .24) * 12); ctx.transform(Math.abs(rx) < .2 ? .2 : rx, 0, -spine[0] * cs * -.6, 1, c[0], c[1]);
+      ctx.font = `900 ${21 * U}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+      ctx.lineWidth = 3 * U; ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.strokeText(String(num), 0, 0); ctx.fillStyle = "#fff"; ctx.fillText(String(num), 0, 0); ctx.restore();
+    } else if (back < -.12) {
+      const a = pr(v3.add(at(54), nrm, 7)), b = pr(v3.add(at(38), nrm, 12.5)), c = pr(v3.add(at(14), nrm, 11)), w = tone(col, .6);
+      line(a[0], a[1], b[0], b[1], 1.3 * U, w); line(b[0], b[1], c[0], c[1], 1.3 * U, w);
+    }
+  };
+  const headD = () => {
+    const n0 = pr(v3.add(chest, spine, 2)), h = pr(head), fy = (mirror ? 1.25 : .8) + K.fy, F = [Math.cos(fy), 0, Math.sin(fy)];
+    seg(n0, [h[0], h[1] + 5 * U], 11.5 * U, 10 * U, SKIN_S);
+    headBat(h[0], h[1], 11.2 * U, Math.atan2(prX(F), -dep(F)), col);
+  };
+  const arm = (s, el, hd, far, pad) => {
+    const S = pr(s), E = pr(el), c = far ? tone(col, -.14) : col, mid = [S[0] + (E[0] - S[0]) * .62, S[1] + (E[1] - S[1]) * .62];
+    seg(E, hd, 8.6 * U, 6 * U, far ? SKIN_S : SKIN);
+    seg(S, E, 10.5 * U, 8.6 * U, far ? SKIN_S : SKIN);
+    seg(S, mid, 14 * U, 12 * U, c);
+    if (pad) seg([E[0] + (S[0] - E[0]) * .12, E[1] + (S[1] - E[1]) * .12], [E[0] + (hd[0] - E[0]) * .3, E[1] + (hd[1] - E[1]) * .3], 10.5 * U, 9.5 * U, guard);   // 護肘
+  };
+  const fist = p => { seg([p[0] - Math.sin(B.a) * 2.4 * U, p[1] + Math.cos(B.a) * 2.4 * U], [p[0] + Math.sin(B.a) * 2 * U, p[1] - Math.cos(B.a) * 2 * U], 7.6 * U, 7.2 * U, "#ececf0"); line(p[0] - Math.sin(B.a) * 3 * U, p[1] + Math.cos(B.a) * 3 * U, p[0] + Math.sin(B.a) * 2.6 * U, p[1] - Math.cos(B.a) * 2.6 * U, 1.2 * U, tone(col, -.1)); };
+  const bat = () => {
+    if (sp > .15 && sp < .8) for (let i = 1; i <= 3; i++) {                // 揮棒的殘影
+      const q = Math.max(0, sp - i * .05), b = batAt(poseAt(P.load, ease(Math.min(1, q / .5)), q > .5 ? ease(Math.min(1, (q - .5) / .6)) : 0));
+      ctx.globalAlpha = .18 / i; line(b.h[0], b.h[1], b.h[0] + Math.cos(b.a) * b.L, b.h[1] + Math.sin(b.a) * b.L, 8 * U, "#fff"); ctx.globalAlpha = 1;
+    }
+    batDraw(gripB, B.a, B.L, U);
+  };
+  // 由遠到近畫
+  const mid3 = (a, b) => dep(v3.mix(a, b, .5)), near = mirror ? 1 : -1;   // 主審視角右半身近、投手視角左半身近
+  const dA = mid3(eF, K.hand), dB = mid3(eB, hT), dBat = dep(v3.add(K.hand, B.d, 30));
+  const parts = [
+    [dep(hF) * 1.5, () => leg(hF, kF, aF, K.ff, K.tf, 0, true, near < 0)],
+    [dep(hB) * 1.5, () => leg(hB, kB, aB, K.bf, K.tb, K.heel, false, near > 0)],
+    [Math.max(dep(hF), dep(hB)) * 1.5 - .01, pelvis], [dep(at(35)) + .1, torso],
+    [dep(head), headD],
+    [dA, () => arm(sF, eF, gripB, dep(sF) > dep(sB), true)],
+    [dB, () => arm(sB, eB, gripT, dep(sB) > dep(sF), false)],
+    [dBat, bat], [Math.min(dA, dB, dBat) - .1, () => { fist(gripB); fist(gripT); }]
+  ].sort((a, b) => b[0] - a[0]);
+  parts.forEach(q => q[1]());
   ctx.restore();
   if (ouch) { label("💥", bx + m * 30 * u, f - 110 * u, "#fff", 30 * u + 10); label("⭐", bx, f - 190 * u - ouch * 20 * u, "#fff", 18); }
-  if (num != null) {
-    ctx.font = `900 ${17 * u}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    const nx = bx + m * (hip[0] - 2 * U), ny = hip[1] - 26 * U;
-    ctx.lineWidth = 3 * u; ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.strokeText(String(num), nx, ny);
-    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillText(String(num), nx, ny);
-  }
 }
 
 function drawZone(aimCell) {
@@ -1512,6 +1588,19 @@ function drawPitcherBack(now) {
   let w = 0;
   if (G && G.state === "windup") w = Math.max(0, 1 - (G.windEnd - now) / G.windDur);
   const throwing = G && G.state === "pitch" && now - G.pitch.start < 260;
+  // 手臂:平常雙手在胸前合手套(從背後只看到手肘往外),投球時手套往前帶、右手舉高
+  const hp = handP(), mix = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k], q = ease(w);
+  let rh = mix([x + 6, y + 56], [hp.x, hp.y], q), re = mix([x + 60, y + 54], [x + 80, y + 2], q), k = 0;
+  if (throwing) { k = (now - G.pitch.start) / 260; rh = mix([hp.x, hp.y], [x + 22, y + 34], k); re = mix([x + 80, y + 2], [x + 64, y + 30], k); }
+  const gk = throwing ? 1 - k : q, gl = mix([x - 8, y + 56], [x - 92, y - 12], gk), le = mix([x - 60, y + 54], [x - 76, y + 22], gk);
+  const rs = [x + 38, y + 10], ls = [x - 38, y + 10];
+  const fore = () => {
+    seg(le, gl, 16, 13, SKIN_S); mitt(gl[0], gl[1], 18, -.3, false);
+    seg(re, rh, 16, 11, SKIN);
+    ctx.fillStyle = skinGrad(rh[0], rh[1], 9); ctx.beginPath(); ctx.arc(rh[0], rh[1], 9, 0, Math.PI * 2); ctx.fill();
+    if (w > .05 && !throwing) ball(rh[0], rh[1] - 6, 7);
+  };
+  fore();                                                                      // 前臂在身體前面,所以先畫
   // 背:肩膀寬、往下收,球衣有皺褶和陰影
   const g = ctx.createLinearGradient(x - 50, 0, x + 50, 0);
   g.addColorStop(0, tone(YOU, .28)); g.addColorStop(.45, YOU); g.addColorStop(1, tone(YOU, -.4));
@@ -1527,21 +1616,10 @@ function drawPitcherBack(now) {
   ctx.lineWidth = 5; ctx.strokeStyle = tone(YOU, -.55); ctx.strokeText(n, x, y + 36);
   ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillText(n, x, y + 36);
   // 脖子、頭(看到後腦和帽子後面)
-  seg([x, y - 6], [x, y - 22], 24, 22, SKIN_S);
-  headBack(x, y - 32, 24, YOU);
-  // 左手手套(畫面左邊)
-  const gl = [x - 54, y - 24 - w * 10], ls = [x - 38, y + 4], le = knee(ls, gl, 22, -.6);
-  seg(ls, le, 20, 16, tone(YOU, -.05)); seg(le, gl, 14, 12, SKIN_S);
-  mitt(gl[0], gl[1], 16, -.3, false);
-  // 右手:舉起來 → 投出去
-  const hp = handP();
-  let hx = x + 46, hy = y + 20;
-  if (w > 0) { hx = x + 46 + (hp.x - x - 46) * ease(w); hy = y + 20 + (hp.y - y - 20) * ease(w); }
-  if (throwing) { const k = (now - G.pitch.start) / 260; hx = hp.x - 40 * k; hy = hp.y + 50 * k; }
-  const rs = [x + 38, y + 4], re = knee(rs, [hx, hy], 30, .7);
-  seg(rs, re, 20, 16, YOU); seg(re, [hx, hy], 14, 11, SKIN);
-  ctx.fillStyle = skinGrad(hx, hy, 9); ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2); ctx.fill();
-  if (w > .05 && !throwing) ball(hx, hy - 6, 7);
+  seg([x, y - 4], [x, y - 20], 23, 20, SKIN_S);
+  headBack(x, y - 32, 21, YOU);
+  // 上臂和袖子蓋在身體外側
+  [[ls, le, tone(YOU, -.05)], [rs, re, YOU]].forEach(([a, c, cl]) => { seg(a, c, 21, 17, SKIN); seg(a, mix(a, c, .7), 25, 21, cl); });
 }
 
 function drawPitcherView(now) {

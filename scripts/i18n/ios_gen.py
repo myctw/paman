@@ -29,7 +29,7 @@ TPL = """
             <div class="r"><span>{r2}</span><b>{v2}</b></div>
             <div class="r"><span>{r3}</span><b>{v3}</b></div>
           </div>
-          <div class="bar"><div class="url">blog.myctw.cc</div><div class="dot hl">⋯</div></div>
+          <div class="bar"><div class="url">tools.myctw.cc</div><div class="dot hl">⋯</div></div>
         </div></div>
       </li>
 
@@ -60,7 +60,7 @@ TPL = """
         <div class="phone" aria-hidden="true"><div class="scr dim">
           <div class="status"><span>9:41</span><span>●●●</span></div>
           <div class="sheet">
-            <div class="share-head"><span class="ap"></span><div><b>{app}</b><div class="addr">blog.myctw.cc</div></div></div>
+            <div class="share-head"><span class="ap"></span><div><b>{app}</b><div class="addr">tools.myctw.cc</div></div></div>
             <div class="row"><span>{mCopy}</span><span class="ico">⧉</span></div>
             <div class="row"><span>{mReading}</span><span class="ico">∞</span></div>
             <div class="row"><span>{mBookmark}</span><span class="ico">□</span></div>
@@ -80,7 +80,7 @@ TPL = """
         <div class="phone" aria-hidden="true"><div class="scr">
           <div class="dlg">
             <div class="nav"><span>{dCancel}</span><span>{mAddHome}</span><span class="add hl">{dAdd}</span></div>
-            <div class="box"><span class="ap"></span><div><div class="name">{short}</div><div class="addr">blog.myctw.cc/paman</div></div></div>
+            <div class="box"><span class="ap"></span><div><div class="name">{short}</div><div class="addr">tools.myctw.cc</div></div></div>
             <div class="sw"><span>{dWebApp}</span><span class="tog"></span></div>
           </div>
         </div></div>
