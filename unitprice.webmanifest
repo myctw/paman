@@ -1,0 +1,23 @@
+{
+  "name": "比價單價王",
+  "short_name": "比價單價王",
+  "description": "輸入價格和數量,算出每單位多少錢,一眼看出哪個最划算。",
+  "lang": "zh-Hant",
+  "start_url": "./unitprice.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9f2ff",
+  "theme_color": "#ff7a6b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

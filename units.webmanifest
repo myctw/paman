@@ -1,0 +1,23 @@
+{
+  "name": "單位轉換",
+  "short_name": "單位轉換",
+  "description": "長度、重量、面積、體積、溫度等常用單位互相換算。",
+  "lang": "zh-Hant",
+  "start_url": "./units.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9f2ff",
+  "theme_color": "#ff7a6b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

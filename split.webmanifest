@@ -1,0 +1,23 @@
+{
+  "name": "分帳達人",
+  "short_name": "分帳達人",
+  "description": "建立分帳計劃、邀請朋友加入,自動算出誰該付給誰。",
+  "lang": "zh-Hant",
+  "start_url": "./split.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9f2ff",
+  "theme_color": "#ff7a6b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
