@@ -81,6 +81,16 @@ input:focus,select:focus{border-color:var(--accent2)}
 .toast input{display:block;width:min(80vw,460px);margin-top:8px;padding:6px 10px;border:0;border-radius:10px;background:var(--field);color:var(--ink);font-size:.85rem}
 .toast:has(input){border-radius:16px}
 
+/* 頁面下方的功能說明與常見問題(預設收合) */
+.card.about{margin-top:22px;padding:16px 20px}
+.about>summary{cursor:pointer}
+.card.about>summary{font-weight:700}
+.about h3{margin:18px 0 4px;font-size:1em}
+.about p{margin:8px 0 0;line-height:1.75}
+.about ul{margin:10px 0 0;padding-left:1.3em;line-height:1.75}
+.card.about .aboutbody,.howto.about .aboutbody{color:var(--muted)}
+.about .aboutbody h3{color:var(--ink)}
+.how.about .aboutbody h3{color:inherit}
 footer{margin-top:22px;color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
 footer a{color:inherit}
 .theme{display:inline-flex;padding:3px;border-radius:999px;background:var(--field);border:2px solid var(--line)}

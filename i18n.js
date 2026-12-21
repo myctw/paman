@@ -44,9 +44,11 @@
   var q = null;
   try { q = norm(new URLSearchParams(location.search).get("lang")); } catch (e) {}
   if (q) set("lang", q);
-  var manual = norm(get("lang"));
+  // 搜尋引擎和 AI 的爬蟲大多從美國連線,不能依 IP 換成英文,否則收錄到的內容會變成英文版。沒指定 ?lang= 時一律給繁體中文
+  var UA = navigator.userAgent, BOT = !/cubot/i.test(UA) && /bot\b|crawler|spider|slurp|ChatGPT-User|Claude-User|Perplexity-User|Google-InspectionTool|GoogleOther|facebookexternalhit|meta-external/i.test(UA);   // CUBOT 是手機品牌,不是爬蟲
+  var manual = BOT ? q : norm(get("lang"));
   var geo = norm(get("geoLang"));
-  var lang = manual || geo || browserGuess();
+  var lang = manual || (BOT ? "zh-Hant" : geo || browserGuess());
   var html = document.documentElement;
   html.lang = lang;
 
@@ -131,7 +133,7 @@
   var waitingGeo = false, translated = false;
   function reveal() { if (translated && !waitingGeo) html.classList.remove("i18n-wait"); }
   function detect() {
-    if (manual || geo) return;
+    if (manual || geo || BOT) return;
     waitingGeo = true;
     html.classList.add("i18n-wait");
     if (!document.getElementById("i18n-wait-css")) document.write('<style id="i18n-wait-css">html.i18n-wait body{visibility:hidden}</style>');

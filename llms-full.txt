@@ -1,0 +1,368 @@
+# PAMAN 小工具 (PAMAN Tools)
+
+> 免費、免安裝的網頁小工具和小遊戲,作者 Paman(臺灣)。Free browser-based tools and games: currency conversion, bill splitting, unit price comparison, unit conversion, countdowns, baseball and a shooting duel.
+
+- 全部免費,用手機或電腦的瀏覽器打開就能用,不用註冊。All free, no sign-up needed.
+- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決只有繁體中文)。在網址加上 `?lang=en`、`?lang=ja`、`?lang=ko`、`?lang=zh-Hans`、`?lang=zh-Hant` 可指定語言。
+
+## 多幣別匯率計算機 (Multi-Currency Converter)
+
+網址 / URL: https://tools.myctw.cc/
+
+免費匯率換算工具:輸入一個幣別的金額,同時換算成美金、日圓、人民幣、歐元、韓元等 18 種幣別。採用臺灣銀行牌告現金匯率,每小時檢查更新,金額欄可以直接輸入算式。
+
+### 中文說明
+
+輸入一個幣別的金額,就能同時看到換算成多種幣別的結果,適合出國換錢、海外購物和比較各國價格。免費使用,不用註冊也不用安裝。
+
+- 一次換算多種幣別,可自由勾選要顯示哪些
+- 支援 18 種幣別:新臺幣、美金、港幣、英鎊、澳幣、加拿大幣、新加坡幣、瑞士法郎、日圓、紐西蘭幣、泰幣、菲律賓比索、印尼盾、歐元、韓元、越南盾、馬來幣、人民幣
+- 金額可以輸入算式,例如 500*3 或 1200+350
+- 記住上次選的幣別,也可以用「分享連結」把目前的換算傳給別人
+
+**用的是哪一種匯率?**
+臺灣銀行牌告的現金匯率。外幣換新臺幣用「現金買入」,新臺幣換外幣用「現金賣出」;兩種外幣互換時,先換成新臺幣再換成目標幣別。
+
+**匯率多久更新一次?**
+系統每小時檢查一次臺灣銀行牌告匯率,有變動就更新。頁面上方會顯示這份匯率的更新時間。
+
+**換算結果和銀行實際換到的一樣嗎?**
+不一定。結果僅供參考,未含手續費,實際金額以銀行交易當下的牌告為準。
+
+### English
+
+Type an amount in one currency and see it in several currencies at the same time. Handy for travel money, overseas shopping and comparing prices between countries. Free, with no sign-up and nothing to install.
+
+- Convert into several currencies at once and choose which ones to show
+- 18 currencies: TWD, USD, HKD, GBP, AUD, CAD, SGD, CHF, JPY, NZD, THB, PHP, IDR, EUR, KRW, VND, MYR and CNY
+- The amount box accepts simple math, such as 500*3 or 1200+350
+- Remembers your last currencies, and a share link sends the current conversion to someone else
+
+**Which exchange rates are used?**
+The cash rates posted by Bank of Taiwan. Foreign currency to TWD uses the cash buying rate, and TWD to foreign currency uses the cash selling rate. Converting between two foreign currencies goes through TWD.
+
+**How often are the rates updated?**
+The site checks Bank of Taiwan's posted rates every hour and updates when they change. The time of the current rates is shown at the top of the page.
+
+**Will I get exactly this amount at the bank?**
+Not necessarily. Results are for reference and exclude fees. The bank's posted rate at the time of your transaction applies.
+
+## 分帳達人 (Bill Splitter)
+
+網址 / URL: https://tools.myctw.cc/split.html
+
+免費線上分帳工具:建立計畫、用邀請碼找朋友加入,一起記下誰先墊了多少錢,自動算出誰該付給誰。最多 8 人,不用安裝 App,適合旅遊、聚餐和室友分攤。
+
+### 中文說明
+
+旅遊、聚餐或室友一起花錢時,大家各自記下先墊的錢,分帳達人會算好每個人該付或該收多少,最後列出誰該付給誰。免費使用,用瀏覽器就能開。
+
+- 用 6 碼邀請碼或連結找朋友加入,每個人用自己的手機記帳
+- 每筆記下項目、金額、誰先墊的、誰要分攤,由勾選的人平均分
+- 自動結算,列出誰該付給誰、付多少
+- 建立者可以開啟「公開瀏覽」,讓沒加入的人也能看,但不能修改
+
+**一個分帳計畫最多幾個人?可以用多久?**
+最多 8 人。計畫建立後 4 天內可以記帳,之後只能查看,再過 30 天會自動刪除。
+
+**需要註冊帳號嗎?**
+不用,打開就能建立計畫,最多同時擁有 5 個自己建立的計畫。綁定 Google 帳號後可以提高到 25 個,換手機也找得回來。
+
+**換手機或清除瀏覽器資料後,怎麼回到原本的計畫?**
+綁定過 Google 的話,用同一個帳號登入就會回來。沒綁定的話,用邀請碼進入計畫,選「我之前加入過」,再輸入當初設定的 4 位數 PIN。
+
+### English
+
+On a trip, at dinner or between roommates, everyone records what they paid up front. Bill Splitter works out each person's balance and lists who should pay whom. It is free and runs in the browser.
+
+- Invite friends with a 6-character code or a link, and everyone adds expenses from their own phone
+- Each expense records the item, the amount, who paid and who shares it, split evenly between the people you tick
+- Settles up automatically and shows who pays whom and how much
+- The creator can turn on public viewing so people who have not joined can look but not edit
+
+**How many people can join, and how long does a plan last?**
+Up to 8 people. Expenses can be added for 4 days after the plan is created. After that it is view-only, and it is deleted automatically 30 days later.
+
+**Do I need an account?**
+No. You can create a plan right away and own up to 5 plans at a time. Linking a Google account raises that to 25 and lets you get your plans back on a new phone.
+
+**How do I get back to my plan after changing phones or clearing browser data?**
+If you linked Google, sign in with the same account. If not, open the plan with its invite code, say that you joined before, and enter the 4-digit PIN you set.
+
+## 比價單價王 (Unit Price Checker)
+
+網址 / URL: https://tools.myctw.cc/unitprice.html
+
+免費單價計算機:輸入每種包裝的價格、數量和容量,換算成相同單位(每 100 公克、每 100 毫升、每 100 抽等),馬上看出哪一種最便宜。可以存下紀錄,下次購物直接對照。
+
+### 中文說明
+
+同一樣商品有大包裝、小包裝和促銷組合,光看總價很難判斷。輸入每種包裝的價格與規格,比價單價王會換算成相同單位,標出最便宜的,並算出其他選項貴多少百分比。
+
+- 一次比較多種包裝,支援重量、容量、張數(抽)、個數和長度
+- 包裝分兩層:例如一袋 12 包、每包 100 抽,會自動算出每 100 抽的價格
+- 公斤、公克、台斤、台兩、磅、盎司可以互相比較,公升和毫升也可以
+- 儲存比價紀錄,也可以在「大家的價格」看別人匿名分享的結果
+
+**單價怎麼算?**
+單價 = 價格 ÷(數量 × 每份內容量)。例如衛生紙一袋 239 元、12 包、每包 100 抽,總共 1200 抽,每 100 抽約 19.9 元。
+
+**分享到「大家的價格」會公開我的資料嗎?**
+不會。只會匿名分享商品名稱、價格、規格和購買地點,不包含你的帳號。你也可以關閉分享。
+
+**換手機後紀錄還在嗎?**
+登入 Google 帳號後,紀錄會跟著帳號走,換手機登入同一個帳號就看得到。
+
+### English
+
+The same product comes in large packs, small packs and bundles, and the total price alone does not tell you which is cheaper. Enter the price and size of each option. Unit Price Checker converts them to the same unit, marks the cheapest, and shows how much more the others cost in percent.
+
+- Compare several packages at once by weight, volume, sheets, pieces or length
+- Handles two-level packaging: a bag of 12 packs with 100 sheets each becomes a price per 100 sheets
+- Compares kg, g, Taiwanese catty and tael, lb and oz with each other, and litres with millilitres
+- Save your comparisons, and browse results that other people shared anonymously
+
+**How is the unit price calculated?**
+Unit price = price ÷ (quantity × contents of each). For example, a bag of tissues at 239 with 12 packs of 100 sheets is 1,200 sheets, or about 19.9 per 100 sheets.
+
+**Does sharing a price reveal who I am?**
+No. Only the product name, price, size and place of purchase are shared, anonymously and without your account. You can also turn sharing off.
+
+**Will I keep my records on a new phone?**
+Yes, if you sign in with Google. Records follow your account, so sign in with the same one on the new phone.
+
+## 單位轉換 (Unit Converter)
+
+網址 / URL: https://tools.myctw.cc/units.html
+
+免費單位換算工具:公分、英吋、英尺、英里、公斤、磅、盎司、台斤、台兩、台尺、小時、天等 28 種單位,輸入一個數值就列出同類別所有換算結果。
+
+### 中文說明
+
+輸入數值並選擇單位,同一類別的換算結果會一次全部列出,不用一個一個選目標單位。
+
+- 長度:公釐、公分、公尺、公里、英吋、英尺、碼、英里、海里、台尺
+- 重量:毫克、公克、公斤、公噸、克拉、盎司、磅、台兩、台斤、市斤
+- 時間:毫秒、秒、分鐘、小時、天、週、月、年
+- 可以用「分享連結」把目前的換算傳給別人
+
+**1 台斤是幾公斤?**
+1 台斤 = 0.6 公斤 = 600 公克 = 16 台兩,約 1.323 磅。1 台兩是 37.5 公克。
+
+**台斤和市斤(中國的斤)有什麼不同?**
+台斤是 600 公克,市斤是 500 公克,所以 1 台斤 = 1.2 市斤。
+
+**1 英吋、1 英尺、1 英里是多長?**
+1 英吋 = 2.54 公分,1 英尺 = 30.48 公分,1 英里 = 1.609344 公里。
+
+**時間換算裡的一個月和一年是幾天?**
+用平均值計算:一年 365.2425 天,一個月 30.436875 天。
+
+### English
+
+Enter a value and pick its unit. Every other unit in the same category is listed at once, so there is no need to choose a target unit each time.
+
+- Length: mm, cm, m, km, inch, foot, yard, mile, nautical mile, Taiwanese foot (chi)
+- Weight: mg, g, kg, tonne, carat, oz, lb, Taiwanese tael (liang), Taiwanese catty (jin), Chinese jin
+- Time: millisecond, second, minute, hour, day, week, month, year
+- A share link sends the current conversion to someone else
+
+**How many kilograms is one Taiwanese catty (jin)?**
+1 Taiwanese catty = 0.6 kg = 600 g = 16 taels, or about 1.323 lb. One Taiwanese tael is 37.5 g.
+
+**What is the difference between a Taiwanese catty and a Chinese jin?**
+A Taiwanese catty is 600 g and a Chinese jin is 500 g, so 1 Taiwanese catty = 1.2 Chinese jin.
+
+**How long are an inch, a foot and a mile?**
+1 inch = 2.54 cm, 1 foot = 30.48 cm and 1 mile = 1.609344 km.
+
+**How many days are in the month and year used here?**
+Averages: a year is 365.2425 days and a month is 30.436875 days.
+
+## 時間沙漏 (Time Hourglass)
+
+網址 / URL: https://tools.myctw.cc/hourglass.html
+
+免費倒數計時與紀念日工具:選一個日期時間,看看還有幾天幾小時幾分幾秒到來,或已經過去多久。可以取主題名稱,並用連結分享給朋友。
+
+### 中文說明
+
+選一個日期和時間,未來的會倒數還有多久,過去的會計算已經過了多久,每秒更新。適合倒數考試、旅行、跨年,或計算交往、結婚、寶寶出生的天數。
+
+- 顯示天、小時、分鐘、秒,以及換算成總共幾秒
+- 可以填主題名稱,例如「畢業」或「結婚紀念日」
+- 快速選擇:現在、明天 0 點、明年元旦
+- 分享連結包含時區,不同時區的人打開看到的是同一個時刻
+
+**可以計算過去的日期嗎?**
+可以。選過去的時間會顯示已經過去多久,選未來的時間會顯示還有多久到來。
+
+**關掉網頁後,設定還在嗎?**
+還在。主題和時間會存在這台裝置的瀏覽器裡,下次打開會自動帶出來。
+
+**時間到了會響鈴或通知嗎?**
+不會。時間沙漏只顯示時間,到了之後會改成計算已經過去多久。
+
+### English
+
+Pick a date and time. A future moment counts down, and a past one shows how long ago it was, updated every second. Use it for exams, trips and New Year, or to count the days since a relationship, wedding or birth began.
+
+- Shows days, hours, minutes and seconds, plus the total in seconds
+- Add a topic name, such as Graduation or Wedding anniversary
+- Quick picks: now, midnight tomorrow and next New Year's Day
+- Share links include the time zone, so people elsewhere see the same moment
+
+**Can it count from a past date?**
+Yes. A past time shows how long ago it was, and a future time shows how long is left.
+
+**Is my setting kept after I close the page?**
+Yes. The topic and time are stored in this device's browser and come back next time.
+
+**Does it ring or notify me when the time comes?**
+No. It only displays the time. Once the moment passes, it starts showing how long ago it was.
+
+## 小小棒球王 (Little Baseball Star)
+
+網址 / URL: https://tools.myctw.cc/baseball.html
+
+免費網頁棒球遊戲:主審視角打擊、投手視角投球,五種難度,可選三局、六局或完整九局。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線對戰,免安裝。
+
+### 中文說明
+
+用手機或電腦的瀏覽器就能玩的休閒棒球遊戲,免費、免安裝。打擊時從主審的角度看球,投球時從投手的角度瞄準九宮格。
+
+- 三局、六局或完整九局,五種難度:簡單、普通、困難、專家、大聯盟
+- 打擊:按住打者,球到本壘的瞬間用手指滑過球,滑得越快打得越遠
+- 投球:直球、曲球、變速球、龍捲風球,在九宮格上瞄準後放開就投出
+- 連線對戰:隨機配對,或用 3 碼代碼、連結、QR Code 邀請朋友
+
+**怎麼和朋友連線對戰?**
+按「建立房間」,把 3 碼房間代碼、連結或 QR Code 傳給朋友,對方加入後就會開打。房間 5 分鐘內沒開始會自動關閉。局數、難度和先攻先守照房主的設定。
+
+**要付費或下載 App 嗎?**
+不用,打開網頁就能玩。也可以加到手機主畫面,像 App 一樣打開。
+
+**戰績會保留嗎?**
+會,記錄各種局數的勝、敗、和。訪客的戰績跟著這台裝置,登入 Google 後換裝置也看得到。
+
+### English
+
+A casual baseball game that runs in the browser on a phone or computer, free and with nothing to install. You bat from the umpire's view and pitch from the mound, aiming at a nine-square strike zone.
+
+- 3, 6 or a full 9 innings, with five levels: Easy, Normal, Hard, Expert and Big League
+- Batting: hold the batter, then swipe through the ball as it reaches the plate. Faster swipes hit farther
+- Pitching: fastball, curveball, changeup and tornado ball. Aim on the grid and let go to throw
+- Online play: Quick Match, or invite a friend with a 3-digit code, link or QR code
+
+**How do I play a friend online?**
+Tap Create Room and send your friend the 3-digit room code, link or QR code. The game starts when they join. A room closes if no game starts within 5 minutes. Innings, difficulty and batting order follow the host's settings.
+
+**Does it cost anything or need an app?**
+No. Open the page and play. You can also add it to your home screen and open it like an app.
+
+**Is my record saved?**
+Yes. Wins, losses and ties are kept for each game length. A guest's record stays on this device, and signing in with Google makes it available on other devices.
+
+## 動物射擊對決 (Animal Shootout)
+
+網址 / URL: https://tools.myctw.cc/duel.html
+
+免費網頁對戰遊戲:兔子對熊貓,在棋盤上移動、射擊、打開木箱拿炸彈和機關,先把對手的三顆心打光就贏。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線,免安裝。
+
+### 中文說明
+
+兔子和熊貓的像素風一對一對決,用手機或電腦的瀏覽器就能玩,免費、免安裝。
+
+- 單人對電腦,三種難度:簡單、普通、困難
+- 連線對戰:隨機配對,或用 3 碼代碼、連結、QR Code 邀請朋友
+- 打破木箱可能拿到炸彈或自動射擊的機關
+- 開打 40 秒後毒霧從外圈開始,每 10 秒往內擴大一圈
+
+**怎麼和朋友連線對戰?**
+按「建立房間」,把 3 碼房間代碼、連結或 QR Code 傳給朋友,對方加入後就會開打。房間 5 分鐘內沒開始會自動關閉。
+
+**電腦上怎麼操作?**
+方向鍵或 WASD 移動,空白鍵或 J 射擊,K 放炸彈,L 放機關,P 暫停。手機會出現十字鍵和攻擊鍵。
+
+**怎麼樣算贏?**
+每人 3 顆心,先把對手的心打光就贏。被子彈、炸彈打到,或待在毒霧裡超過 3 秒都會扣心。
+
+### English
+
+A pixel-art one-on-one duel between a rabbit and a panda. It runs in the browser on a phone or computer, free and with nothing to install. The game's text is in Traditional Chinese.
+
+- Single player against the computer with three levels: easy, normal and hard
+- Online play: quick match, or invite a friend with a 3-digit code, link or QR code
+- Break crates to find bombs or turrets that fire automatically
+- Poison fog starts at the outer ring after 40 seconds and moves in one ring every 10 seconds
+
+**How do I play a friend online?**
+Create a room and send your friend the 3-digit room code, link or QR code. The game starts when they join. A room closes if no game starts within 5 minutes.
+
+**What are the keyboard controls?**
+Arrow keys or WASD to move, Space or J to shoot, K for a bomb, L for a turret and P to pause. Phones show an on-screen pad.
+
+**How do you win?**
+Each player has 3 hearts, and the first to empty the other's hearts wins. Bullets, bombs and staying in the fog for more than 3 seconds cost hearts.
+
+## iPhone / iPad 加入主畫面教學 (Add to Home Screen on iPhone / iPad)
+
+網址 / URL: https://tools.myctw.cc/ios.html
+
+圖解教學:用 iPhone 或 iPad 的 Safari,五個步驟把多幣別匯率計算機加入主畫面,像 App 一樣全螢幕打開。包含舊版 iOS 的做法和常見問題。
+
+Illustrated guide: five steps in Safari to add the currency converter to an iPhone or iPad home screen as a full-screen web app, with notes for older iOS versions.
+
+1. 點網址列旁的「⋯」:打開計算機後,點畫面下方網址列右邊的 「⋯」(三個點)。
+2. 點「分享」:在跳出的選單中點 「分享」。
+3. 捲動清單,點「加入主畫面」:分享選單打開後,把下方清單往下捲,找到 「加入主畫面」(圖示是方框裡一個加號)。
+4. 保持開關開啟,點「加入」:名稱預設是「多幣別匯率轉換」,也可以自己改短一點,主畫面上才不會被截斷。下方的 「打開為網頁 App」請保持開啟,這樣打開時才會全螢幕、沒有網址列。確認後點右上角的 「加入」。
+5. 從主畫面打開:回到主畫面,就會看到計算機的圖示。之後點它就能直接換算,上次選的幣別也會記住。
+
+**從主畫面打開後,幣別設定不見了?**
+對。主畫面打開的計算機和 Safari 的資料是分開保存的,第一次打開會回到預設的美金、日圓、人民幣。重新勾選一次之後就會記住。
+
+**匯率會自動更新嗎?**
+會。每次打開都會讀取最新的臺灣銀行現金匯率,畫面上方會顯示匯率的更新時間。需要網路連線才能取得匯率。
+
+**可以用 Chrome 或其他瀏覽器嗎?**
+較新的 iOS 在 Chrome 等瀏覽器也能從「分享」加入主畫面,但選單位置各家不同。用 Safari 最穩定,建議照這頁的步驟操作。
+
+**想移除怎麼辦?**
+在主畫面長按計算機圖示,選「移除 App」,再選「從主畫面移除」或「刪除」即可。
+
+**Android 手機呢?**
+請看 Android 版加入主畫面教學:用 Chrome 打開計算機網址,點右上角的「⋮」選單,選「加到主畫面」。
+
+## Android 加入主畫面教學 (Add to Home Screen on Android)
+
+網址 / URL: https://tools.myctw.cc/android.html
+
+圖解教學:用 Android 手機的 Chrome,四個步驟把多幣別匯率計算機加到主畫面,像 App 一樣全螢幕打開。包含三星瀏覽器的做法和常見問題。
+
+Illustrated guide: four steps in Chrome to install the currency converter on an Android home screen as a full-screen web app, with notes for Samsung Internet.
+
+1. 點右上角的「⋮」:打開計算機後,點網址列右邊的 「⋮」(直排三個點)打開選單。
+2. 點「加到主畫面」:在選單中往下找到 「加到主畫面」並點一下。
+3. 選「安裝」,再點「安裝」:跳出的視窗中,名稱預設是「多幣別匯率轉換」,可以自己改短一點。請選 「安裝」,這樣打開時才會全螢幕、沒有網址列,確認後點右下角的 「安裝」。
+4. 從主畫面打開:回到主畫面,就會看到計算機的圖示(有些手機會放在應用程式清單裡,可以長按拖到主畫面)。之後點它就能直接換算,上次選的幣別也會記住。
+
+**選單裡找不到「加到主畫面」?**
+請確認是用 Chrome 開啟,而不是 LINE、Facebook 等 App 內建的瀏覽器。也可以先把 Chrome 更新到最新版,再試一次。
+
+**「安裝」和「建立捷徑」差在哪?**
+選「安裝」會像一般 App 一樣全螢幕打開,也會出現在應用程式清單。選「建立捷徑」只是主畫面上的書籤,點開還是在 Chrome 裡、有網址列。建議選「安裝」。
+
+**匯率會自動更新嗎?**
+會。每次打開都會讀取最新的臺灣銀行現金匯率,畫面上方會顯示匯率的更新時間。需要網路連線才能取得匯率。
+
+**想移除怎麼辦?**
+在主畫面長按計算機圖示,選「解除安裝」或「移除」即可。
+
+## 意見回饋 (Feedback)
+
+網址 / URL: https://tools.myctw.cc/feedback.html
+
+使用 PAMAN 小工具時遇到問題,或想要新功能,都可以在這裡留言,訊息會直接寄給作者。Email 可以不填,想收到回覆再填。
+
+Contact form for reporting problems or suggesting features. Messages go directly to the author, and an email address is optional.

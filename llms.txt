@@ -1,0 +1,29 @@
+# PAMAN 小工具 (PAMAN Tools)
+
+> 免費、免安裝的網頁小工具和小遊戲,作者 Paman(臺灣)。Free browser-based tools and games: currency conversion, bill splitting, unit price comparison, unit conversion, countdowns, baseball and a shooting duel.
+
+- 全部免費,用手機或電腦的瀏覽器打開就能用,不用註冊。All free, no sign-up needed.
+- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決只有繁體中文)。在網址加上 `?lang=en`、`?lang=ja`、`?lang=ko`、`?lang=zh-Hans`、`?lang=zh-Hant` 可指定語言。
+- 完整功能說明與常見問題 / Full descriptions and FAQ: https://tools.myctw.cc/llms-full.txt
+
+## 工具 (Tools)
+
+- [多幣別匯率計算機 (Multi-Currency Converter)](https://tools.myctw.cc/): 免費匯率換算工具:輸入一個幣別的金額,同時換算成美金、日圓、人民幣、歐元、韓元等 18 種幣別。採用臺灣銀行牌告現金匯率,每小時檢查更新,金額欄可以直接輸入算式。 Type an amount in one currency and see it in several currencies at the same time. Handy for travel money, overseas shopping and comparing prices between countries. Free, with no sign-up and nothing to install.
+- [分帳達人 (Bill Splitter)](https://tools.myctw.cc/split.html): 免費線上分帳工具:建立計畫、用邀請碼找朋友加入,一起記下誰先墊了多少錢,自動算出誰該付給誰。最多 8 人,不用安裝 App,適合旅遊、聚餐和室友分攤。 On a trip, at dinner or between roommates, everyone records what they paid up front. Bill Splitter works out each person's balance and lists who should pay whom. It is free and runs in the browser.
+- [比價單價王 (Unit Price Checker)](https://tools.myctw.cc/unitprice.html): 免費單價計算機:輸入每種包裝的價格、數量和容量,換算成相同單位(每 100 公克、每 100 毫升、每 100 抽等),馬上看出哪一種最便宜。可以存下紀錄,下次購物直接對照。 The same product comes in large packs, small packs and bundles, and the total price alone does not tell you which is cheaper. Enter the price and size of each option. Unit Price Checker converts them to the same unit, marks the cheapest, and shows how much more the others cost in percent.
+- [單位轉換 (Unit Converter)](https://tools.myctw.cc/units.html): 免費單位換算工具:公分、英吋、英尺、英里、公斤、磅、盎司、台斤、台兩、台尺、小時、天等 28 種單位,輸入一個數值就列出同類別所有換算結果。 Enter a value and pick its unit. Every other unit in the same category is listed at once, so there is no need to choose a target unit each time.
+- [時間沙漏 (Time Hourglass)](https://tools.myctw.cc/hourglass.html): 免費倒數計時與紀念日工具:選一個日期時間,看看還有幾天幾小時幾分幾秒到來,或已經過去多久。可以取主題名稱,並用連結分享給朋友。 Pick a date and time. A future moment counts down, and a past one shows how long ago it was, updated every second. Use it for exams, trips and New Year, or to count the days since a relationship, wedding or birth began.
+
+## 遊戲 (Games)
+
+- [小小棒球王 (Little Baseball Star)](https://tools.myctw.cc/baseball.html): 免費網頁棒球遊戲:主審視角打擊、投手視角投球,五種難度,可選三局、六局或完整九局。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線對戰,免安裝。 A casual baseball game that runs in the browser on a phone or computer, free and with nothing to install. You bat from the umpire's view and pitch from the mound, aiming at a nine-square strike zone.
+- [動物射擊對決 (Animal Shootout)](https://tools.myctw.cc/duel.html): 免費網頁對戰遊戲:兔子對熊貓,在棋盤上移動、射擊、打開木箱拿炸彈和機關,先把對手的三顆心打光就贏。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線,免安裝。 A pixel-art one-on-one duel between a rabbit and a panda. It runs in the browser on a phone or computer, free and with nothing to install. The game's text is in Traditional Chinese.
+
+## 教學 (Guides)
+
+- [iPhone / iPad 加入主畫面教學 (Add to Home Screen on iPhone / iPad)](https://tools.myctw.cc/ios.html): 圖解教學:用 iPhone 或 iPad 的 Safari,五個步驟把多幣別匯率計算機加入主畫面,像 App 一樣全螢幕打開。包含舊版 iOS 的做法和常見問題。 Illustrated guide: five steps in Safari to add the currency converter to an iPhone or iPad home screen as a full-screen web app, with notes for older iOS versions.
+- [Android 加入主畫面教學 (Add to Home Screen on Android)](https://tools.myctw.cc/android.html): 圖解教學:用 Android 手機的 Chrome,四個步驟把多幣別匯率計算機加到主畫面,像 App 一樣全螢幕打開。包含三星瀏覽器的做法和常見問題。 Illustrated guide: four steps in Chrome to install the currency converter on an Android home screen as a full-screen web app, with notes for Samsung Internet.
+
+## Optional
+
+- [意見回饋 (Feedback)](https://tools.myctw.cc/feedback.html): 使用 PAMAN 小工具時遇到問題,或想要新功能,都可以在這裡留言,訊息會直接寄給作者。Email 可以不填,想收到回覆再填。 Contact form for reporting problems or suggesting features. Messages go directly to the author, and an email address is optional.

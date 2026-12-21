@@ -1,5 +1,5 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "fetch": "node scripts/fetch-rates.js" }
+  "scripts": { "fetch": "node scripts/fetch-rates.js", "seo": "node scripts/seo/build.js" }
 }

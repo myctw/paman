@@ -1,0 +1,6 @@
+# PAMAN 小工具:歡迎搜尋引擎和 AI 搜尋、AI 助理讀取
+User-agent: *
+Content-Signal: search=yes, ai-input=yes
+Allow: /
+
+Sitemap: https://tools.myctw.cc/sitemap.xml
