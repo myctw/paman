@@ -1,6 +1,7 @@
 // 意見回饋
 I18N.add({
   "zh-Hant": {
+    "fb.emailAuto": "已帶入你登入的 Email,不想收到回覆可以清空。",
     "fb.send": "送出意見",
     "fb.tooShort": "內容至少寫幾個字喔。",
     "fb.badEmail": "Email 格式不太對,不想留可以空白。",
@@ -25,6 +26,7 @@ I18N.add({
     "fb.contentPh": "例如:在 iPhone 上点「分享链接」没有反应…",
     "fb.email": "你的 Email(选填)",
     "fb.emailPh": "想收到回复再填",
+    "fb.emailAuto": "已填入你登录的 Email,不想收到回复可以清空。",
     "fb.emailHint": "只有作者看得到,用来回复你。",
     "fb.send": "提交意见",
     "fb.tooShort": "内容请至少写几个字。",
@@ -50,6 +52,7 @@ I18N.add({
     "fb.contentPh": "e.g. Tapping “Share link” on my iPhone does nothing…",
     "fb.email": "Your email (optional)",
     "fb.emailPh": "Only if you'd like a reply",
+    "fb.emailAuto": "Filled in from your signed-in account. Clear it if you don't want a reply.",
     "fb.emailHint": "Only the author can see it, and only to reply to you.",
     "fb.send": "Send feedback",
     "fb.tooShort": "Please write at least a few words.",
@@ -75,6 +78,7 @@ I18N.add({
     "fb.contentPh": "例:iPhone で「リンクを共有」を押しても反応しない…",
     "fb.email": "メールアドレス(任意)",
     "fb.emailPh": "返信が必要な場合のみ",
+    "fb.emailAuto": "ログイン中のメールアドレスを入力しました。返信が不要なら消してください。",
     "fb.emailHint": "作者だけが見られ、返信にのみ使います。",
     "fb.send": "送信する",
     "fb.tooShort": "内容を少し詳しく書いてください。",
@@ -100,6 +104,7 @@ I18N.add({
     "fb.contentPh": "예: iPhone에서 ‘링크 공유’를 눌러도 반응이 없어요…",
     "fb.email": "이메일(선택)",
     "fb.emailPh": "답장을 받고 싶을 때만 입력",
+    "fb.emailAuto": "로그인한 이메일을 입력해 두었어요. 답장이 필요 없으면 지우세요.",
     "fb.emailHint": "제작자만 볼 수 있고, 답장에만 사용해요.",
     "fb.send": "의견 보내기",
     "fb.tooShort": "내용을 조금 더 적어 주세요.",

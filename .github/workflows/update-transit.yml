@@ -1,0 +1,49 @@
+name: Update transit
+
+on:
+  schedule:
+    # 每天臺灣時間 04:35。台鐵每天更新;高鐵、捷運、公車客運每三天檢查一次(由程式判斷)
+    - cron: "35 20 * * *"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 立刻重新檢查所有班次和路線
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-transit
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Update timetables and routes
+        id: run
+        continue-on-error: true
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+        run: node scripts/transit/update.mjs ${{ inputs.full && '--full' || '' }}
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain data/hsr)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/hsr
+            git commit -m "chore: update transit data"
+            git pull --rebase -q
+            git push
+          fi
+      - name: Report failure
+        if: steps.run.outcome == 'failure'
+        run: exit 1

@@ -227,6 +227,15 @@ service cloud.firestore {
       return d.keys().hasOnly(['bb3w', 'bb3l', 'bb3d', 'bb6w', 'bb6l', 'bb6d', 'bb9w', 'bb9l', 'bb9d', 'duAiw', 'duAil', 'duAid', 'duOnw', 'duOnl', 'duOnd', 'updatedAt'])
         && d.updatedAt == request.time;
     }
+    // 高鐵轉乘王的常用班次:只有自己讀寫得到,要用 Google 登入,最多 30 筆
+    match /hsrPrefs/{u} {
+      allow read, delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u && hasGoogle()
+        && request.resource.data.keys().hasOnly(['favs', 'updatedAt'])
+        && request.resource.data.favs is list
+        && request.resource.data.favs.size() <= 30
+        && request.resource.data.updatedAt == request.time;
+    }
     match /stats/{u} {
       allow read: if signedIn() && request.auth.uid == u;
       allow create, update: if signedIn() && request.auth.uid == u && validStats(request.resource.data);

@@ -62,6 +62,22 @@
     tog.setAttribute("aria-controls", "navmenu"); tog.setAttribute("aria-expanded", "false");
     tog.innerHTML = '<svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' + T("nav.toggle");
     nav.insertBefore(tog, nav.firstChild);
+    // 每頁都有的「意見回饋」按鈕;網址帶上 from,回饋頁會自動選好相關頁面。新頁面不用另外設定
+    var here = location.pathname.split("/").pop() || "index.html";
+    if (here.indexOf(".") < 0) here += ".html";
+    if (here !== "feedback.html") {
+      var fbUrl = "feedback.html?from=" + encodeURIComponent(here), game = here === "duel.html" || here === "baseball.html";
+      var fbk = document.createElement("a");
+      fbk.className = "navfb";
+      fbk.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></svg>';
+      fbk.appendChild(document.createTextNode(T("nav.fbBtn")));
+      nav.appendChild(fbk);
+      [fbk].concat(Array.prototype.slice.call(menu.querySelectorAll('a[href="feedback.html"]'))).forEach(function(a){
+        a.href = fbUrl;
+        if (game) { a.target = "_blank"; a.rel = "noopener"; } // 遊戲頁另開分頁,才不會中斷進行中的比賽
+        if (a !== fbk) { a.classList.add("fbdup"); var hr = a.previousElementSibling; if (hr && hr.tagName === "HR") hr.classList.add("fbdup"); }
+      });
+    }
     if (window.I18N) menu.appendChild(I18N.switcher()); // 語言切換放在選單最下面
     // 選單分類:記住使用者展開或收合的狀態(各頁共用);目前這頁所在的分類一定展開
     menu.querySelectorAll("details.navgroup").forEach(function(d){

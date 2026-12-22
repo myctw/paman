@@ -2,7 +2,7 @@
 // 改完這裡執行 `npm run seo`,會一起更新各頁的 <head>、結構化資料、頁面下方的說明、i18n/about-*.js、llms.txt、llms-full.txt、sitemap.xml。
 // 內容要和實際功能一致;頁面上看得到的文字才放進結構化資料。
 export const SITE = "https://tools.myctw.cc/";
-export const UPDATED = "2026-12-21";   // 說明內容最後更新日(sitemap 的 lastmod)
+export const UPDATED = "2026-12-22";   // 說明內容最後更新日(sitemap 的 lastmod)
 
 export const PAGES = [
 {
@@ -146,6 +146,46 @@ export const PAGES = [
       q: [["단가는 어떻게 계산하나요?", "단가 = 가격 ÷ (수량 × 개당 내용량)입니다. 예를 들어 한 봉지 239 대만 달러, 12팩, 팩당 100매인 티슈는 총 1200매로 100매당 약 19.9입니다."],
           ["공유하면 내 정보가 공개되나요?", "아니요. 상품명, 가격, 규격, 구매 장소만 익명으로 공유하며 계정은 포함되지 않습니다. 공유를 끌 수도 있습니다."],
           ["휴대폰을 바꿔도 기록이 남나요?", "Google로 로그인하면 기록이 계정에 저장됩니다. 새 휴대폰에서 같은 계정으로 로그인하면 볼 수 있습니다."]]
+    }
+  }
+},
+{
+  file: "hsr.html", id: "hsr", type: "WebApplication", cat: "TravelApplication", icon: "icons/icon-512.png",
+  name: "台灣高鐵轉乘王", en: "Taiwan HSR Transfer Finder",
+  title: "台灣高鐵轉乘王|高鐵接捷運、台鐵、公車,要等幾分鐘一次看懂",
+  desc: "免費查高鐵轉乘:輸入高鐵站和時間或車次,列出發車前、抵達後銜接的捷運和台鐵班次與相差幾分鐘,還有五都捷運路網圖和全線 12 站的接駁車、客運、公車路線。",
+  about: {
+    "zh-Hant": {
+      h: "關於台灣高鐵轉乘王",
+      p: "輸入高鐵站和時間(或車次),就能看到發車前該搭哪班捷運、台鐵過去,或抵達後接哪一班、要等幾分鐘。適合手機使用,免費,不用註冊。",
+      f: ["去搭高鐵:捷運列出高鐵發車前 3 班和發車後 1 班,台鐵列出來得及的 2 班,並建議最剛好的一班", "高鐵抵達:捷運列出剛開走的 1 班和接下來 3 班,台鐵列出接得上的 2 班,接不到末班車會提醒", "台鐵:南港、台北、板橋、新竹(六家)、苗栗(豐富)、台中(新烏日)、台南(沙崙)、左營(新左營),可選上車站或到達站,直接看到開車和到站時間", "捷運:台北捷運、環狀線、機場捷運、高雄捷運逐班時刻,台中捷運為班距", "12 個高鐵站的接駁車、客運、公車路線號碼與月台,點開可看行經站牌(部分市區公車整理中)", "常用高鐵班次可以存起來,登入 Google 後換手機也看得到", "捷運路網圖:台北、新北、桃園、台中、高雄,自製示意圖,可縮放、點車站看轉乘"],
+      q: [["高鐵哪些站沒有直接接捷運或台鐵?", "彰化、雲林、嘉義三站沒有直接相連的軌道,要搭接駁車、客運或公車。彰化站可搭 7 路到台鐵田中站,雲林站可搭 201 路到台鐵斗六站,嘉義站可搭 7211、7212 到嘉義市區。"],
+          ["班次資料多久更新?", "台鐵班次每天更新,高鐵、捷運和公車客運路線每三天檢查一次。「設定」頁會顯示各項資料的更新時間和高鐵班次異動。"],
+          ["會顯示誤點嗎?", "不會。顯示的是表定時刻,不含即時誤點和天災停駛,請以車站公告為準。"]]
+    },
+    "zh-Hans": {
+      h: "关于台湾高铁换乘王",
+      p: "输入台湾高铁站和时间(或车次),就能看到发车前该坐哪班捷运、台铁过去,或到达后接哪一班、要等几分钟。适合手机使用,免费,不用注册。",
+      f: ["去坐高铁:捷运列出高铁发车前 3 班和发车后 1 班,台铁列出来得及的 2 班,并建议最刚好的一班", "高铁到达:捷运列出刚开走的 1 班和接下来 3 班,台铁列出接得上的 2 班,接不到末班车会提醒", "台铁可选上车站或到达站,直接看到开车和到站时间", "12 个高铁站的接驳车、客运、公交路线号码与站台,点开可看途经站点(部分市区公交整理中)", "常用高铁班次可以存起来,登录 Google 后换手机也看得到", "捷运路网图:台北、新北、桃园、台中、高雄,自制示意图,可缩放、点车站看换乘"],
+      q: [["高铁哪些站没有直接接捷运或台铁?", "彰化、云林、嘉义三站没有直接相连的轨道,要坐接驳车、客运或公交。"], ["会显示晚点吗?", "不会。显示的是计划时刻,不含实时晚点和天灾停运,请以车站公告为准。"]]
+    },
+    en: {
+      h: "About the Taiwan HSR Transfer Finder",
+      p: "Enter a Taiwan High Speed Rail station and a time or train number. You will see which MRT or TRA train gets you there in time, or which one to take after you arrive and how long you will wait. Built for phones, free, no sign-up.",
+      f: ["To HSR: the 3 MRT trains before departure and the 1 after it, or the 2 TRA trains that still get you there, with a suggested train", "From HSR: the 1 MRT train you just missed and the next 3, or the next 2 TRA trains you can catch, with a warning when the last train has gone", "Pick your TRA station to see when the train leaves there or arrives there", "Shuttle, coach and city bus routes with platforms at all 12 HSR stations; tap a route to see its stops (some city routes are still being added)", "Save your usual HSR trains and see them on other phones by signing in with Google", "MRT maps for Taipei, New Taipei, Taoyuan, Taichung and Kaohsiung: our own schematics, zoom in and tap a station for transfers"],
+      q: [["Which HSR stations have no direct rail connection?", "Changhua, Yunlin and Chiayi. Take a shuttle, coach or city bus there: route 7 to TRA Tianzhong from Changhua, route 201 to TRA Douliu from Yunlin, and routes 7211 and 7212 to Chiayi City from Chiayi."], ["Does it show delays?", "No. Times are scheduled and do not include live delays or weather suspensions. Check station notices."]]
+    },
+    ja: {
+      h: "台湾新幹線 乗り換えナビについて",
+      p: "台湾高速鉄道の駅と時刻(または列車番号)を入力すると、間に合うMRT・台湾鉄道の列車や、到着後に乗る列車と待ち時間がわかります。スマートフォン向け、無料、登録不要です。",
+      f: ["高鉄に乗る:MRTは発車前の3本と発車後の1本、台湾鉄道は間に合う2本を表示し、ちょうどよい列車をおすすめ", "高鉄を降りる:MRTは直前に出た1本と次の3本、台湾鉄道は間に合う2本を表示。終電に間に合わない場合はお知らせ", "台湾鉄道は乗る駅・降りる駅を選ぶと、その駅の発車・到着時刻を表示", "全12駅のシャトル、長距離バス、路線バスの番号と乗り場。タップで停留所を表示(一部の市内路線は準備中)", "よく使う列車を保存。Googleでログインすると他の端末でも見られます", "MRT路線図:台北・新北・桃園・台中・高雄。当サイト作成の略図で、拡大や駅の乗り換え確認ができます"],
+      q: [["鉄道に直結していない高鉄の駅は?", "彰化、雲林、嘉義の3駅です。シャトルやバスをご利用ください。"], ["遅延は表示されますか?", "表示されません。所定の時刻のみです。駅の案内をご確認ください。"]]
+    },
+    ko: {
+      h: "대만 고속철도 환승왕 소개",
+      p: "대만 고속철도역과 시간(또는 열차 번호)을 입력하면 제시간에 도착하는 지하철·대만철도 열차나, 도착 후 탈 열차와 대기 시간을 알려 줍니다. 휴대폰에 맞춰 만들었으며 무료이고 가입이 필요 없습니다.",
+      f: ["타러 가기: 지하철은 출발 전 3편과 출발 후 1편, 대만철도는 탈 수 있는 2편을 보여 주고 알맞은 열차를 추천", "도착 후: 지하철은 방금 떠난 1편과 다음 3편, 대만철도는 탈 수 있는 2편을 보여 주고, 막차를 놓치면 알림", "대만철도는 타는 역이나 내리는 역을 고르면 그 역의 출발·도착 시각을 표시", "12개 역의 셔틀·시외버스·시내버스 번호와 승강장. 누르면 정류장 표시(일부 시내 노선은 준비 중)", "자주 타는 열차 저장, Google 로그인 시 다른 기기에서도 확인", "지하철 노선도: 타이베이, 신베이, 타오위안, 타이중, 가오슝. 직접 그린 약도로 확대하고 역을 눌러 환승을 확인"],
+      q: [["철도와 바로 연결되지 않는 고속철도역은?", "장화, 윈린, 자이 3개 역입니다. 셔틀이나 버스를 이용하세요."], ["지연도 표시되나요?", "아니요. 계획된 시각만 표시합니다. 역 안내를 확인하세요."]]
     }
   }
 },

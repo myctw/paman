@@ -124,6 +124,7 @@ const API = {
   start,
   mount,
   state,
+  raw() { return { fb, user }; },   // 給其他功能(例如高鐵轉乘王的常用班次)用同一個登入狀態存取 Firestore
   onChange(fn) { listeners.push(fn); fn(state()); },
   // 記一場結果:game "bb" + 局數,或 "duAi"/"duOn";result "w" | "l" | "d"
   record(game, result) {

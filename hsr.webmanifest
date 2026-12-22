@@ -1,0 +1,23 @@
+{
+  "name": "台灣高鐵轉乘王",
+  "short_name": "台灣高鐵轉乘王",
+  "description": "查高鐵發車前、抵達後銜接的捷運和台鐵班次,以及各站接駁車、客運和公車路線。",
+  "lang": "zh-Hant",
+  "start_url": "./hsr.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9f2ff",
+  "theme_color": "#ff7a6b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -131,6 +131,50 @@ No. Only the product name, price, size and place of purchase are shared, anonymo
 **Will I keep my records on a new phone?**
 Yes, if you sign in with Google. Records follow your account, so sign in with the same one on the new phone.
 
+## 台灣高鐵轉乘王 (Taiwan HSR Transfer Finder)
+
+網址 / URL: https://tools.myctw.cc/hsr.html
+
+免費查高鐵轉乘:輸入高鐵站和時間或車次,列出發車前、抵達後銜接的捷運和台鐵班次與相差幾分鐘,還有五都捷運路網圖和全線 12 站的接駁車、客運、公車路線。
+
+### 中文說明
+
+輸入高鐵站和時間(或車次),就能看到發車前該搭哪班捷運、台鐵過去,或抵達後接哪一班、要等幾分鐘。適合手機使用,免費,不用註冊。
+
+- 去搭高鐵:捷運列出高鐵發車前 3 班和發車後 1 班,台鐵列出來得及的 2 班,並建議最剛好的一班
+- 高鐵抵達:捷運列出剛開走的 1 班和接下來 3 班,台鐵列出接得上的 2 班,接不到末班車會提醒
+- 台鐵:南港、台北、板橋、新竹(六家)、苗栗(豐富)、台中(新烏日)、台南(沙崙)、左營(新左營),可選上車站或到達站,直接看到開車和到站時間
+- 捷運:台北捷運、環狀線、機場捷運、高雄捷運逐班時刻,台中捷運為班距
+- 12 個高鐵站的接駁車、客運、公車路線號碼與月台,點開可看行經站牌(部分市區公車整理中)
+- 常用高鐵班次可以存起來,登入 Google 後換手機也看得到
+- 捷運路網圖:台北、新北、桃園、台中、高雄,自製示意圖,可縮放、點車站看轉乘
+
+**高鐵哪些站沒有直接接捷運或台鐵?**
+彰化、雲林、嘉義三站沒有直接相連的軌道,要搭接駁車、客運或公車。彰化站可搭 7 路到台鐵田中站,雲林站可搭 201 路到台鐵斗六站,嘉義站可搭 7211、7212 到嘉義市區。
+
+**班次資料多久更新?**
+台鐵班次每天更新,高鐵、捷運和公車客運路線每三天檢查一次。「設定」頁會顯示各項資料的更新時間和高鐵班次異動。
+
+**會顯示誤點嗎?**
+不會。顯示的是表定時刻,不含即時誤點和天災停駛,請以車站公告為準。
+
+### English
+
+Enter a Taiwan High Speed Rail station and a time or train number. You will see which MRT or TRA train gets you there in time, or which one to take after you arrive and how long you will wait. Built for phones, free, no sign-up.
+
+- To HSR: the 3 MRT trains before departure and the 1 after it, or the 2 TRA trains that still get you there, with a suggested train
+- From HSR: the 1 MRT train you just missed and the next 3, or the next 2 TRA trains you can catch, with a warning when the last train has gone
+- Pick your TRA station to see when the train leaves there or arrives there
+- Shuttle, coach and city bus routes with platforms at all 12 HSR stations; tap a route to see its stops (some city routes are still being added)
+- Save your usual HSR trains and see them on other phones by signing in with Google
+- MRT maps for Taipei, New Taipei, Taoyuan, Taichung and Kaohsiung: our own schematics, zoom in and tap a station for transfers
+
+**Which HSR stations have no direct rail connection?**
+Changhua, Yunlin and Chiayi. Take a shuttle, coach or city bus there: route 7 to TRA Tianzhong from Changhua, route 201 to TRA Douliu from Yunlin, and routes 7211 and 7212 to Chiayi City from Chiayi.
+
+**Does it show delays?**
+No. Times are scheduled and do not include live delays or weather suspensions. Check station notices.
+
 ## 單位轉換 (Unit Converter)
 
 網址 / URL: https://tools.myctw.cc/units.html

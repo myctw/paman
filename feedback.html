@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="i18n.js?v=20261221"></script>
-<script src="i18n/common.js?v=20261220c"></script>
-<script src="i18n/feedback.js?v=20261216"></script>
+<script src="i18n/common.js?v=20261222c"></script>
+<script src="i18n/feedback.js?v=20261222"></script>
 <title>意見回饋|PAMAN 小工具問題回報與功能建議</title>
 <meta name="description" content="使用 PAMAN 小工具時遇到問題,或想要新功能,都可以在這裡留言,訊息會直接寄給作者。Email 可以不填,想收到回覆再填。">
 <!-- seo:head(由 scripts/seo/build.js 產生,請改 scripts/seo/content.js) -->
@@ -42,7 +42,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261221">
+<link rel="stylesheet" href="common.css?v=20261222">
 <style>
 .fb{max-width:640px;padding:22px}
 .f{display:block;margin-bottom:16px}
@@ -78,6 +78,7 @@
     <a href="units.html" data-i18n="nav.units">單位轉換</a>
     <a href="split.html" data-i18n="nav.split">分帳達人</a>
     <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
+    <a href="hsr.html" data-i18n="nav.hsr">台灣高鐵轉乘王</a>
   </details>
   <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
   <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
@@ -106,8 +107,12 @@
           <option value="時間沙漏" data-f="hourglass.html" data-i18n="nav.hourglass">時間沙漏</option>
           <option value="單位轉換" data-f="units.html" data-i18n="nav.units">單位轉換</option>
           <option value="分帳達人" data-f="split.html" data-i18n="nav.split">分帳達人</option>
+          <option value="比價單價王" data-f="unitprice.html" data-i18n="nav.unitprice">比價單價王</option>
+          <option value="台灣高鐵轉乘王" data-f="hsr.html" data-i18n="nav.hsr">台灣高鐵轉乘王</option>
+          <option value="動物射擊對決" data-f="duel.html" data-i18n="nav.duel">動物射擊對決</option>
+          <option value="小小棒球王" data-f="baseball.html" data-i18n="nav.baseball">小小棒球王</option>
           <option value="加入主畫面教學" data-f="ios.html android.html" data-i18n="fb.pageHome">加入主畫面教學</option>
-          <option value="整個網站" data-i18n="fb.pageAll">整個網站 / 其他</option>
+          <option value="整個網站" selected data-i18n="fb.pageAll">整個網站 / 其他</option>
         </select>
       </label>
     </div>
@@ -116,7 +121,7 @@
     </label>
     <label class="f"><span class="lbl" data-i18n="fb.email">你的 Email(選填)</span>
       <input name="email" type="email" autocomplete="email" placeholder="想收到回覆再填" data-i18n-attr="placeholder:fb.emailPh">
-      <p class="hint" data-i18n="fb.emailHint">只有作者看得到,用來回覆你。</p>
+      <p class="hint" id="emailHint" data-i18n="fb.emailHint">只有作者看得到,用來回覆你。</p>
     </label>
     <!-- 防垃圾訊息:真人看不到這格,機器人填了就不送 -->
     <label class="hp" aria-hidden="true">Leave empty<input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label>
@@ -133,7 +138,7 @@
 </div>
 </div>
 
-<script src="common.js?v=20261217b"></script>
+<script src="common.js?v=20261222"></script>
 <script>
 // 意見透過 Web3Forms 寄到作者信箱;信箱只設定在 Web3Forms,網頁上只有這組存取金鑰(本來就設計成公開的)
 var WEB3FORMS_KEY = "128e9bcf-e037-42e3-b6e0-843f672eef92";
@@ -143,13 +148,38 @@ var WEB3FORMS_KEY = "128e9bcf-e037-42e3-b6e0-843f672eef92";
   var form = document.getElementById("fb"), msg = document.getElementById("msg"), btn = document.getElementById("send");
   var ta = document.getElementById("message"), count = document.getElementById("count");
 
-  // 從哪一頁點進來,就預先選那一頁
-  try {
-    var from = new URL(document.referrer).pathname.split("/").pop();
-    document.querySelectorAll("#page option").forEach(function(o){
-      if (from && (o.dataset.f || "").split(" ").indexOf(from) >= 0) o.selected = true;
-    });
-  } catch (e) {}
+  // 從哪一頁點進來,就自動選那一頁:先看網址的 from,沒有才看來源網頁
+  var page = document.getElementById("page"), from = new URLSearchParams(location.search).get("from") || "";
+  if (!from) try { var ref = new URL(document.referrer); if (ref.origin === location.origin) from = ref.pathname.split("/").pop() || "index.html"; } catch (e) {}
+  if (!/^[\w-]+(\.html)?$/.test(from)) from = "";
+  if (from && !/\.html$/.test(from)) from += ".html";
+  function pickPage(){
+    if (!from || from === "feedback.html") return;
+    var o = Array.prototype.find.call(page.options, function(o){ return (o.dataset.f || "").split(" ").indexOf(from) >= 0; });
+    if (!o) { // 新頁面還沒列在上面:選單裡有這一頁就自動加上
+      var a = document.querySelector('.sidenav a[href="' + from + '"]'); if (!a) return;
+      o = new Option(a.firstChild.textContent.trim()); o.dataset.f = from; page.insertBefore(o, page.options[page.options.length - 1]);
+    }
+    o.selected = true;
+  }
+  pickPage();
+
+  // 登入過 Google 的人自動帶入 Email,可以改、可以清空;沒登入過就不載入 Firebase,也不會建立帳號
+  var account = "", hint = document.getElementById("emailHint"), typed = false;
+  form.email.addEventListener("input", function(){ typed = true; });
+  function fillEmail(){ if (!account || typed || form.email.value) return; form.email.value = account; hint.textContent = T("fb.emailAuto"); }
+  (async function(){
+    try {
+      if (indexedDB.databases && !(await indexedDB.databases()).some(function(d){ return d.name === "firebaseLocalStorageDb"; })) return;
+      var V = "https://www.gstatic.com/firebasejs/13.4.0/";
+      var m = await Promise.all([import("./split-config.js?v=20261214"), import(V + "firebase-app.js"), import(V + "firebase-auth.js")]);
+      var auth = m[2].getAuth(m[1].initializeApp(m[0].firebaseConfig));
+      await auth.authStateReady();
+      var u = auth.currentUser; if (!u || u.isAnonymous) return;
+      var g = u.providerData.find(function(p){ return p.email; });
+      account = u.email || (g && g.email) || ""; fillEmail();
+    } catch (e) { /* 連不上就讓使用者自己填 */ }
+  })();
 
   ta.addEventListener("input", function(){ count.textContent = ta.value.length + " / 2000"; });
 
@@ -173,7 +203,7 @@ var WEB3FORMS_KEY = "128e9bcf-e037-42e3-b6e0-843f672eef92";
         "相關頁面": d.get("page"),
         "內容": text,
         "裝置": navigator.userAgent,
-        "來源": document.referrer || "(直接開啟)",
+        "來源": from || document.referrer || "(直接開啟)",
         "語系": I18N.lang
       };
       if (email) { body.email = email; body.replyto = email; }
@@ -182,7 +212,7 @@ var WEB3FORMS_KEY = "128e9bcf-e037-42e3-b6e0-843f672eef92";
       });
       var j = await r.json().catch(function(){ return {}; });
       if (!r.ok || j.success === false) throw new Error(j.message || ("HTTP " + r.status));
-      form.reset(); count.textContent = "0 / 2000";
+      form.reset(); count.textContent = "0 / 2000"; typed = false; pickPage(); fillEmail();
       show(T("fb.thanks") + (email ? T("fb.willReply") : ""), true);
     } catch (x) {
       show(T("fb.failed", {e: x.message}), false);
