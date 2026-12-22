@@ -1466,6 +1466,28 @@ function drawUmpireView(now) {
 }
 
 // ---------- 投手視角(投球) ----------
+// 投手畫面的透視投影:球場座標(公尺,本壘 (0,0))→ 畫面。鏡頭在投手丘後上方往本壘看:本壘板落在 (PZX, PPLATE+3)、
+// 投手丘中心落在畫面下緣外 (LW/2, LH+30)、本壘後方 12 公尺落在擋球牆底 top;邊線在畫面 86% 高處出畫面左右緣
+function pProj(top) {
+  const a = PPLATE + 3, b = LH + 30, hzOf = Yc => (a * Yc - b * Yc + 18.4 * b) / 18.4;
+  let lo = 18.6, hi = 200;                                                   // 二分法找鏡頭位置 Yc
+  for (let n = 0; n < 50; n++) { const Yc = (lo + hi) / 2, hz = hzOf(Yc), A = (a - hz) * Yc; if (hz + A / (Yc + 12) > top) lo = Yc; else hi = Yc; }
+  const Yc = (lo + hi) / 2, hz = hzOf(Yc), A = (a - hz) * Yc;
+  const EB = (LW / 2 - PZX) / (1 / (Yc - 18.4) - 1 / Yc), vx = PZX - EB / Yc;
+  const zE = A / (LH * .86 - hz), YE = Yc - zE, B = (vx + EB / zE + 40) * zE / YE;
+  const f = (X, Y) => { const z = Math.max(.2, Yc - Y); return { x: vx + EB / z - X * B / z, y: hz + A / z, k: B / z }; };
+  f.near = Yc - 1;
+  f.clip = pts => {                                                          // 把鏡頭後方的部分切掉(Y < near)
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length], pin = p[1] <= f.near, qin = q[1] <= f.near;
+      if (pin) out.push(p);
+      if (pin !== qin) { const t = (f.near - p[1]) / (q[1] - p[1]); out.push([p[0] + (q[0] - p[0]) * t, f.near]); }
+    }
+    return out;
+  };
+  return f;
+}
 function drawFieldP() {
   const top = PZY - PCELL * 2.7;
   const sk = ctx.createLinearGradient(0, 0, 0, top * .25); sk.addColorStop(0, "#7cc6ff"); sk.addColorStop(1, "#c9ecff");
@@ -1481,14 +1503,15 @@ function drawFieldP() {
   const g = ctx.createLinearGradient(0, top, 0, LH);
   g.addColorStop(0, "#2f8a4c"); g.addColorStop(1, "#3ea35c");
   ctx.fillStyle = g; ctx.fillRect(0, top, LW, LH - top);
-  ell(PZX, PPLATE + 2, 150, 46, "#c98b55");
-  // 一壘、三壘邊線(投手看過去:一壘在左、三壘在右)
-  ctx.fillStyle = "#c98b55";
-  ctx.beginPath(); ctx.moveTo(PZX - 20, PPLATE); ctx.lineTo(-60, LH * .82); ctx.lineTo(-60, LH * .95); ctx.lineTo(PZX - 50, PPLATE + 10); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(PZX + 20, PPLATE); ctx.lineTo(LW + 60, LH * .82); ctx.lineTo(LW + 60, LH * .95); ctx.lineTo(PZX + 50, PPLATE + 10); ctx.closePath(); ctx.fill();
-  line(PZX - 18, PPLATE + 4, -40, LH * .86, 2, "rgba(255,255,255,.8)");
-  line(PZX + 18, PPLATE + 4, LW + 40, LH * .86, 2, "rgba(255,255,255,.8)");
-  ell(LW / 2, LH + 30, 230, 110, "#c98b55");                               // 投手丘
+  // 內野:和擊球後的俯視畫面用同一套球場尺寸(公尺),從投手丘後上方往本壘看(一壘在左、三壘在右)
+  const P = pProj(top), poly2 = (pts, c) => { const q = P.clip(pts); if (q.length > 2) poly(q.map(v => P(v[0], v[1])), c); };
+  const dirt = [[-4, -4], [4, -4]];                                         // 紅土:以投手丘為圓心的大弧,兩側沿邊線外側回到本壘
+  for (let a = 1.25; a >= -1.25; a -= .05) { const q = polar(29, a); dirt.splice(1, 0, [q[0], 18.4 + q[1]]); }
+  poly2(dirt, "#c98b55");
+  poly2([[0, 3], [16.5, 19.4], [0, 35.8], [-16.5, 19.4]], "#2f8a4c");        // 內野草地
+  [-1, 1].forEach(sd => { const q = P.clip([[0, 0], [sd * 69.3, 69.3], [sd * 69.3, 69.3]]); if (q.length > 1) { const a = P(q[0][0], q[0][1]), b = P(q[1][0], q[1][1]); line(a.x, a.y, b.x, b.y, 2, "rgba(255,255,255,.85)"); } });   // 邊線
+  [BASE[1], BASE[3]].forEach(b => { if (b[1] < P.near) { const q = P(b[0], b[1]), w = q.k * .9; rr(q.x - w, q.y - w * .35, w * 2, w * .7, 2, "#fff"); } });   // 一、三壘
+  poly2(Array.from({ length: 36 }, (_, j) => [Math.sin(j / 36 * Math.PI * 2) * 2.7, 18.4 + Math.cos(j / 36 * Math.PI * 2) * 2.7]), "#c98b55");   // 投手丘
   ctx.fillStyle = "#fff"; ctx.beginPath();                                  // 本壘板(尖端朝捕手)
   ctx.moveTo(PZX - 17, PPLATE + 8); ctx.lineTo(PZX + 17, PPLATE + 8); ctx.lineTo(PZX + 17, PPLATE + 3); ctx.lineTo(PZX, PPLATE - 3); ctx.lineTo(PZX - 17, PPLATE + 3); ctx.closePath(); ctx.fill();
 }
