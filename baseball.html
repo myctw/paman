@@ -1536,8 +1536,10 @@ const BAT_KEY = [
   { pel: [-3, 77, 5], hy: 1.05, cy: .95, lean: .24, ff: [2, 0, 38], bf: [1, 0, -22], heel: 9, hand: [35, 110, 14], az: .1, el: -.1, tf: [.6, 0, .8], tb: [.6, 0, .8], elF: [-.2, -.5, 1], elB: [-.1, -1, -.3], fy: -.45 },
   { pel: [-3, 80, 8], hy: 1.45, cy: 1.75, lean: .06, ff: [2, 0, 38], bf: [2, 0, -18], heel: 14, hand: [-17, 143, 17], az: 4.0, el: .3, tf: [.5, 0, .85], tb: [.3, 0, 1], elF: [-.9, -.5, .7], elB: [.8, -.3, 1], fy: .1 }
 ];
-// 短打姿勢:面向投手、膝蓋彎、球棒橫在本壘板前面,後手握在棒身中間
-const BUNT_KEY = { pel: [6, 74, 0], hy: 1.15, cy: 1.3, lean: .22, ff: [0, 0, 24], bf: [6, 0, -20], heel: 4, hand: [16, 112, 27], az: .1, el: .1, tf: [.6, 0, .8], tb: [.6, 0, .8], elF: [-.5, -1, .3], elB: [.3, -1, -.3], fy: -.45 };
+// 短打姿勢(照真人照片):雙腳前後左右都張開、膝蓋深蹲、上身往前壓,雙手往前伸把球棒橫在眼睛前面;
+// 前手握棒尾、後手滑到棒身中間,兩手分得很開
+const BUNT_KEY = { pel: [-4, 62, 0], hy: .7, cy: .8, lean: .42, ff: [-23, 0, 27], bf: [18, 0, -26], heel: 11, hand: [37, 112, 32], az: .05, el: .06, tf: [.08, 0, 1], tb: [.8, 0, .6], elF: [-.5, -1, -.1], elB: [.1, -1, -.5], fy: .25 };
+const BUNT_LZ = .3;              // 上身往投手方向前傾多少
 let buntK = 0, buntSide = "", buntT = 0;    // 短打姿勢目前擺到多少(0~1),換邊時歸零
 function buntPose(on, side, now) {
   if (buntSide !== side) { buntSide = side; buntK = 0; }
@@ -1589,7 +1591,10 @@ function drawBatter(now, col, sw, ready, bx, f, u, mirror, num, bk, bt) {   // b
   const tgt = sw ? [(sw.x - bx) * m, sw.y] : null;
   const poseAt = (ld, e1, f1) => mixPose(mixPose(mixPose(BAT_KEY[0], BAT_KEY[1], ld), BAT_KEY[2], e1), BAT_KEY[3], f1);
   const K = bk ? mixPose(poseAt(0, 0, 0), BUNT_KEY, bk) : poseAt(P.load, e, fo);
-  if (bk && bt) K.hand[1] += (Math.max(70, Math.min(134, (f - bt.y) / u)) - K.hand[1]) * bk;   // 手跟著瞄準的高度上下
+  if (bk && bt) {                                                          // 手跟著瞄準的高度上下;球越低蹲得越低、上身壓得越多
+    const y = Math.max(62, Math.min(128, (f - bt.y) / u)), low = Math.max(-.6, Math.min(1, (104 - y) / 40));
+    K.hand[1] += (y - K.hand[1]) * bk; K.pel[1] -= 9 * low * bk; K.lean += .16 * low * bk;
+  }
   if (sp <= 0) K.hand[1] += Math.sin(now / 420) * .8;                     // 等球時雙手輕輕晃
   // 鏡頭:主審視角在打者後方偏背側,投手視角在前方;x 是畫面左右,dep 越大離鏡頭越遠
   const yaw = mirror ? -.32 : .48, cs = Math.cos(yaw), sn = Math.sin(yaw), sg = mirror ? -1 : 1;
@@ -1598,7 +1603,7 @@ function drawBatter(now, col, sw, ready, bx, f, u, mirror, num, bk, bt) {   // b
   // 骨架
   const turnY = (t, x, z) => [x * Math.cos(t) - z * Math.sin(t), 0, x * Math.sin(t) + z * Math.cos(t)];
   const hipAx = turnY(K.hy, 0, 1), shAx = turnY(K.cy, 0, 1), nrm = turnY(K.cy, 1, 0);
-  const spine = [Math.sin(K.lean), Math.cos(K.lean), 0], chest = v3.add(K.pel, spine, 51);
+  const spine = v3.unit([Math.sin(K.lean), Math.cos(K.lean), BUNT_LZ * (bk || 0)]), chest = v3.add(K.pel, spine, 51);
   const hF = v3.add(K.pel, hipAx, 9), hB = v3.add(K.pel, hipAx, -9), sF = v3.add(chest, shAx, 17), sB = v3.add(chest, shAx, -17);
   const aF = v3.add(K.ff, [0, 8, 0]), aB = v3.add(K.bf, [0, 8 + K.heel, 0]);
   const kF = joint3(hF, aF, 41, 40, v3.add(K.tf, [0, 0, -.25])), kB = joint3(hB, aB, 41, 40, v3.add(K.tb, [0, 0, .25]));
@@ -1613,12 +1618,12 @@ function drawBatter(now, col, sw, ready, bx, f, u, mirror, num, bk, bt) {   // b
     const w = 1 - Math.min(1, Math.abs(sp - .5) / .3), aT = Math.atan2(tgt[1] - B.h[1], tgt[0] - B.h[0]);
     B.a += Math.atan2(Math.sin(aT - B.a), Math.cos(aT - B.a)) * w; B.L += (82 * U - B.L) * w;
   }
-  if (bk && bt) { const aT = Math.atan2(bt.y - B.h[1], (bt.x - bx) * m - B.h[0]); B.a += Math.atan2(Math.sin(aT - B.a), Math.cos(aT - B.a)) * bk; B.L += (82 * U - B.L) * bk; }
+  if (bk && bt) { const aT = Math.atan2(bt.y - B.h[1], (bt.x - bx) * m - B.h[0]); B.a += Math.max(-.4, Math.min(.4, Math.atan2(Math.sin(aT - B.a), Math.cos(aT - B.a)))) * bk; B.L += (82 * U - B.L) * bk; }
   const gk = .085 + .32 * (bk || 0), gripB = B.h, gripT = [B.h[0] + Math.cos(B.a) * B.L * gk, B.h[1] + Math.sin(B.a) * B.L * gk];
   const eF = joint3(sF, K.hand, 30, 27, K.elF), hT = v3.add(K.hand, B.d, 7 + 26 * (bk || 0)), eB = joint3(sB, hT, 30, 27, K.elB);
 
   ctx.save(); ctx.translate(bx, 0); ctx.scale(m, 1);
-  ell(0, f, 40 * u, 8 * u, "rgba(0,0,0,.22)");
+  ell(-4 * u * (bk || 0), f, (40 + 8 * (bk || 0)) * u, 8 * u, "rgba(0,0,0,.22)");
   if (ready) ell(0, f - 85 * u, 56 * u, 108 * u, "rgba(255,230,90," + (.25 + .15 * Math.sin(now / 120)) + ")");
   const guard = tone(col, -.12);
   const leg = (h, k, a, ft, toe, heel, front, far) => {
