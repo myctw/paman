@@ -86,9 +86,16 @@ async function bus() {
     for (let i = 0; i < names.length; i += 25) a.push(...await tdx(`v2/Bus/StopOfRoute/${scope}?$filter=` + encodeURIComponent(names.slice(i, i + 25).map(n => `RouteName/Zh_tw eq '${n}'`).join(" or "))));
     recs[scope] = a.map(L.busRec);
   }
+  // 名稱對不到的,再用開頭比對查一次
+  const none = (o, u) => !(L.matchRoute(o, u, recs[u.scope]) || { v: [] }).v.length, more = {}, loose = {};
+  for (const list of Object.values(opts)) for (const [, o, u] of list) if (u.scope !== "InterCity" && none(o, u)) L.looseFilter(o, u).forEach(x => (more[u.scope] = more[u.scope] || new Set()).add(x));
+  for (const [scope, set] of Object.entries(more)) {
+    const q = [...set]; loose[scope] = [];
+    for (let i = 0; i < q.length; i += 20) loose[scope].push(...(await tdx(`v2/Bus/StopOfRoute/${scope}?$filter=` + encodeURIComponent(q.slice(i, i + 20).join(" or ")))).map(L.busRec));
+  }
   for (const st of Object.keys(PAGE)) {
     const old = L.readJson(`bus/${st}.json`, { routes: [] }).routes;
-    const routes = opts[st].map(([sel, o, u]) => { const n = L.matchRoute(o, u, recs[u.scope]), m = (n && n.v.length ? n : old.find(x => x.no === o.no)) || n || { op: "", v: [] }; return { k: L.kindOf(sel, u.scope), ...o, op: m.op, v: m.v }; });
+    const routes = opts[st].map(([sel, o, u]) => { const e = L.matchRoute(o, u, recs[u.scope]), n = e && e.v.length ? e : L.matchLoose(o, u, loose[u.scope] || []) || e, m = (n && n.v.length ? n : old.find(x => x.no === o.no)) || n || { op: "", v: [] }; return { k: L.kindOf(sel, u.scope), ...o, op: m.op, v: m.v }; });
     L.writeJson(`bus/${st}.json`, { updated: today, routes });
   }
   const hubs = Object.values(L.NORTH).flat().filter(n => /轉運站|客運站/.test(n)).map(n => `s/StopName/Zh_tw eq '${n}'`).join(" or ");

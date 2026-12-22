@@ -131,12 +131,21 @@ export function matchRoute(opt, url, recs) {
     r => r.ruid && ids.includes(bare(r.ruid)),
     r => r.sub === opt.no, r => r.route === opt.no, r => url.route && r.route === url.route
   ];
-  for (const f of tries) {
-    const hit = recs.filter(f); if (!hit.length) continue;
-    const v = [], seen = new Set();
-    for (const r of hit) { if (seen.has(r.dir) || r.stops.length < 2) continue; seen.add(r.dir); v.push([`往 ${r.stops[r.stops.length - 1]}`, r.stops.join("|")]); }
-    return { op: hit[0].op, v };
-  }
+  for (const f of tries) { const hit = recs.filter(f); if (hit.length) return stopsOf(hit); }
+  return null;
+}
+function stopsOf(hit) {
+  const v = [], seen = new Set();
+  for (const r of hit) { if (seen.has(r.dir) || r.stops.length < 2) continue; seen.add(r.dir); v.push([`往 ${r.stops[r.stops.length - 1]}`, r.stops.join("|")]); }
+  return { op: hit[0].op, v };
+}
+// TDX 的路線名稱常在號碼後面多加文字(E04燕巢學園快線、8501(部分繞駛義守大學)),完全相同找不到時用開頭比對
+// looseFilter:查詢條件;matchLoose:號碼後面不能再接英數字(90 不會對到 90A、901);只靠路線代碼對到的,行經站要有高鐵站才算
+export const looseFilter = (opt, url) => [`startswith(RouteName/Zh_tw,'${opt.no.replace(/(?<=\d)[A-Z延]$/, "")}')`, ...url.ids.filter(i => /^\d+$/.test(i)).map(i => `RouteID eq '${i}'`)];
+export function matchLoose(opt, url, recs) {
+  const pre = s => s.startsWith(opt.no) && !/^[0-9A-Za-z]/.test(s.slice(opt.no.length));
+  const bare = u => (u || "").replace(/^[A-Z]{3}/, ""), ids = url.ids.map(bare);
+  for (const f of [r => pre(r.sub), r => pre(r.route), r => (ids.includes(bare(r.ruid)) || ids.includes(bare(r.uid))) && r.stops.some(s => s.includes("高鐵"))]) { const hit = recs.filter(f); if (hit.length) return stopsOf(hit); }
   return null;
 }
 export const busRec = x => ({ uid: x.SubRouteUID || "", ruid: x.RouteUID || "", route: x.RouteName.Zh_tw, sub: x.SubRouteName?.Zh_tw || "", dir: x.Direction, op: (x.Operators || []).map(o => o.OperatorName.Zh_tw).join("、"), stops: x.Stops.map(s => s.StopName.Zh_tw) });
