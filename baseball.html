@@ -576,6 +576,10 @@ function outcome(kind, extra) {
   if (G.stealing && (kind === "strike" || (kind === "ball" && G.b < 3))) { const r = doSteal(G.stealing); sk.push([r[0]]); stealRuns = r[1]; if (G.stealAnim) { G.stealAnim.res = r[0]; G.stealAnim.ok = r[2]; } }
   else if (G.stealing && G.stealAnim && kind === "foul") G.stealAnim.back = NOW();   // 界外球:跑者回原壘
   G.stealing = false;
+  if (kind === "hbp" || (kind === "ball" && G.b >= 3)) {                    // 保送、觸身球:被推進的跑者往前走;盜壘但沒被推進的跑者回原壘
+    const b = G.bases, forced = [0, 1, 2].filter(i => b.slice(0, i + 1).every(Boolean)), sa = G.stealAnim, run = sa ? sa.set : [];
+    G.stealAnim = { set: run, lead: -1, t0: sa ? sa.t0 : 0, back: NOW(), stay: run.filter(i => !forced.includes(i)), walk: forced.filter(i => !run.includes(i)), walkT: NOW() };
+  }
   if (kind === "hbp") { tk = "hbp"; runs = walk(); done = true; col = "#ff9a3d"; G.ouch = NOW(); }
   else if (kind === "ball") { G.b++; col = "#8fd3ff"; if (G.b >= 4) { tk = "walk"; runs = walk(); done = true; } else tk = "ball"; }
   else if (kind === "strike") {
@@ -613,6 +617,7 @@ function outcome(kind, extra) {
   let until = rp ? rp.end + 900 : now + (kind in HIT || runs ? 1900 : 1150);
   G.ump = umpFor(kind, done, rp, now);
   if (G.ump && G.ump.kind === "k") until = now + 2300;
+  if (G.stealAnim && !rp) until = Math.max(until, stealEnd(G.stealAnim));   // 等跑者跑到位再換下一球
   G.res = { txt: T(tk), sub: subTxt(sk), col, t0, until, k: [tk, sk] };
   G.state = "result";
   if (!rp) updateHud(); else G.hudAt = rp.showAt;      // 有轉播畫面時,等球落地才更新比分
@@ -838,12 +843,17 @@ function runnerPos(rn, tau) {
   return [BASE[i][0] + (BASE[i + 1][0] - BASE[i][0]) * f, BASE[i][1] + (BASE[i + 1][1] - BASE[i][1]) * f];
 }
 
+// 「這一球」用到的所有暫時狀態,只在這裡清除。以後新增跟單一球有關的欄位,一定要加進來,
+// 不然會帶到下一位打者(人物閃一下又消失)。改完跑 node scripts/test-baseball.cjs 檢查
+function clearPlay() {
+  Object.assign(G, { shown: null, stealAnim: null, stealing: false, stealReq: [], pickAnim: null, bunt: false, buntHold: null, foeBunt: false,
+    pitch: null, cross: null, swing: null, aiSwing: null, hit: null, hitArgs: null, ouch: 0 });
+}
 function afterResult() {
   const brawl = G.brawlPending; G.brawlPending = false;
   if (G.nextBatter) { G.order[youBat() ? "you" : "cpu"]++; G.nextBatter = false; G.picks = 0; }
-  G.cpuLead = undefined; G.stealReq = []; G.pickAnim = null; G.shown = null; G.stealAnim = null;
-  G.ump = null; G.ouch = 0; G.bunt = false; G.buntHold = null; G.foeBunt = false;
-  G.res = null; G.pitch = null; G.cross = null; G.aiSwing = null; G.swing = null; G.hit = null; G.hitArgs = null; G.replay = null;
+  clearPlay();
+  G.cpuLead = undefined; G.ump = null; G.res = null; G.replay = null;
   updateHud();
   if (!G.top && G.inning === G.innings && homeRuns() > awayRuns()) return gameOver();     // 再見安打
   if (G.o >= 3) {
@@ -1066,6 +1076,7 @@ function update(now) {
     } else if (!G.net && now >= arr) resolveAI(now);          // 連線時由打者那邊判定,結果傳過來
   }
   if (G.hudAt && now >= G.hudAt) { G.hudAt = 0; updateHud(); }
+  if (G.state === "result" && G.pitch && playDone(now)) clearPlay();           // 轉播播完就先清乾淨,這時的畫面和下一位打者上場時一樣
   if (G.state === "result" && now >= G.res.until) afterResult();
   setTip(now);
 }
@@ -1731,34 +1742,61 @@ function drawZone(aimCell) {
 
 // 打擊畫面:壘上的跑者(離壘一小步、面向本壘的準備姿勢)。人物照投手的比例放大,遠的畫得小
 const LEAD_U = [[17.3, 21.5], [-2.6, 37.2], [-18.4, 17.6]];               // 一壘往二壘、二壘往三壘、三壘沿邊線往本壘
+// 跑者 i 從 t0 開始往下一個壘包跑:起步慢、越跑越快,最後滑壘;站起來後走到新壘包的離壘位置。回傳 [位置, 跑步中, 滑壘, 透明度]
+function runTo(i, t, ms, slides, out) {
+  const from = LEAD_U[i], to = BASE[i + 2], mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  const u = Math.min(1, Math.max(0, t / ms)), k = u * u * (1.6 - .6 * u), rest = t - ms - 300;
+  const slide = slides && k > .82 ? Math.min(1, (k - .82) / .12) * Math.max(0, 1 - Math.max(0, rest) / 200) : 0;
+  if (out || i === 2) return [mix(from, to, k), k > 0 && k < 1 ? 1 : 0, slides && k > .82 ? Math.min(1, (k - .82) / .12) : 0, 1 - Math.min(1, Math.max(0, rest / 400))];   // 出局或回到本壘:淡出
+  if (rest > 0) { const e = Math.min(1, rest / 500); return [mix(to, LEAD_U[i + 1], e), e < 1 ? 1 : 0, slide, 1]; }
+  return [mix(from, to, k), k > 0 && k < 1 ? 1 : 0, slide, 1];
+}
+const WALK_MS = 1300;            // 保送時走到下一個壘包
+function stealEnd(sa) {           // 所有跑者都到位的時間
+  const go = sa.set.filter(i => !(sa.stay || (sa.back ? sa.set : [])).includes(i)).length;
+  return Math.max(go ? sa.t0 + STEAL_MS + 900 : 0, sa.back ? sa.back + 800 : 0, sa.walk && sa.walk.length ? sa.walkT + WALK_MS + 900 : 0);
+}
+// 打擊畫面的守備員:平常站在自己的位置;盜壘時跑去補位,結束後再跑回來(位置連續,不會突然出現或消失)
+const FIELD_U = ["LF", "CF", "RF", "SS", "2B", "1B", "3B"];
+const fldPos = {}; let fldT = -1e9;
+function fieldersU(now) {
+  const sa = G.stealAnim, dt = now - fldT, cover = {};
+  if (sa && sa.set && sa.lead >= 0 && sa.lead < 2 && !sa.back && now - sa.t0 > 300) STEAL_COVER[sa.lead].forEach(([k, bag]) => { cover[k] = bag; });
+  fldT = now;
+  return FIELD_U.map(k => {
+    const to = cover[k] || FPOS[k]; let p = fldPos[k];
+    if (!p || dt > 500 || dt < 0) p = to.slice();                            // 剛從別的畫面切回來:直接站好
+    const dx = to[0] - p[0], dy = to[1] - p[1], L = Math.hypot(dx, dy), m = Math.min(L, 8.5 * dt / 1000);
+    if (L > .01 && dt <= 500 && dt >= 0) p = [p[0] + dx / L * m, p[1] + dy / L * m];
+    fldPos[k] = p;
+    return { p, run: L - m > .05 ? 1 : 0, dir: dx < 0 ? -1 : 1 };
+  });
+}
 function drawRunnersU(now) {
   if (!G || !G.bases) return;
-  const P = uProj(), col = youBat() ? YOU : CPU, bases = playDone(now) ? G.bases : G.shown || G.bases, sa = G.stealAnim;
-  [2, 1, 0].forEach(i => {
-    if (!bases[i]) return;
-    let pos = LEAD_U[i], run = 0, slide = 0;
-    if (sa && sa.set && sa.set.includes(i)) {                              // 盜壘:投手一投球就往下一個壘包衝,起步慢、越跑越快,最後滑壘
-      const go = t => { const u = Math.min(1, Math.max(0, t / STEAL_MS)); return u * u * (1.6 - .6 * u); };
-      let k = go(now - sa.t0);
-      if (sa.back) { const k0 = go(sa.back - sa.t0); k = Math.max(0, k0 - (now - sa.back) / 700); }
-      const to = BASE[i + 2];
-      pos = [LEAD_U[i][0] + (to[0] - LEAD_U[i][0]) * k, LEAD_U[i][1] + (to[1] - LEAD_U[i][1]) * k];
-      run = k > 0 && k < 1 ? 1 : 0;
-      slide = !sa.back && k > .82 ? Math.min(1, (k - .82) / .12) : 0;
-    }
-    const q = P(pos[0], pos[1]), s = q.k * 4.4 / 37;
-    runnerU(q.x, q.y, s, col, now, run, slide, -1);   // 一壘 → 二壘 → 三壘在畫面上都是往左跑
+  const P = uProj(), off = youBat() ? YOU : CPU, def = youBat() ? CPU : YOU, sa = G.stealAnim, list = [];
+  fieldersU(now).forEach(f => list.push({ pos: f.p, col: def, run: f.run, slide: 0, dir: f.dir, a: 1, glove: true }));
+  const bases = playDone(now) && G.o >= 3 ? [0, 0, 0] : G.shown || G.bases;   // 三出局:這半局結束,壘上不留人
+  bases.forEach((b, i) => {
+    if (!b) return;
+    let r = [LEAD_U[i], 0, 0, 1];
+    if (sa && sa.set.includes(i)) {
+      if (sa.back && (!sa.stay || sa.stay.includes(i))) {                    // 界外球等:跑回原壘
+        const q = runTo(i, sa.back - sa.t0, STEAL_MS, false, false)[0], e = Math.min(1, (now - sa.back) / 700);
+        r = [[q[0] + (LEAD_U[i][0] - q[0]) * e, q[1] + (LEAD_U[i][1] - q[1]) * e], e < 1 ? 1 : 0, 0, 1];
+      } else r = runTo(i, now - sa.t0, STEAL_MS, true, i === sa.lead && sa.ok === false);
+    } else if (sa && sa.walk && sa.walk.includes(i)) r = runTo(i, now - sa.walkT, WALK_MS, false, false);
+    list.push({ pos: r[0], col: off, run: r[1], slide: r[2], dir: -1, a: r[3] });   // 一壘 → 二壘 → 三壘在畫面上都是往左跑
   });
-  // 盜壘:補位的野手跑到壘包;球到本壘後捕手傳給他
-  if (sa && sa.set && sa.lead < 2 && !sa.back) {
-    const def = youBat() ? CPU : YOU, t = now - sa.t0;
-    STEAL_COVER[sa.lead].forEach(([k, bag]) => {
-      const f = FPOS[k], u = Math.min(1, Math.max(0, (t - 300) / 1300)), e = u * u * (3 - 2 * u);
-      const pos = [f[0] + (bag[0] - f[0]) * e, f[1] + (bag[1] - f[1]) * e], q = P(pos[0], pos[1]);
-      runnerU(q.x, q.y, q.k * 4.4 / 37, def, now, u > 0 && u < 1 ? 1 : 0, 0, bag[0] < f[0] ? -1 : 1);
-    });
-    const arr = G.pitch ? G.pitch.travel : 1400, th = (t - arr - 150) / 700;
-    if (th > 0 && th < 1 && !(G.pitch && G.pitch.hit)) {      // 球被打出去就沒有捕手傳球
+  list.sort((a, b) => b.pos[1] - a.pos[1]).forEach(o => {                    // 遠的先畫
+    if (o.a <= .01) return;
+    const q = P(o.pos[0], o.pos[1]);
+    ctx.globalAlpha = o.a; runnerU(q.x, q.y, Math.max(.64, q.k * 4.4 / 37), o.col, now, o.run, o.slide, o.dir, o.glove); ctx.globalAlpha = 1;
+  });
+  // 盜壘:球到本壘後捕手傳給補位的守備員
+  if (sa && sa.lead >= 0 && sa.lead < 2 && !sa.back && G.pitch && !G.pitch.hit) {
+    const th = (now - sa.t0 - G.pitch.travel - 150) / 700;
+    if (th > 0 && th < 1) {
       const to = STEAL_COVER[sa.lead][0][1], a = P(0, -1), b = P(to[0], to[1] + .6);
       ball(a.x + (b.x - a.x) * th, a.y + (b.y - a.y) * th - Math.sin(Math.PI * th) * 14, Math.max(2, 4 - 2 * th));
     }
@@ -1768,7 +1806,7 @@ const STEAL_MS = 2600;   // 盜壘跑到下一個壘包要多久(打擊畫面)
 // 盜壘時去壘包補位接球的守備員:盜二壘是游擊手、盜三壘是三壘手(盜本壘由捕手在本壘接)
 const STEAL_COVER = { 0: [["SS", [-1.5, 37.5]]], 1: [["3B", [-18.2, 20.8]]], 2: [] };
 // 打擊畫面的小跑者:平常是離壘準備姿勢;run:跑步;slide:滑壘(0~1);dir:往畫面左(-1)或右(1)跑
-function runnerU(x, f, s, col, now, run, slide, dir) {
+function runnerU(x, f, s, col, now, run, slide, dir, glove) {   // glove:守備員,左手戴手套
   ell(x, f + .5 * s, 8 * s, 2 * s, "rgba(0,0,0,.25)");
   ctx.save(); ctx.translate(x, f);
   if (slide) { ctx.rotate(dir * slide * 1.2); ctx.translate(0, slide * 4 * s); }
@@ -1788,6 +1826,7 @@ function runnerU(x, f, s, col, now, run, slide, dir) {
   [-1, 1].forEach(sd => {                                                  // 手:準備姿勢垂在膝前,跑步時前後擺
     const sw = run ? (sd < 0 ? ph : -ph) * 5 * s : Math.sin(now / 260) * .6 * s * sd, hx = sd * 7.5 * s + lean + sw * dir * .4, hy = run ? -18 * s - Math.abs(sw) * .6 : -17 * s;
     seg([sd * 5.8 * s + lean, -24 * s], [hx, hy], 2.8 * s, 2.3 * s, col); circ(hx, hy + .6 * s, 1.3 * s, SKIN);
+    if (glove && sd > 0) circ(hx + .4 * s, hy + .4 * s, 2.9 * s, LEATHER);
   });
   seg([lean, -26 * s], [lean, -28.5 * s], 2.6 * s, 2.4 * s, SKIN_S);
   ctx.fillStyle = skinGrad(lean, -31 * s, 4 * s); ctx.beginPath(); ctx.ellipse(lean, -31 * s, 3.5 * s, 4.1 * s, 0, 0, Math.PI * 2); ctx.fill();
@@ -1827,7 +1866,7 @@ function drawUmpireView(now) {
     const pts = G.hold.pts;
     for (let i = 1; i < pts.length; i++) line(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y, 2 + i * .2, `rgba(255,255,255,${i / pts.length * .7})`);
   }
-  if (G && G.pitchLabel && G.pitchLabel.until > now) label(G.pitchLabel.txt, 292, horizonY + 20, "#fff", 18);   // 放在右外野,不擋到壘上的跑者
+  if (G && G.pitchLabel && G.pitchLabel.until > now) label(G.pitchLabel.txt, 302, ZY - CELL * 2.2, "#fff", 16);   // 放在九宮格右上方的空地,不擋到跑者和守備員
 }
 
 // ---------- 投手視角(投球) ----------
@@ -2393,8 +2432,9 @@ function draw(now) {
     const k = Math.min(1, (now - G.res.t0) / 200);
     ctx.font = "900 34px system-ui,sans-serif";
     const fit = Math.min(1, (LW - 20) / ctx.measureText(G.res.txt).width);   // 文字太長(例如英文)就縮小,不超出畫面
-    label(G.res.txt, LW / 2, LH * .2, G.res.col, (34 + (1 - k) * 10) * fit);
-    if (G.res.sub) label(G.res.sub, LW / 2, LH * .2 + 36, "#fff", 18);
+    const ry = !pView() && !G.replay && !G.pickAnim ? moundY + CELL * 1.05 : LH * .2;   // 打擊畫面沒有轉播時,文字放在投手下方,不蓋住壘上的動作
+    label(G.res.txt, LW / 2, ry, G.res.col, (34 + (1 - k) * 10) * fit);
+    if (G.res.sub) label(G.res.sub, LW / 2, ry + 34, "#fff", 18);
   }
   if (!G) drawUmpireView(now);
   if (G && !G.net) {                                               // 目前難度(右上角;連線對戰不顯示)
