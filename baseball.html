@@ -457,6 +457,8 @@ function startWindup(pend, dur) {
 function launch(now) {
   G.stealing = youBat() ? !!(G.stealReq && canSteal()) : !!(G.cpuLead && canSteal());
   G.stealReq = false;
+  G.shown = G.bases.slice();                 // 畫面上的跑者先照投球前的壘包畫,下一棒上場才換成新的(安打時打者不會先出現在一壘)
+  G.stealAnim = G.stealing ? { i: G.bases[1] && !G.bases[2] ? 1 : 0, t0: now, back: 0 } : null;
   const p = G.pending, base = youBat() || G.net ? G.cfg.travel : 1250;
   G.pitch = { type: p.type, target: p.target, start: now, travel: base * PT[p.type].mul, done: false, hit: false };
   G.state = "pitch";
@@ -531,7 +533,8 @@ function outcome(kind, extra) {
   let tk, col = "#fff", runs = 0, done = false;
   const sk = [];
   // 這一球有人盜壘:球沒打進場內(好球、壞球)才算;界外球跑者回原壘;保送和觸身球照推進
-  if (G.stealing && (kind === "strike" || (kind === "ball" && G.b < 3))) sk.push([doSteal()]);
+  if (G.stealing && (kind === "strike" || (kind === "ball" && G.b < 3))) { const r = doSteal(); sk.push([r]); if (G.stealAnim) G.stealAnim.res = r; }
+  else if (G.stealing && G.stealAnim && kind === "foul") G.stealAnim.back = NOW();   // 界外球:跑者回原壘
   G.stealing = false;
   if (kind === "hbp") { tk = "hbp"; runs = walk(); done = true; col = "#ff9a3d"; G.ouch = NOW(); }
   else if (kind === "ball") { G.b++; col = "#8fd3ff"; if (G.b >= 4) { tk = "walk"; runs = walk(); done = true; } else tk = "ball"; }
@@ -725,7 +728,7 @@ function runnerPos(rn, tau) {
 
 function afterResult() {
   if (G.nextBatter) { G.order[youBat() ? "you" : "cpu"]++; G.nextBatter = false; G.picks = 0; }
-  G.cpuLead = undefined; G.stealReq = false; G.pickAnim = null;
+  G.cpuLead = undefined; G.stealReq = false; G.pickAnim = null; G.shown = null; G.stealAnim = null;
   G.ump = null; G.ouch = 0;
   G.res = null; G.pitch = null; G.cross = null; G.aiSwing = null; G.swing = null; G.hit = null; G.hitArgs = null; G.replay = null;
   updateHud();
@@ -1442,29 +1445,53 @@ function drawZone(aimCell) {
 const LEAD_U = [[17.3, 21.5], [-2.6, 37.2], [-18.4, 17.6]];               // 一壘往二壘、二壘往三壘、三壘沿邊線往本壘
 function drawRunnersU(now) {
   if (!G || !G.bases) return;
-  const P = uProj(), col = youBat() ? YOU : CPU;
+  const P = uProj(), col = youBat() ? YOU : CPU, bases = G.shown || G.bases, sa = G.stealAnim;
   [2, 1, 0].forEach(i => {
-    if (!G.bases[i]) return;
-    const q = P(LEAD_U[i][0], LEAD_U[i][1]), s = q.k * 4.4 / 37, x = q.x, f = q.y, sw = Math.sin(now / 260) * .6 * s;
-    ell(x, f + .5 * s, 8 * s, 2 * s, "rgba(0,0,0,.25)");
-    const hip = f - 14 * s;
-    seg([x - 2.6 * s, hip], [x - 5.5 * s, f - 7 * s], 3.6 * s, 3 * s, PANT_D); seg([x - 5.5 * s, f - 7 * s], [x - 6 * s, f - 1.2 * s], 2.6 * s, 2.2 * s, tone(col, -.2));   // 兩腳打開、膝蓋彎
-    seg([x + 2.6 * s, hip], [x + 5.5 * s, f - 7 * s], 3.6 * s, 3 * s, PANT); seg([x + 5.5 * s, f - 7 * s], [x + 6 * s, f - 1.2 * s], 2.6 * s, 2.2 * s, col);
-    line(x - 7.5 * s, f - .5 * s, x - 4.5 * s, f - .5 * s, 1.6 * s, SHOE); line(x + 4.5 * s, f - .5 * s, x + 7.5 * s, f - .5 * s, 1.6 * s, SHOE);
-    ell(x, hip - .5 * s, 4.6 * s, 2.6 * s, PANT);
-    const g = ctx.createLinearGradient(x - 7 * s, 0, x + 7 * s, 0);
-    g.addColorStop(0, tone(col, .25)); g.addColorStop(.5, col); g.addColorStop(1, tone(col, -.35));
-    ctx.fillStyle = g; ctx.beginPath();                                    // 身體前傾
-    ctx.moveTo(x - 4.8 * s, hip); ctx.lineTo(x - 6.5 * s, f - 25 * s); ctx.quadraticCurveTo(x, f - 27.5 * s, x + 6.5 * s, f - 25 * s); ctx.lineTo(x + 4.8 * s, hip); ctx.closePath(); ctx.fill();
-    line(x - 4.8 * s, hip - .6 * s, x + 4.8 * s, hip - .6 * s, 1.2 * s, "#1b1b20");
-    seg([x - 5.8 * s, f - 24 * s], [x - 7.5 * s + sw, f - 17 * s], 2.8 * s, 2.3 * s, col); circ(x - 7.6 * s + sw, f - 16.4 * s, 1.3 * s, SKIN);   // 雙手垂在膝前
-    seg([x + 5.8 * s, f - 24 * s], [x + 7.5 * s - sw, f - 17 * s], 2.8 * s, 2.3 * s, col); circ(x + 7.6 * s - sw, f - 16.4 * s, 1.3 * s, SKIN);
-    seg([x, f - 26 * s], [x, f - 28.5 * s], 2.6 * s, 2.4 * s, SKIN_S);
-    ctx.fillStyle = skinGrad(x, f - 31 * s, 4 * s); ctx.beginPath(); ctx.ellipse(x, f - 31 * s, 3.5 * s, 4.1 * s, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, f - 32.6 * s, 4.2 * s, 3.4 * s, 0, Math.PI, 0); ctx.fill();   // 打擊頭盔
-    rr(x - 4.6 * s, f - 32.8 * s, 9.2 * s, 1.3 * s, .5 * s, tone(col, -.35));
-    circ(x - 1.3 * s, f - 30.6 * s, .55 * s, "#2a1d16"); circ(x + 1.3 * s, f - 30.6 * s, .55 * s, "#2a1d16");
+    if (!bases[i]) return;
+    let pos = LEAD_U[i], run = 0, slide = 0;
+    if (sa && (sa.i === i || (sa.i === 1 && i === 0))) {                   // 二壘跑者盜三壘時,一壘跑者也一起跑(雙盜壘)                                                // 盜壘:投手一投球就往下一個壘包衝,最後滑壘
+      const go = t => Math.min(1, Math.max(0, t / STEAL_MS));
+      let k = go(now - sa.t0);
+      if (sa.back) { const k0 = go(sa.back - sa.t0); k = Math.max(0, k0 - (now - sa.back) / 700); }
+      const to = BASE[i + 2];
+      pos = [LEAD_U[i][0] + (to[0] - LEAD_U[i][0]) * k, LEAD_U[i][1] + (to[1] - LEAD_U[i][1]) * k];
+      run = k > 0 && k < 1 ? 1 : 0;
+      slide = !sa.back && k > .82 ? Math.min(1, (k - .82) / .12) : 0;
+    }
+    const q = P(pos[0], pos[1]), s = q.k * 4.4 / 37;
+    runnerU(q.x, q.y, s, col, now, run, slide, -1);   // 一壘 → 二壘 → 三壘在畫面上都是往左跑
   });
+}
+const STEAL_MS = 1900;   // 盜壘跑到下一個壘包要多久(打擊畫面)
+// 打擊畫面的小跑者:平常是離壘準備姿勢;run:跑步;slide:滑壘(0~1);dir:往畫面左(-1)或右(1)跑
+function runnerU(x, f, s, col, now, run, slide, dir) {
+  ell(x, f + .5 * s, 8 * s, 2 * s, "rgba(0,0,0,.25)");
+  ctx.save(); ctx.translate(x, f);
+  if (slide) { ctx.rotate(dir * slide * 1.2); ctx.translate(0, slide * 4 * s); }
+  const ph = run ? Math.sin(now / 70) : 0, lean = run ? 3 * s * dir : 0, hip = -14 * s;
+  const legs = run ? [[-1, ph], [1, -ph]] : [[-1, 0], [1, 0]];
+  legs.forEach(([sd, w]) => {                                              // 跑步時兩腳前後交替;準備姿勢兩腳打開、膝蓋彎
+    const kx = run ? sd * 2 + w * 3.5 * s * dir : sd * 5.5 * s, fx = run ? sd * 1.5 * s + w * 5 * s * dir : sd * 6 * s, fy = run ? -1.2 * s - Math.max(0, -w) * 3 * s : -1.2 * s;
+    seg([sd * 2.6 * s, hip], [kx, -7 * s], 3.6 * s, 3 * s, sd < 0 ? PANT_D : PANT); seg([kx, -7 * s], [fx, fy], 2.6 * s, 2.2 * s, sd < 0 ? tone(col, -.2) : col);
+    line(fx - 1.5 * s, fy + .7 * s, fx + 1.5 * s, fy + .7 * s, 1.6 * s, SHOE);
+  });
+  ell(0, hip - .5 * s, 4.6 * s, 2.6 * s, PANT);
+  const g = ctx.createLinearGradient(-7 * s, 0, 7 * s, 0);
+  g.addColorStop(0, tone(col, .25)); g.addColorStop(.5, col); g.addColorStop(1, tone(col, -.35));
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(-4.8 * s, hip); ctx.lineTo(-6.5 * s + lean, -25 * s); ctx.quadraticCurveTo(lean, -27.5 * s, 6.5 * s + lean, -25 * s); ctx.lineTo(4.8 * s, hip); ctx.closePath(); ctx.fill();
+  line(-4.8 * s, hip - .6 * s, 4.8 * s, hip - .6 * s, 1.2 * s, "#1b1b20");
+  [-1, 1].forEach(sd => {                                                  // 手:準備姿勢垂在膝前,跑步時前後擺
+    const sw = run ? (sd < 0 ? ph : -ph) * 5 * s : Math.sin(now / 260) * .6 * s * sd, hx = sd * 7.5 * s + lean + sw * dir * .4, hy = run ? -18 * s - Math.abs(sw) * .6 : -17 * s;
+    seg([sd * 5.8 * s + lean, -24 * s], [hx, hy], 2.8 * s, 2.3 * s, col); circ(hx, hy + .6 * s, 1.3 * s, SKIN);
+  });
+  seg([lean, -26 * s], [lean, -28.5 * s], 2.6 * s, 2.4 * s, SKIN_S);
+  ctx.fillStyle = skinGrad(lean, -31 * s, 4 * s); ctx.beginPath(); ctx.ellipse(lean, -31 * s, 3.5 * s, 4.1 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(lean, -32.6 * s, 4.2 * s, 3.4 * s, 0, Math.PI, 0); ctx.fill();   // 打擊頭盔
+  rr(lean - 4.6 * s, -32.8 * s, 9.2 * s, 1.3 * s, .5 * s, tone(col, -.35));
+  if (!run) { circ(lean - 1.3 * s, -30.6 * s, .55 * s, "#2a1d16"); circ(lean + 1.3 * s, -30.6 * s, .55 * s, "#2a1d16"); }   // 跑步時背對鏡頭,看不到臉
+  ctx.restore();
+  if (slide) ell(x - dir * 5 * s, f, 7 * s * slide, 2 * s * slide, "rgba(201,139,85,.7)");   // 揚起的紅土
 }
 function drawUmpireView(now) {
   drawFieldU();
