@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261221"></script>
 <script src="i18n/common.js?v=20261220c"></script>
-<script src="i18n/baseball.js?v=20261221d"></script>
+<script src="i18n/baseball.js?v=20261222c"></script>
 <script src="i18n/about-baseball.js?v=e3c3998b"></script>
 <title>小小棒球王|免費線上棒球遊戲,可單人或和朋友連線對戰</title>
 <meta name="description" content="免費網頁棒球遊戲:主審視角打擊、投手視角投球,五種難度,可選三局、六局或完整九局。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線對戰,免安裝。">
@@ -88,6 +88,14 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 .fbtn[hidden]{display:none}
 .fbtn.on{background:#4fd36b;color:#123021;box-shadow:0 0 0 3px #fff inset,0 4px 0 rgba(0,0,0,.25)}
 .fbtn:disabled{opacity:.45}
+#pickBox{position:absolute;right:6px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px}
+#pickBox[hidden]{display:none}
+#pickBox .fbtn{position:static;width:62px;padding:7px 2px;border-radius:14px;font-size:12px;line-height:1.2;white-space:pre-line;text-align:center}
+#pickBox .fbtn:disabled{opacity:.45}
+#pickLeft{font:800 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);border-radius:999px;padding:2px 8px}
+#stealBox{position:absolute;left:4px;z-index:3;display:flex;flex-direction:column;gap:6px}
+#stealBox[hidden]{display:none}
+#stealBox .fbtn{position:static;width:58px;padding:7px 2px;border-radius:14px;font-size:12px;line-height:1.2;white-space:pre-line;text-align:center}
 .fbtn.side{right:auto;left:4px;bottom:auto;width:54px;padding:8px 4px;border-radius:16px;font-size:13px;line-height:1.25;white-space:pre-line;text-align:center}
 #tip{font-size:15px;font-weight:700;text-align:center;line-height:1.4}
 /* 連線:投手正在瞄準,提醒打者 */
@@ -196,8 +204,17 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
     <div id="bases"><span style="left:24px;top:13px"></span><span style="left:13px;top:2px"></span><span style="left:2px;top:13px"></span></div>
   </div>
   <canvas id="cv"></canvas>
-  <button type="button" class="fbtn" id="stealBtn" hidden></button>
-  <button type="button" class="fbtn" id="pickBtn" hidden></button>
+  <div id="stealBox" hidden>
+    <button type="button" class="fbtn sb" data-b="2" hidden></button>
+    <button type="button" class="fbtn sb" data-b="1" hidden></button>
+    <button type="button" class="fbtn sb" data-b="0" hidden></button>
+  </div>
+  <div id="pickBox" hidden>
+    <div id="pickLeft"></div>
+    <button type="button" class="fbtn pb" data-b="2" hidden></button>
+    <button type="button" class="fbtn pb" data-b="1" hidden></button>
+    <button type="button" class="fbtn pb" data-b="0" hidden></button>
+  </div>
   <div id="bar">
     <div id="pitches" hidden></div>
     <div id="tip"></div>
@@ -394,7 +411,7 @@ function newGame(o) {
   if (o) { if (menuLevel === null) menuLevel = level; level = o.level; YOU = o.you; CPU = o.foe; paintTeams(); }
   else pickColors();
   const bo = !o && $("batOnly").checked;
-  G = { cfg: LV[level], youAway: o ? o.away : bo ? true : youAway, inning: 1, top: true, score: { you: 0, cpu: 0 }, b: 0, s: 0, o: 0, bases: [0, 0, 0], halfRuns: 0, innings: o ? o.innings : innings, picks: 0, stealReq: false, stealing: false, batOnly: bo, team: o ? o.team : { you: roster(YOU), cpu: roster(CPU) }, order: { you: 0, cpu: 0 }, nextBatter: false,
+  G = { cfg: LV[level], youAway: o ? o.away : bo ? true : youAway, inning: 1, top: true, score: { you: 0, cpu: 0 }, b: 0, s: 0, o: 0, bases: [0, 0, 0], halfRuns: 0, innings: o ? o.innings : innings, picks: 0, stealReq: [], stealing: false, batOnly: bo, team: o ? o.team : { you: roster(YOU), cpu: roster(CPU) }, order: { you: 0, cpu: 0 }, nextBatter: false,
         state: "banner", pitch: null, swing: null, aiSwing: null, hold: null, aim: null, res: null, hit: null, hitArgs: null, replay: null, cross: null,
         windEnd: 0, windDur: 1, bannerUntil: 0, pitchLabel: null, net: o ? o.net : null, netPitch: null };
   if (o) { stopAgain(o.net); o.net.again = { me: false, foe: false }; }
@@ -455,10 +472,11 @@ function startWindup(pend, dur) {
   if (G.net && !youBat()) G.net.conn.send({ t: "pitch", type: pend.type, target: pend.target, wind: dur });   // 連線:把這一球傳給打者
 }
 function launch(now) {
-  G.stealing = youBat() ? !!(G.stealReq && canSteal()) : !!(G.cpuLead && canSteal());
-  G.stealReq = false;
+  const ss = stealSet(youBat() ? G.stealReq : Array.isArray(G.cpuLead) ? G.cpuLead : []);
+  G.stealing = ss.length ? ss : false;
+  G.stealReq = [];
   G.shown = G.bases.slice();                 // 畫面上的跑者先照投球前的壘包畫,下一棒上場才換成新的(安打時打者不會先出現在一壘)
-  G.stealAnim = G.stealing ? { i: G.bases[1] && !G.bases[2] ? 1 : 0, t0: now, back: 0 } : null;
+  G.stealAnim = G.stealing ? { set: ss, lead: Math.max(...ss), t0: now, back: 0 } : null;
   const p = G.pending, base = youBat() || G.net ? G.cfg.travel : 1250;
   G.pitch = { type: p.type, target: p.target, start: now, travel: base * PT[p.type].mul, done: false, hit: false };
   G.state = "pitch";
@@ -491,27 +509,42 @@ function control(t) {
   return t;
 }
 // ---------- 盜壘、牽制 ----------
-// 盜壘只跑二壘、三壘(不盜本壘)。二壘跑者盜三壘時,一壘跑者跟著跑(雙盜壘);失敗的是跑在最前面的那位
+// 盜壘:一、二、三壘的跑者各自可以盜下一個壘包(三壘跑者是盜本壘,幾乎一定失敗,除非打者打出外野安打)。
+// 一位跑者要跑,而下一個壘包上有人,前面那位也會跟著跑。捕手只傳最前面那位,後面的人都安全
 const STEAL_OK = { easy: .8, normal: .68, hard: .56, expert: .45, mlb: .35 };     // 你的跑者盜壘成功率
 const CPU_STEAL = { easy: .45, normal: .55, hard: .62, expert: .7, mlb: .8 };   // 電腦跑者盜壘成功率(對上你的捕手)
 const CPU_TRY = { easy: .1, normal: .14, hard: .18, expert: .22, mlb: .3 };     // 電腦跑者每球想盜壘的機率
 const PICK_MAX = 3;                                                     // 每個打席最多牽制 3 次
-function canSteal() { const b = G.bases; return !!((b[1] && !b[2]) || (b[0] && !b[1])); }
-function onBase() { return G.bases.some(Boolean); }
-function doSteal() {                       // 回傳要顯示的文字
-  const b = G.bases, wild = Math.random() < ERR, ok = wild || Math.random() < (youBat() ? STEAL_OK : CPU_STEAL)[level];
-  const lead = b[1] && !b[2] ? 1 : 0;      // 0:一壘跑者盜二壘,1:二壘跑者盜三壘
-  if (lead === 1) { b[1] = 0; if (ok) b[2] = 1; if (b[0]) { b[0] = 0; b[1] = 1; } }
-  else { b[0] = 0; if (ok) b[1] = 1; }
-  if (!ok) G.o++;
-  return wild ? "stealErr" : ok ? "stealOk" : "stealFail";
+const HOME_STEAL = .04;                                                  // 盜本壘成功率
+function canSteal() { return G.bases.some(Boolean); }
+// 補齊要跑的跑者:i 要跑、下一個壘包有人,那位也得跑
+function stealSet(list) {
+  const on = [0, 0, 0]; (list || []).forEach(i => { if (G.bases[i]) on[i] = 1; });
+  for (let i = 0; i < 2; i++) if (on[i] && G.bases[i + 1]) on[i + 1] = 1;
+  return [0, 1, 2].filter(i => on[i]);
 }
-function pickoff() {                       // 你當投手時牽制,結果在牽制畫面播完時顯示
-  if (!G || youBat() || G.state !== "ready" || !onBase() || G.picks >= PICK_MAX) return;
+// 電腦跑者想跑時:跑最前面、下一個壘包空著的那位(不盜本壘)
+function cpuStealSet() { const b = G.bases; return b[1] && !b[2] ? stealSet([1]) : b[0] && !b[1] ? [0] : []; }
+const leadOn = () => Array.isArray(G.cpuLead) ? G.cpuLead.length > 0 : !!G.cpuLead;
+function onBase() { return G.bases.some(Boolean); }
+function doSteal(set) {                    // 回傳 [要顯示的文字, 盜回本壘得幾分, 最前面那位成功沒]
+  const b = G.bases, lead = Math.max(...set), wild = Math.random() < ERR;
+  const p = lead === 2 ? HOME_STEAL : (youBat() ? STEAL_OK : CPU_STEAL)[level] * (lead === 1 ? .85 : 1);
+  const ok = wild || Math.random() < p;
+  let runs = 0;
+  set.slice().sort((x, y) => y - x).forEach(i => {     // 從前面的跑者開始往前推
+    b[i] = 0;
+    const safe = i !== lead || ok;
+    if (!safe) { G.o++; return; }
+    if (i === 2) runs++; else b[i + 1] = 1;
+  });
+  return [wild ? "stealErr" : ok ? (lead === 2 ? "stealHome" : "stealOk") : "stealFail", runs, ok];
+}
+function pickoff(i) {                      // 你當投手時牽制 i 壘(0:一壘)的跑者,結果在牽制畫面播完時顯示
+  if (!G || youBat() || G.state !== "ready" || !G.bases[i] || G.picks >= PICK_MAX) return;
   G.picks++;
-  const out = Math.random() < (G.cpuLead ? .45 : .08);
-  const i = G.bases[1] && !G.bases[2] ? 1 : G.bases[0] && !G.bases[1] ? 0 : G.bases.lastIndexOf(1);   // 牽制離壘最遠的跑者
-  const lead = !!G.cpuLead;
+  const lead = Array.isArray(G.cpuLead) ? G.cpuLead.includes(i) : !!G.cpuLead;   // 牽制到正要盜壘的那位才容易抓到
+  const out = Math.random() < (lead ? .45 : .08);
   const wild = !out && Math.random() < ERR;          // 牽制暴傳:跑者趁機往前一個壘包
   let wildRun = 0;
   if (out) { G.bases[i] = 0; G.o++; }
@@ -533,7 +566,8 @@ function outcome(kind, extra) {
   let tk, col = "#fff", runs = 0, done = false;
   const sk = [];
   // 這一球有人盜壘:球沒打進場內(好球、壞球)才算;界外球跑者回原壘;保送和觸身球照推進
-  if (G.stealing && (kind === "strike" || (kind === "ball" && G.b < 3))) { const r = doSteal(); sk.push([r]); if (G.stealAnim) G.stealAnim.res = r; }
+  let stealRuns = 0;
+  if (G.stealing && (kind === "strike" || (kind === "ball" && G.b < 3))) { const r = doSteal(G.stealing); sk.push([r[0]]); stealRuns = r[1]; if (G.stealAnim) { G.stealAnim.res = r[0]; G.stealAnim.ok = r[2]; } }
   else if (G.stealing && G.stealAnim && kind === "foul") G.stealAnim.back = NOW();   // 界外球:跑者回原壘
   G.stealing = false;
   if (kind === "hbp") { tk = "hbp"; runs = walk(); done = true; col = "#ff9a3d"; G.ouch = NOW(); }
@@ -552,6 +586,7 @@ function outcome(kind, extra) {
     if (navigator.vibrate && youBat()) navigator.vibrate(kind === "hr" ? [40, 60, 40] : 30);
   }
   if (done) { G.b = 0; G.s = 0; G.nextBatter = true; }
+  runs += stealRuns;
   if (runs) {
     runs = Math.min(runs, RUN_CAP - G.halfRuns);
     G.score[youBat() ? "you" : "cpu"] += runs; G.halfRuns += runs; sk.push(["runs", { n: runs }]);
@@ -691,6 +726,12 @@ function makeReplay(kind, dir, st, err) {
   const stop = roll ? T + .6 : T;                          // 球停下來的時間
   const pick = out ? T : kind === "hr" ? null : Math.max(stop, arrive);
   const thr = pick == null ? null : { at: pick + .15, to: throwTo || 2, d: .55 };
+  // 接傳球的人:一壘是一壘手(他自己接到球就由投手補位)、二壘看球在哪邊由游擊或二壘手補位
+  if (thr) {
+    const right = (out ? land : (roll || land))[0] > 0;
+    thr.cover = thr.to === 1 ? (who === "1B" ? "P" : "1B") : thr.to === 2 ? (right ? "SS" : "2B") : thr.to === 3 ? (who === "3B" ? "SS" : "3B") : "C";
+    if (thr.cover === who) thr.cover = thr.to === 2 ? (right ? "2B" : "SS") : "P";
+  }
   let dur = kind === "hr" ? T + 1.1 : Math.min(3.4, thr.at + thr.d + .35);
   // 等跑者跑到壘包再結束(全壘打繞完四個壘包,最多 7 秒)
   const nAdv = err ? 1 : HIT[kind] || 0;
@@ -715,6 +756,8 @@ function replayBall(r, tau) {
   if (r.roll) { const u = Math.min(1, (tau - r.T) / .6), e = 1 - (1 - u) * (1 - u); return [r.land[0] + (r.roll[0] - r.land[0]) * e, r.land[1] + (r.roll[1] - r.land[1]) * e, 0]; }
   return [r.land[0], r.land[1], 0];
 }
+// 補位接球的人站在壘包內野那一側一點點
+function coverSpot(n) { const bg = BASE[n]; return n === 2 ? [bg[0], bg[1] - .8] : n === 0 || n === 4 ? [0, -1.2] : [bg[0] * .93, bg[1] * .97]; }
 function fielderPos(r, tau) {
   const d = Math.max(0, (tau - .2) * r.spd), dx = r.goal[0] - r.f0[0], dy = r.goal[1] - r.f0[1], L = Math.hypot(dx, dy) || 1, k = Math.min(1, d / L);
   return [r.f0[0] + dx * k, r.f0[1] + dy * k];
@@ -728,7 +771,7 @@ function runnerPos(rn, tau) {
 
 function afterResult() {
   if (G.nextBatter) { G.order[youBat() ? "you" : "cpu"]++; G.nextBatter = false; G.picks = 0; }
-  G.cpuLead = undefined; G.stealReq = false; G.pickAnim = null; G.shown = null; G.stealAnim = null;
+  G.cpuLead = undefined; G.stealReq = []; G.pickAnim = null; G.shown = null; G.stealAnim = null;
   G.ump = null; G.ouch = 0;
   G.res = null; G.pitch = null; G.cross = null; G.aiSwing = null; G.swing = null; G.hit = null; G.hitArgs = null; G.replay = null;
   updateHud();
@@ -844,7 +887,7 @@ function setTip(now) {
   let m = "";
   if (tipFlash > now) m = tipMsg;
   else if (G.state === "ready" && G.foeAim) m = T(G.hold ? "net.aimHold" : "net.aim");
-  else if (G.state === "ready") m = G.stealReq ? T("stealOn") : T(G.net && G.hold ? "net.waitPitch" : "tReady");
+  else if (G.state === "ready") m = G.stealReq.length ? T("stealOn") : T(G.net && G.hold ? "net.waitPitch" : "tReady");
   else if (G.state === "windup") m = T(G.hold ? "tWind" : "tNeed");
   else if (G.state === "pitch") m = G.swing ? "" : T(G.hold ? "tSwipe" : "tNeed");
   if ($("tip").textContent !== m) $("tip").textContent = m;
@@ -864,31 +907,52 @@ $("pitches").addEventListener("click", e => {
 // 盜壘(你打擊、壘上有人)、牽制(你投球、壘上有人)按鈕:有需要才出現,浮在下方按鈕列上面
 function floatBtns() {
   $("pauseBtn").style.top = (cv.offsetTop + 6) + "px";
-  const st = $("stealBtn"), pk = $("pickBtn"), bottom = $("bar").offsetHeight + 10 + "px";
+  const st = $("stealBox"), pk = $("pickBox"), bottom = $("bar").offsetHeight + 10 + "px";
   const showSteal = !!(G && youBat() && canSteal() && (G.state === "ready" || G.state === "windup"));
   const showPick = !!(G && !youBat() && onBase() && G.state === "ready");
   if (st.hidden === showSteal) st.hidden = !showSteal;
   if (pk.hidden === showPick) pk.hidden = !showPick;
   pk.style.bottom = bottom;
   if (showSteal) {
-    const t = T("steal").replace(" ", "\n") + (G.stealReq ? "\n✓" : ""); if (st.textContent !== t) st.textContent = t; st.classList.toggle("on", !!G.stealReq);
-    st.classList.add("side");                                           // 打者左邊、大約胸口的高度
-    const sc = cv.clientWidth / LW; st.style.top = Math.round(cv.offsetTop + (plateY - 175 * CELL / 44) * sc) + "px";
+    // 一壘、二壘、三壘有人就各有一顆按鈕(三壘那顆是盜本壘),按哪顆就是那位跑者要跑
+    const sel = stealSet(G.stealReq);
+    st.querySelectorAll(".sb").forEach(b => {
+      const i = +b.dataset.b, show = !!G.bases[i];
+      if (b.hidden === show) b.hidden = !show;
+      if (!show) return;
+      const t = T("stealB" + i) + (sel.includes(i) ? " ✓" : "");
+      if (b.textContent !== t) b.textContent = t;
+      b.classList.toggle("on", sel.includes(i));
+    });
+    const sc = cv.clientWidth / LW; st.style.top = Math.round(cv.offsetTop + (plateY - 215 * CELL / 44) * sc) + "px";
   }
-  if (showPick) { const left = PICK_MAX - G.picks, t = T("pick") + "(" + T("pickLeft", { n: left }) + ")"; if (pk.textContent !== t) pk.textContent = t; pk.disabled = left <= 0; }
+  if (showPick) {                                                       // 一、二、三壘有人就各有一顆牽制按鈕
+    const left = PICK_MAX - G.picks, lt = T("pickLeft", { n: left });
+    if ($("pickLeft").textContent !== lt) $("pickLeft").textContent = lt;
+    pk.querySelectorAll(".pb").forEach(b => {
+      const i = +b.dataset.b, show = !!G.bases[i];
+      if (b.hidden === show) b.hidden = !show;
+      const t = T("pickB" + i); if (b.textContent !== t) b.textContent = t;
+      b.disabled = left <= 0;
+    });
+  }
 }
-$("stealBtn").addEventListener("click", () => {
-  if (!G || !youBat() || !canSteal()) return;
-  G.stealReq = !G.stealReq;
+$("stealBox").addEventListener("click", e => {
+  const b = e.target.closest(".sb"); if (!b || !G || !youBat()) return;
+  const i = +b.dataset.b, cur = stealSet(G.stealReq);
+  // 取消一位:後面因為他才跟著跑的人也一起取消
+  // 取消一位:後面緊跟著他、要跑進他壘包的跑者也一起取消;前面的跑者照舊
+  const chained = j => { for (let k = j; k < i; k++) if (!G.bases[k + 1]) return false; return true; };
+  G.stealReq = cur.includes(i) ? stealSet(cur.filter(j => j > i || (j < i && !chained(j)))) : stealSet(cur.concat([i]));
   if (G.net) G.net.conn.send({ t: "lead", on: G.stealReq });     // 投手畫面會看到「跑者離壘很遠」
 });
-$("pickBtn").addEventListener("click", pickoff);
+$("pickBox").addEventListener("click", e => { const b = e.target.closest(".pb"); if (b) pickoff(+b.dataset.b); });
 
 // ---------- 主迴圈 ----------
 function update(now) {
   if (G.state === "banner" && now >= G.bannerUntil) { $("banner").hidden = true; G.state = "ready"; updateHud(); }
   if (G.state === "windup" && now >= G.windEnd) launch(now);
-  if (G.state === "ready" && !youBat() && !G.net && G.cpuLead === undefined) G.cpuLead = canSteal() && Math.random() < CPU_TRY[level];
+  if (G.state === "ready" && !youBat() && !G.net && G.cpuLead === undefined) G.cpuLead = Math.random() < CPU_TRY[level] ? cpuStealSet() : [];
   if (G.net && G.netPitch && youBat() && G.state === "ready") { const np = G.netPitch; G.netPitch = null; startWindup(np, np.wind); }
   floatBtns();
   if (autoPitch && !youBat() && G.state === "ready" && !G.aim) {
@@ -1449,8 +1513,8 @@ function drawRunnersU(now) {
   [2, 1, 0].forEach(i => {
     if (!bases[i]) return;
     let pos = LEAD_U[i], run = 0, slide = 0;
-    if (sa && (sa.i === i || (sa.i === 1 && i === 0))) {                   // 二壘跑者盜三壘時,一壘跑者也一起跑(雙盜壘)                                                // 盜壘:投手一投球就往下一個壘包衝,最後滑壘
-      const go = t => Math.min(1, Math.max(0, t / STEAL_MS));
+    if (sa && sa.set && sa.set.includes(i)) {                              // 盜壘:投手一投球就往下一個壘包衝,起步慢、越跑越快,最後滑壘
+      const go = t => { const u = Math.min(1, Math.max(0, t / STEAL_MS)); return u * u * (1.6 - .6 * u); };
       let k = go(now - sa.t0);
       if (sa.back) { const k0 = go(sa.back - sa.t0); k = Math.max(0, k0 - (now - sa.back) / 700); }
       const to = BASE[i + 2];
@@ -1461,8 +1525,24 @@ function drawRunnersU(now) {
     const q = P(pos[0], pos[1]), s = q.k * 4.4 / 37;
     runnerU(q.x, q.y, s, col, now, run, slide, -1);   // 一壘 → 二壘 → 三壘在畫面上都是往左跑
   });
+  // 盜壘:補位的野手跑到壘包;球到本壘後捕手傳給他
+  if (sa && sa.set && sa.lead < 2 && !sa.back) {
+    const def = youBat() ? CPU : YOU, t = now - sa.t0;
+    STEAL_COVER[sa.lead].forEach(([k, bag]) => {
+      const f = FPOS[k], u = Math.min(1, Math.max(0, (t - 300) / 1300)), e = u * u * (3 - 2 * u);
+      const pos = [f[0] + (bag[0] - f[0]) * e, f[1] + (bag[1] - f[1]) * e], q = P(pos[0], pos[1]);
+      runnerU(q.x, q.y, q.k * 4.4 / 37, def, now, u > 0 && u < 1 ? 1 : 0, 0, bag[0] < f[0] ? -1 : 1);
+    });
+    const arr = G.pitch ? G.pitch.travel : 1400, th = (t - arr - 150) / 700;
+    if (th > 0 && th < 1) {
+      const to = STEAL_COVER[sa.lead][0][1], a = P(0, -1), b = P(to[0], to[1] + .6);
+      ball(a.x + (b.x - a.x) * th, a.y + (b.y - a.y) * th - Math.sin(Math.PI * th) * 14, Math.max(2, 4 - 2 * th));
+    }
+  }
 }
-const STEAL_MS = 1900;   // 盜壘跑到下一個壘包要多久(打擊畫面)
+const STEAL_MS = 2600;   // 盜壘跑到下一個壘包要多久(打擊畫面)
+// 盜壘時去壘包補位接球的守備員:盜二壘是游擊手、盜三壘是三壘手(盜本壘由捕手在本壘接)
+const STEAL_COVER = { 0: [["SS", [-1.5, 37.5]]], 1: [["3B", [-18.2, 20.8]]], 2: [] };
 // 打擊畫面的小跑者:平常是離壘準備姿勢;run:跑步;slide:滑壘(0~1);dir:往畫面左(-1)或右(1)跑
 function runnerU(x, f, s, col, now, run, slide, dir) {
   ell(x, f + .5 * s, 8 * s, 2 * s, "rgba(0,0,0,.25)");
@@ -1559,15 +1639,24 @@ function drawFieldP() {
   const g = ctx.createLinearGradient(0, top, 0, LH);
   g.addColorStop(0, "#2f8a4c"); g.addColorStop(1, "#3ea35c");
   ctx.fillStyle = g; ctx.fillRect(0, top, LW, LH - top);
-  // 內野:和擊球後的俯視畫面用同一套球場尺寸(公尺),從投手丘後上方往本壘看(一壘在左、三壘在右)
-  const P = pProj(top), poly2 = (pts, c) => { const q = P.clip(pts); if (q.length > 2) poly(q.map(v => P(v[0], v[1])), c); };
-  const dirt = [[-4, -4], [4, -4]];                                         // 紅土:以投手丘為圓心的大弧,兩側沿邊線外側回到本壘
-  for (let a = 1.25; a >= -1.25; a -= .05) { const q = polar(29, a); dirt.splice(1, 0, [q[0], 18.4 + q[1]]); }
-  poly2(dirt, "#c98b55");
-  poly2([[0, 3], [16.5, 19.4], [0, 35.8], [-16.5, 19.4]], "#2f8a4c");        // 內野草地
-  [-1, 1].forEach(sd => { const q = P.clip([[0, 0], [sd * 69.3, 69.3], [sd * 69.3, 69.3]]); if (q.length > 1) { const a = P(q[0][0], q[0][1]), b = P(q[1][0], q[1][1]); line(a.x, a.y, b.x, b.y, 2, "rgba(255,255,255,.85)"); } });   // 邊線
-  [BASE[1], BASE[3]].forEach(b => { if (b[1] < P.near) { const q = P(b[0], b[1]), w = q.k * .9; rr(q.x - w, q.y - w * .35, w * 2, w * .7, 2, "#fff"); } });   // 一、三壘
-  poly2(Array.from({ length: 36 }, (_, j) => [Math.sin(j / 36 * Math.PI * 2) * 2.7, 18.4 + Math.cos(j / 36 * Math.PI * 2) * 2.7]), "#c98b55");   // 投手丘
+  // 內野:鏡頭在投手丘正後方、對著本壘,所以畫面以本壘為中心左右對稱。一壘、三壘在畫面外
+  const cx = PZX, hy = PPLATE + 3, D = LH - hy;                             // 本壘在畫面的位置,往下到畫面底就是靠近鏡頭
+  const spread = 1.25;                                                      // 邊線往鏡頭這邊張開的斜率(越近越開)
+  const at = (u, side) => [cx + side * spread * D * u, hy + D * u];        // 邊線上、離本壘 u(0~1)的點
+  [-1, 1].forEach(sd => {                                                   // 本壘到一壘、三壘的紅土跑道:越近越寬
+    const n = 14, pts = [];
+    for (let j = 0; j <= n; j++) { const u = j / n, q = at(u, sd), w = 3 + 46 * u; pts.push({ x: q[0] - w * .9, y: q[1] }); }
+    for (let j = n; j >= 0; j--) { const u = j / n, q = at(u, sd), w = 3 + 46 * u; pts.push({ x: q[0] + w * .9, y: q[1] }); }
+    poly(pts, "#c98b55");
+  });
+  ell(cx, hy + 6, 74, 24, "#c98b55");                                       // 本壘四周的紅土圓
+  [-1, 1].forEach(sd => { const q = at(1.2, sd); line(cx, hy + 2, q[0], q[1], 2.2, "rgba(255,255,255,.9)"); });   // 邊線
+  [-1, 1].forEach(sd => {                                                   // 打擊區白線
+    const x0 = cx + sd * 24, x1 = cx + sd * 48;
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.moveTo(x0, hy - 9); ctx.lineTo(x1, hy - 9); ctx.lineTo(x1 + sd * 4, hy + 18); ctx.lineTo(x0 + sd * 3, hy + 18); ctx.closePath(); ctx.stroke();
+  });
+  ell(cx, LH + 40, 170, 120, "#c98b55");                                    // 投手丘(鏡頭就在投手丘後上方,只看到前緣)
   ctx.fillStyle = "#fff"; ctx.beginPath();                                  // 本壘板(尖端朝捕手)
   ctx.moveTo(PZX - 17, PPLATE + 8); ctx.lineTo(PZX + 17, PPLATE + 8); ctx.lineTo(PZX + 17, PPLATE + 3); ctx.lineTo(PZX, PPLATE - 3); ctx.lineTo(PZX - 17, PPLATE + 3); ctx.closePath(); ctx.fill();
 }
@@ -1801,7 +1890,7 @@ function drawPitcherView(now) {
     ball(b.x, b.y, b.r);
   }
   drawPitcherBack(now);
-  if (G && !youBat() && G.cpuLead && G.state === "ready") label(T("lead"), 80, PPLATE + 56, "#ffd23f", 14);
+  if (G && !youBat() && leadOn() && G.state === "ready") label(T("lead"), 80, PPLATE + 56, "#ffd23f", 14);
   if (G && G.state === "ready" && !G.aim && !autoPitch) label(T("tAim"), LW / 2, PZY - PCELL * 2.7 - 7, "#fff", 14);
 }
 
@@ -1897,10 +1986,17 @@ function drawWide(now) {
   // 守備員、跑者(遠的先畫)
   const people = [];
   Object.keys(FPOS).forEach(k => {
+    if (r.thr && r.thr.cover === k && k !== r.who) {                      // 補位:跑到要接傳球的壘包旁邊,球到了就接住
+      const bag = coverSpot(r.thr.to), f = FPOS[k], u = Math.min(1, Math.max(0, (tau - .15) / Math.max(.4, r.thr.at + r.thr.d - .25))), e = u * u * (3 - 2 * u);
+      const p = [f[0] + (bag[0] - f[0]) * e, f[1] + (bag[1] - f[1]) * e], dx = fpt(bag[0], bag[1]).x - fpt(f[0], f[1]).x;
+      people.push({ p, col: r.defense, ball: tau >= r.thr.at + r.thr.d, run: u > 0 && u < 1, dir: dx < 0 ? -1 : 1 });
+      return;
+    }
     const p = k === r.who ? fielderPos(r, tau) : FPOS[k];
     const moving = k === r.who && tau > .2 && Math.hypot(p[0] - r.goal[0], p[1] - r.goal[1]) > .3;
     const dx = k === r.who ? fpt(r.goal[0], r.goal[1]).x - fpt(p[0], p[1]).x : 0;
-    people.push({ p, col: r.defense, ball: k === r.who && (r.out ? tau >= r.T : r.pick != null && tau >= r.pick), run: moving, dir: dx < 0 ? -1 : 1 });
+    const thrown = r.thr && r.thr.cover && r.thr.cover !== k && tau >= r.thr.at;   // 傳出去以後手上就沒球了
+    people.push({ p, col: r.defense, ball: k === r.who && !thrown && (r.out ? tau >= r.T : r.pick != null && tau >= r.pick), run: moving, dir: dx < 0 ? -1 : 1 });
   });
   r.runners.forEach(rn => { let p = runnerPos(rn, tau); const prog = rn.from + Math.max(0, tau - .25) / BASE_SEC, done = prog >= rn.to;
     // 出局的打者踩過一壘後,慢跑回一壘側休息區
@@ -2175,7 +2271,7 @@ function onNet(net, m) {
     const was = G.foeAim; G.foeAim = !!m.on;
     if (G.foeAim && !was && G.state === "ready" && navigator.vibrate) navigator.vibrate(40);
   } else if (m.t === "lead" && !youBat()) {
-    G.cpuLead = !!m.on;
+    G.cpuLead = Array.isArray(m.on) ? m.on.filter(i => i === 0 || i === 1 || i === 2) : m.on ? cpuStealSet() : [];
   } else if (m.t === "sync" && m.res && Array.isArray(m.res.k)) {
     applySync(m);
   } else if (m.t === "again") {
@@ -2191,7 +2287,7 @@ function netSync(u) {
   const now = NOW(), R = t => t - now, r = G.res, rp = G.replay;
   G.net.conn.send({
     t: "sync", sc: [G.score.you, G.score.cpu], b: G.b, s: G.s, o: G.o, bases: G.bases.slice(), hr: G.halfRuns, nb: G.nextBatter, picks: G.picks,
-    lead: youBat() ? !!G.stealReq : !!G.cpuLead, cross: G.cross, u,
+    lead: youBat() ? G.stealReq.slice() : Array.isArray(G.cpuLead) ? G.cpuLead.slice() : [], cross: G.cross, u,
     res: { k: r.k, col: r.col, t0: R(r.t0), until: R(r.until) },
     hit: G.hitArgs && G.hit ? { kind: G.hitArgs.kind, dir: G.hitArgs.dir, start: R(G.hit.start) } : null,
     rp: rp ? Object.assign({}, rp, { st: R(rp.st), showAt: R(rp.showAt), end: R(rp.end) }) : null,
@@ -2204,7 +2300,8 @@ function applySync(m) {
   const now = NOW(), A = t => t + now;
   G.score = { you: m.sc[1] | 0, cpu: m.sc[0] | 0 };
   G.b = m.b | 0; G.s = m.s | 0; G.o = m.o | 0; G.bases = (m.bases || [0, 0, 0]).slice(0, 3).map(x => x ? 1 : 0); G.halfRuns = m.hr | 0; G.nextBatter = !!m.nb; G.picks = m.picks | 0;
-  if (youBat()) G.stealReq = !!m.lead; else G.cpuLead = !!m.lead;
+  const ld = Array.isArray(m.lead) ? m.lead.filter(i => i === 0 || i === 1 || i === 2) : [];
+  if (youBat()) G.stealReq = ld; else G.cpuLead = ld;
   G.stealing = false; G.netPitch = null; G.hold = null; G.aim = null; G.foeAim = false;
   G.cross = m.cross || null; G.swing = null; G.aiSwing = null; G.hit = null; G.hitArgs = null; G.replay = null; G.pickAnim = null; G.ump = null;
   if (G.pitch) G.pitch.done = true;

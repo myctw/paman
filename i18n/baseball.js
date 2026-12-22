@@ -164,7 +164,14 @@ I18N.add({
   "bb.shareLose": "我在小小棒球王({inn}・{lv})以 {y}:{c} 輸給電腦,下次一定贏回來!⚾",
   "bb.shareDraw": "我在小小棒球王({inn}・{lv})和電腦 {y}:{c} 打成平手!⚾",
   "bb.shareStatsTxt": "來看看我在小小棒球王的戰績!⚾",
-  "bb.shareSaved": "圖片已下載,在 Threads 發文時加上這張圖片就可以了"
+  "bb.shareSaved": "圖片已下載,在 Threads 發文時加上這張圖片就可以了",
+  "bb.stealB0": "盜壘\n一壘",
+  "bb.stealB1": "盜壘\n二壘",
+  "bb.stealB2": "盜壘\n三壘",
+  "bb.stealHome": "盜回本壘!得分!",
+  "bb.pickB0": "牽制\n一壘",
+  "bb.pickB1": "牽制\n二壘",
+  "bb.pickB2": "牽制\n三壘"
  },
  "zh-Hans": {
   "bb.net.aim": "⚾ 投手准备投球了!快按住打者",
@@ -330,7 +337,14 @@ I18N.add({
   "bb.shareLose": "我在小小棒球王({inn}・{lv})以 {y}:{c} 输给电脑,下次一定赢回来!⚾",
   "bb.shareDraw": "我在小小棒球王({inn}・{lv})和电脑 {y}:{c} 打成平局!⚾",
   "bb.shareStatsTxt": "来看看我在小小棒球王的战绩!⚾",
-  "bb.shareSaved": "图片已下载,在 Threads 发帖时加上这张图片就可以了"
+  "bb.shareSaved": "图片已下载,在 Threads 发帖时加上这张图片就可以了",
+  "bb.stealB0": "盗垒\n一垒",
+  "bb.stealB1": "盗垒\n二垒",
+  "bb.stealB2": "盗垒\n三垒",
+  "bb.stealHome": "盗回本垒!得分!",
+  "bb.pickB0": "牵制\n一垒",
+  "bb.pickB1": "牵制\n二垒",
+  "bb.pickB2": "牵制\n三垒"
  },
  "en": {
   "bb.net.aim": "⚾ The pitcher is getting ready! Hold the batter now",
@@ -496,7 +510,14 @@ I18N.add({
   "bb.shareLose": "I lost {y}-{c} to the CPU in Little Baseball Star ({inn}, {lv}). Next time! ⚾",
   "bb.shareDraw": "I tied the CPU {y}-{c} in Little Baseball Star ({inn}, {lv})! ⚾",
   "bb.shareStatsTxt": "Check out my Little Baseball Star record! ⚾",
-  "bb.shareSaved": "Image downloaded. Attach it to your Threads post"
+  "bb.shareSaved": "Image downloaded. Attach it to your Threads post",
+  "bb.stealB0": "Steal\n1B",
+  "bb.stealB1": "Steal\n2B",
+  "bb.stealB2": "Steal\n3B",
+  "bb.stealHome": "Stole home! Run scores!",
+  "bb.pickB0": "Pick off\n1B",
+  "bb.pickB1": "Pick off\n2B",
+  "bb.pickB2": "Pick off\n3B"
  },
  "ja": {
   "bb.net.aim": "⚾ ピッチャーが投げる準備をしています!バッターを押さえて",
@@ -662,7 +683,14 @@ I18N.add({
   "bb.shareLose": "ちびっこ野球王({inn}・{lv})で {y}対{c} でCPUに負けた…次は勝つ!⚾",
   "bb.shareDraw": "ちびっこ野球王({inn}・{lv})でCPUと {y}対{c} の引き分け!⚾",
   "bb.shareStatsTxt": "ちびっこ野球王のわたしの戦績!⚾",
-  "bb.shareSaved": "画像を保存しました。Threads の投稿に添付してください"
+  "bb.shareSaved": "画像を保存しました。Threads の投稿に添付してください",
+  "bb.stealB0": "盗塁\n一塁",
+  "bb.stealB1": "盗塁\n二塁",
+  "bb.stealB2": "盗塁\n三塁",
+  "bb.stealHome": "ホームスチール成功!得点!",
+  "bb.pickB0": "牽制\n一塁",
+  "bb.pickB1": "牽制\n二塁",
+  "bb.pickB2": "牽制\n三塁"
  },
  "ko": {
   "bb.net.aim": "⚾ 투수가 공을 던지려고 합니다! 타자를 누르세요",
@@ -828,6 +856,13 @@ I18N.add({
   "bb.shareLose": "꼬마 야구왕({inn}・{lv})에서 컴퓨터에게 {y}:{c}로 졌어요. 다음엔 꼭 이길 거예요! ⚾",
   "bb.shareDraw": "꼬마 야구왕({inn}・{lv})에서 컴퓨터와 {y}:{c} 무승부! ⚾",
   "bb.shareStatsTxt": "꼬마 야구왕 내 전적을 확인해 보세요! ⚾",
-  "bb.shareSaved": "이미지를 저장했어요. Threads 게시물에 첨부하세요"
+  "bb.shareSaved": "이미지를 저장했어요. Threads 게시물에 첨부하세요",
+  "bb.stealB0": "도루\n1루",
+  "bb.stealB1": "도루\n2루",
+  "bb.stealB2": "도루\n3루",
+  "bb.stealHome": "홈 스틸 성공! 득점!",
+  "bb.pickB0": "견제\n1루",
+  "bb.pickB1": "견제\n2루",
+  "bb.pickB2": "견제\n3루"
  }
 });
