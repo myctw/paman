@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261221"></script>
 <script src="i18n/common.js?v=20261220c"></script>
-<script src="i18n/baseball.js?v=20261222c"></script>
+<script src="i18n/baseball.js?v=20261222d"></script>
 <script src="i18n/about-baseball.js?v=e3c3998b"></script>
 <title>小小棒球王|免費線上棒球遊戲,可單人或和朋友連線對戰</title>
 <meta name="description" content="免費網頁棒球遊戲:主審視角打擊、投手視角投球,五種難度,可選三局、六局或完整九局。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線對戰,免安裝。">
@@ -586,6 +586,10 @@ function outcome(kind, extra) {
     if (navigator.vibrate && youBat()) navigator.vibrate(kind === "hr" ? [40, 60, 40] : 30);
   }
   if (done) { G.b = 0; G.s = 0; G.nextBatter = true; }
+  if (done && !G.net) {                       // 連續兩個打席都是觸身球 → 這個打席結束後雙方清板凳(連線對戰不做)
+    G.hbpRun = kind === "hbp" ? (G.hbpRun || 0) + 1 : 0;
+    if (G.hbpRun >= 2) { G.hbpRun = 0; G.brawlPending = true; }
+  }
   runs += stealRuns;
   if (runs) {
     runs = Math.min(runs, RUN_CAP - G.halfRuns);
@@ -770,6 +774,7 @@ function runnerPos(rn, tau) {
 }
 
 function afterResult() {
+  const brawl = G.brawlPending; G.brawlPending = false;
   if (G.nextBatter) { G.order[youBat() ? "you" : "cpu"]++; G.nextBatter = false; G.picks = 0; }
   G.cpuLead = undefined; G.stealReq = []; G.pickAnim = null; G.shown = null; G.stealAnim = null;
   G.ump = null; G.ouch = 0;
@@ -783,6 +788,7 @@ function afterResult() {
     else { if (G.inning === G.innings) return gameOver(); G.inning++; G.top = true; }
     return showBanner();
   }
+  if (brawl) return startBrawl();
   G.state = "ready"; updateHud();
 }
 function gameOver() {
@@ -889,6 +895,7 @@ function setTip(now) {
   else if (G.state === "ready") m = G.stealReq.length ? T("stealOn") : T(G.net && G.hold ? "net.waitPitch" : "tReady");
   else if (G.state === "windup") m = T(G.hold ? "tWind" : "tNeed");
   else if (G.state === "pitch") m = G.swing ? "" : T(G.hold ? "tSwipe" : "tNeed");
+  else if (G.state === "brawl") m = T("brawl");
   if ($("tip").textContent !== m) $("tip").textContent = m;
   $("tip").classList.toggle("warn", !!(G.foeAim && G.state === "ready" && tipFlash <= now));
 }
@@ -951,6 +958,7 @@ $("pickBox").addEventListener("click", e => { const b = e.target.closest(".pb");
 function update(now) {
   if (G.state === "banner" && now >= G.bannerUntil) { $("banner").hidden = true; G.state = "ready"; updateHud(); }
   if (G.state === "windup" && now >= G.windEnd) launch(now);
+  if (G.state === "brawl" && now >= G.brawl.end) { G.brawl = null; G.state = "ready"; updateHud(); }   // 比賽恢復
   if (G.state === "ready" && !youBat() && !G.net && G.cpuLead === undefined) G.cpuLead = Math.random() < CPU_TRY[level] ? cpuStealSet() : [];
   if (G.net && G.netPitch && youBat() && G.state === "ready") { const np = G.netPitch; G.netPitch = null; startWindup(np, np.wind); }
   floatBtns();
@@ -2093,10 +2101,76 @@ function figTorso(s, col, fd) {
   if (s > 1.5) line(fd * 1.4 * s, -.6 * s, fd * 1.7 * s, -5.4 * s, .18 * s, tone(col, .5));
 }
 
+// ---------- 清板凳 ----------
+// 連續兩個打席都是觸身球:比賽暫停 → 雙方球員從兩邊休息室衝出來 → 在本壘和投手丘之間互相推擠約 5 秒 → 走回休息室、比賽恢復
+const BRAWL_MS = 9600;
+const BR = { rush: .5, push: 2.8, back: 7.8 };   // 各階段開始的秒數
+function startBrawl() {
+  const R = Math.random, off = youBat() ? YOU : CPU, def = youBat() ? CPU : YOU, ppl = [];
+  const add = (col, side, from, delay, helmet) => ppl.push({ col, side, from, delay, helmet, to: [side * (.8 + R() * 3.4), 6 + R() * 10], ph: R() * 6 });
+  for (let i = 0; i < 9; i++) {                                            // 攻方從三壘側休息室、守方從一壘側休息室
+    add(off, -1, [-30 - R() * 5, 1 + R() * 6], BR.rush + R() * 1.1, false);
+    add(def, 1, [30 + R() * 5, 1 + R() * 6], BR.rush + R() * 1.1, false);
+  }
+  add(off, -1, [-1.2, 0], .15, true);                                      // 打者衝向投手
+  ["P", "C", "1B", "2B", "SS", "3B"].forEach(k => add(def, 1, FPOS[k].slice(), .3 + R() * .5, false));
+  ppl.push({ col: "#23272f", side: 0, from: [1, -2.5], delay: .4, to: [0, 9.5], ph: 1, ump: true });   // 主審、壘審跑過來勸架
+  ppl.push({ col: "#23272f", side: 0, from: [14, 24], delay: .8, to: [.4, 13.5], ph: 3, ump: true });
+  const now = NOW();
+  G.brawl = { t0: now, end: now + BRAWL_MS, ppl };
+  G.state = "brawl"; updateHud();
+}
+function drawBrawl(now) {
+  const t = (now - G.brawl.t0) / 1000;
+  const z = t < BR.push ? 0 : t < BR.push + .8 ? ease((t - BR.push) / .8) : t < BR.back ? 1 : Math.max(0, 1 - ease(Math.min(1, (t - BR.back) / .8)));
+  CAM = { x: 0, y: 12 - z * 1.5, k: 5.4 + z * 4.2 };                    // 推擠時鏡頭拉近
+  wideBg();
+  [-1, 1].forEach(sd => {                                                  // 兩邊的休息室(本壘兩側界外區)
+    const a = fpt(sd * 27, -2), b = fpt(sd * 40, -2), c = fpt(sd * 40, 8), d = fpt(sd * 27, 8);
+    poly([a, b, c, d], "#3a3f48");
+    const r1 = fpt(sd * 27, 8, 2.6), r2 = fpt(sd * 40, 8, 2.6); poly([d, c, r2, r1], "#1f5c34");   // 後牆
+    line(a.x, a.y, d.x, d.y, 2, "#c9ccd3");
+  });
+  const people = [];
+  G.brawl.ppl.forEach(p => {
+    let pos, run = 0, dir;
+    if (t < BR.back) {
+      const u = Math.max(0, Math.min(1, (t - p.delay) / 1.7)), e = ease(u);
+      pos = [p.from[0] + (p.to[0] - p.from[0]) * e, p.from[1] + (p.to[1] - p.from[1]) * e];
+      run = u > 0 && u < 1 ? now : 0;
+      dir = p.to[0] - p.from[0] < 0 ? -1 : 1;
+      if (t >= BR.push) {                                                  // 推擠:整群人一下往左、一下往右,還會上下擠動
+        const k = Math.min(1, (t - BR.push) / .4), sway = Math.sin((t - BR.push) * 4.2) * 1.1 * k;
+        pos = [pos[0] + sway + Math.sin(t * 9 + p.ph) * .25 * k, pos[1] + Math.sin(t * 7 + p.ph * 2) * .35 * k];
+        run = now + p.ph * 200; dir = p.ump ? (Math.sin(t * 3 + p.ph) < 0 ? -1 : 1) : -p.side;
+      }
+    } else {                                                               // 走回休息室(裁判回原位)
+      const u = Math.max(0, Math.min(1, (t - BR.back - p.ph * .05) / 1.5)), e = ease(u);
+      pos = [p.to[0] + (p.from[0] - p.to[0]) * e, p.to[1] + (p.from[1] - p.to[1]) * e];
+      run = u < 1 ? now : 0; dir = p.from[0] - p.to[0] < 0 ? -1 : 1;
+    }
+    p.cur = pos; people.push({ p: pos, col: p.col, run, dir, helmet: p.helmet });
+  });
+  if (t >= BR.push && t < BR.back) for (let i = 0; i < 7; i++) {           // 腳下揚起的塵土
+    const q = fpt(Math.sin(i * 2.1 + t * .8) * 3.5, 9 + Math.cos(i * 1.7 + t) * 4, .3);
+    ell(q.x, q.y, q.s * (2.5 + Math.sin(t * 3 + i)), q.s * 1.1, "rgba(201,139,85,.35)");
+  }
+  people.sort((a, b) => b.p[1] - a.p[1]).forEach(o => fig(o.p[0], o.p[1], o.col, false, o.run, o.helmet, o.dir, 0));
+  if (t >= BR.push && t < BR.back) for (let i = 0; i < 3; i++) {          // 頭上冒出的生氣符號
+    const k = Math.floor(t * 2.5) + i * 7, p = G.brawl.ppl[k % G.brawl.ppl.length];
+    if (p.ump) continue;
+    const q = fpt(p.cur[0], p.cur[1], 2.6); label(i % 2 ? "💢" : "💥", q.x, q.y - q.s * 6, "#fff", 16);
+  }
+  if (t < BR.push) label("⏸ " + T("brawlStop"), LW / 2, LH * .2, "#ffd23f", 32);
+  else if (t < BR.back) label(T("brawl"), LW / 2, LH * .2, "#ff7a7a", 20);
+  else label("▶ " + T("brawlEnd"), LW / 2, LH * .2, "#7dffa1", 32);
+  label(T("tv"), 58, 18, "#fff", 13);
+}
 function draw(now) {
   ctx.setTransform(S, 0, 0, S, 0, 0);
   if (G && G.pickAnim && now - G.pickAnim.t0 < 2200) drawPickoff(now);
   else if (G && G.replay && now >= G.replay.st && now < G.replay.end) drawWide(now);
+  else if (G && G.state === "brawl" && G.brawl) drawBrawl(now);
   else {
     if (pView()) drawPitcherView(now); else drawUmpireView(now);
     if (G && G.hit && (!G.replay || now < G.replay.st)) {          // 近景:球剛被打出去
