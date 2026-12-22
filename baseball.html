@@ -362,7 +362,7 @@ function applyLang() {
 // 打擊用主審視角(U):Z* 是九宮格;投球用投手視角(P):P* 是九宮格
 const LW = 360;
 let LH = 640, S = 1, CELL = 44, ZX = 200, ZY = 360, moundY = 170, horizonY = 110, plateY = 480, VPX = 190, VPY = 150, BX = 70, EX = 0, EY = 0;
-let PZX = 170, PZY = 260, PCELL = 34, PPLATE = 340, PBX = 290;
+let PZX = 170, PZY = 260, PCELL = 34, PPLATE = 340, PBX = 290, PITX = 104, PFOOT = 560, PU = 1.2;
 function layout() {
   const app = $("app"); app.style.height = Math.max(420, innerHeight - app.getBoundingClientRect().top - (window.scrollY || 0)) + "px";
   const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -372,11 +372,12 @@ function layout() {
   ZX = 205; ZY = LH * 0.575;
   horizonY = LH * 0.15; moundY = LH * 0.29;
   plateY = ZY + CELL * 2.55;
-  VPX = 196; VPY = moundY - 18;
+  VPX = 184; VPY = moundY - 18;          // 鏡頭稍微偏右,二壘才不會被投手擋住
   BX = ZX - CELL * 3.05;
   EX = (VPX - ZX) / CELL; EY = (VPY - ZY) / CELL;
   PCELL = Math.round(CELL * 0.8); PZX = 165; PZY = LH * 0.36;
   PPLATE = PZY + PCELL * 2.5; PBX = PZX + PCELL * 3.35;
+  PITX = 104; PFOOT = LH * .92; PU = LH * .4 / 185;          // 投手視角:投手站的位置和大小(鏡頭往後拉,看得到全身)
 }
 addEventListener("resize", layout);
 
@@ -431,7 +432,6 @@ function ballU(p, t) {
   return { x: VPX + (wx - EX) * CELL * s + o[0], y: VPY + (wy - EY) * CELL * s + o[1], r: 1 + 10 * s, s };
 }
 // 投手視角:球從自己手上往捕手飛,越來越小
-function handP() { return { x: 152, y: LH * 0.86 - 66 }; }
 function ballP(p, t) {
   const tt = Math.min(t, 1.04), K = 2.3, s = 1 / (1 + K * tt), e = (1 - s) / (1 - 1 / (1 + K));
   const h = handP(), T = scr(p.target.x, p.target.y), o = breakOff(PT[p.type].k, tt, 1);
@@ -796,7 +796,7 @@ function endPtr(e) {
     if (Math.abs(c.x) > 2.6 || Math.abs(c.y) > 2.6) { flashTip(T("tNear")); return netAim(false); }
     const t = { x: Math.max(-2.4, Math.min(2.4, c.x)), y: Math.max(-2.4, Math.min(2.4, c.y)) };
     if (PT[pitchSel].k === "tornado" && Math.random() < .3) { t.x += (Math.random() * 2 - 1) * .9; t.y += (Math.random() * 2 - 1) * .9; }
-    startWindup({ type: pitchSel, target: control(t) }, 620);
+    startWindup({ type: pitchSel, target: control(t) }, 950);
   }
 }
 cv.addEventListener("pointerup", endPtr);
@@ -894,7 +894,7 @@ function update(now) {
       G.autoAt = 0;
       const a = aiPitch(); let t = a.target;
       if (PT[pitchSel].k === "tornado" && Math.random() < .3) t = { x: t.x + (Math.random() * 2 - 1) * .9, y: t.y + (Math.random() * 2 - 1) * .9 };
-      startWindup({ type: pitchSel, target: t }, 620);
+      startWindup({ type: pitchSel, target: t }, 950);
     }
   }
   if (G.state === "pitch") {
@@ -1020,7 +1020,7 @@ function drawFieldU() {
   poly(dirt, "#c98b55");
   poly([[0, 3], [16.5, 19.4], [0, 35.8], [-16.5, 19.4]].map(q => P(q[0], q[1])), "#3c9a57");   // 內野草地
   [-1, 1].forEach(sd => { const a = P(0, 0), b = P(sd * 69.3, 69.3); line(a.x, a.y, b.x, b.y, 1.6, "rgba(255,255,255,.9)"); });   // 邊線
-  BASE.slice(1, 4).forEach(b => { const q = P(b[0], b[1]), w = q.k * .9; rr(q.x - w, q.y - w * .35, w * 2, w * .7, 1, "#fff"); });   // 一、二、三壘
+  BASE.slice(1, 4).forEach(b => { const q = P(b[0], b[1]), w = Math.max(3.5, q.k * 1.3); rr(q.x - w, q.y - w * .38, w * 2, w * .76, 1, "#fff"); });   // 一、二、三壘(畫得比實際大一點才看得到)
   { const c = P(0, 18.4), e = P(2.7, 18.4), f = P(0, 15.7), g2 = P(0, 21.1); ell(c.x, (f.y + g2.y) / 2, e.x - c.x, (f.y - g2.y) / 2, "#c98b55"); }   // 投手丘
   rr(VPX - 6, moundY - 2, 12, 3, 1, "#fff");                                // 投手板
   ctx.fillStyle = "#fff"; ctx.beginPath();
@@ -1438,8 +1438,37 @@ function drawZone(aimCell) {
   label(T(inZ ? "zone" : "ballZ"), p.x, p.y - 25, col, 14);
 }
 
+// 打擊畫面:壘上的跑者(離壘一小步、面向本壘的準備姿勢)。人物照投手的比例放大,遠的畫得小
+const LEAD_U = [[17.3, 21.5], [-2.6, 37.2], [-18.4, 17.6]];               // 一壘往二壘、二壘往三壘、三壘沿邊線往本壘
+function drawRunnersU(now) {
+  if (!G || !G.bases) return;
+  const P = uProj(), col = youBat() ? YOU : CPU;
+  [2, 1, 0].forEach(i => {
+    if (!G.bases[i]) return;
+    const q = P(LEAD_U[i][0], LEAD_U[i][1]), s = q.k * 4.4 / 37, x = q.x, f = q.y, sw = Math.sin(now / 260) * .6 * s;
+    ell(x, f + .5 * s, 8 * s, 2 * s, "rgba(0,0,0,.25)");
+    const hip = f - 14 * s;
+    seg([x - 2.6 * s, hip], [x - 5.5 * s, f - 7 * s], 3.6 * s, 3 * s, PANT_D); seg([x - 5.5 * s, f - 7 * s], [x - 6 * s, f - 1.2 * s], 2.6 * s, 2.2 * s, tone(col, -.2));   // 兩腳打開、膝蓋彎
+    seg([x + 2.6 * s, hip], [x + 5.5 * s, f - 7 * s], 3.6 * s, 3 * s, PANT); seg([x + 5.5 * s, f - 7 * s], [x + 6 * s, f - 1.2 * s], 2.6 * s, 2.2 * s, col);
+    line(x - 7.5 * s, f - .5 * s, x - 4.5 * s, f - .5 * s, 1.6 * s, SHOE); line(x + 4.5 * s, f - .5 * s, x + 7.5 * s, f - .5 * s, 1.6 * s, SHOE);
+    ell(x, hip - .5 * s, 4.6 * s, 2.6 * s, PANT);
+    const g = ctx.createLinearGradient(x - 7 * s, 0, x + 7 * s, 0);
+    g.addColorStop(0, tone(col, .25)); g.addColorStop(.5, col); g.addColorStop(1, tone(col, -.35));
+    ctx.fillStyle = g; ctx.beginPath();                                    // 身體前傾
+    ctx.moveTo(x - 4.8 * s, hip); ctx.lineTo(x - 6.5 * s, f - 25 * s); ctx.quadraticCurveTo(x, f - 27.5 * s, x + 6.5 * s, f - 25 * s); ctx.lineTo(x + 4.8 * s, hip); ctx.closePath(); ctx.fill();
+    line(x - 4.8 * s, hip - .6 * s, x + 4.8 * s, hip - .6 * s, 1.2 * s, "#1b1b20");
+    seg([x - 5.8 * s, f - 24 * s], [x - 7.5 * s + sw, f - 17 * s], 2.8 * s, 2.3 * s, col); circ(x - 7.6 * s + sw, f - 16.4 * s, 1.3 * s, SKIN);   // 雙手垂在膝前
+    seg([x + 5.8 * s, f - 24 * s], [x + 7.5 * s - sw, f - 17 * s], 2.8 * s, 2.3 * s, col); circ(x + 7.6 * s - sw, f - 16.4 * s, 1.3 * s, SKIN);
+    seg([x, f - 26 * s], [x, f - 28.5 * s], 2.6 * s, 2.4 * s, SKIN_S);
+    ctx.fillStyle = skinGrad(x, f - 31 * s, 4 * s); ctx.beginPath(); ctx.ellipse(x, f - 31 * s, 3.5 * s, 4.1 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, f - 32.6 * s, 4.2 * s, 3.4 * s, 0, Math.PI, 0); ctx.fill();   // 打擊頭盔
+    rr(x - 4.6 * s, f - 32.8 * s, 9.2 * s, 1.3 * s, .5 * s, tone(col, -.35));
+    circ(x - 1.3 * s, f - 30.6 * s, .55 * s, "#2a1d16"); circ(x + 1.3 * s, f - 30.6 * s, .55 * s, "#2a1d16");
+  });
+}
 function drawUmpireView(now) {
   drawFieldU();
+  drawRunnersU(now);
   drawPitcherFar(now, CPU);
   drawZone(null);
   const pp = G && G.pitch;
@@ -1467,13 +1496,13 @@ function drawUmpireView(now) {
 
 // ---------- 投手視角(投球) ----------
 // 投手畫面的透視投影:球場座標(公尺,本壘 (0,0))→ 畫面。鏡頭在投手丘後上方往本壘看:本壘板落在 (PZX, PPLATE+3)、
-// 投手丘中心落在畫面下緣外 (LW/2, LH+30)、本壘後方 12 公尺落在擋球牆底 top;邊線在畫面 86% 高處出畫面左右緣
+// 投手丘中心落在投手腳下 (PITX, PFOOT+6)、本壘後方 12 公尺落在擋球牆底 top;邊線在畫面 86% 高處出畫面左右緣
 function pProj(top) {
-  const a = PPLATE + 3, b = LH + 30, hzOf = Yc => (a * Yc - b * Yc + 18.4 * b) / 18.4;
+  const a = PPLATE + 3, b = PFOOT + 6, hzOf = Yc => (a * Yc - b * Yc + 18.4 * b) / 18.4;
   let lo = 18.6, hi = 200;                                                   // 二分法找鏡頭位置 Yc
   for (let n = 0; n < 50; n++) { const Yc = (lo + hi) / 2, hz = hzOf(Yc), A = (a - hz) * Yc; if (hz + A / (Yc + 12) > top) lo = Yc; else hi = Yc; }
   const Yc = (lo + hi) / 2, hz = hzOf(Yc), A = (a - hz) * Yc;
-  const EB = (LW / 2 - PZX) / (1 / (Yc - 18.4) - 1 / Yc), vx = PZX - EB / Yc;
+  const EB = (PITX - PZX) / (1 / (Yc - 18.4) - 1 / Yc), vx = PZX - EB / Yc;
   const zE = A / (LH * .86 - hz), YE = Yc - zE, B = (vx + EB / zE + 40) * zE / YE;
   const f = (X, Y) => { const z = Math.max(.2, Yc - Y); return { x: vx + EB / z - X * B / z, y: hz + A / z, k: B / z }; };
   f.near = Yc - 1;
@@ -1634,43 +1663,99 @@ function drawCatcher(now) {
   mitt(m.x, m.y, 16 * u, 0, true);
 }
 
+// ---------- 投手背影(投手視角,3D 骨架) ----------
+// 右投手,鏡頭在投手正後方偏高,看得到全身和整個投球動作。座標(公分):x 往畫面右(三壘側)、y 往上、z 往本壘(離鏡頭越遠)。
+// 面向角:0 = 胸口朝本壘、π/2 = 朝三壘(固定式和抬腿時側身)。hy/cy:骨盆和胸口的面向;lean:身體前傾
+// lf/rf:左右腳底;tl/tr:腳尖方向;lh/rh:手套和持球手;kL/kR、eL/eR:膝蓋、手肘往哪邊彎
+const PIT_KEY = {
+  set:  { pel: [0, 93, 16], hy: 1.45, cy: 1.5, lean: .04, lf: [2, 0, 36], rf: [0, 0, -2], tl: [.6, 0, .8], tr: [1, 0, 0], lh: [17, 122, 24], rh: [17, 120, 18], kL: [1, 0, .3], kR: [1, 0, 0], eL: [0, -1, .3], eR: [0, -1, -.3] },
+  lift: { pel: [-2, 97, 2], hy: 1.6, cy: 1.85, lean: -.04, lf: [24, 44, 14], rf: [0, 0, -2], tl: [.6, -.6, .4], tr: [1, 0, 0], lh: [12, 132, 10], rh: [13, 130, 4], kL: [1, 1, 0], kR: [1, 0, 0], eL: [0, -1, .3], eR: [0, -1, -.3] },
+  cock: { pel: [-2, 74, 70], hy: .7, cy: 1.35, lean: .12, lf: [-4, 0, 122], rf: [2, 6, 14], tl: [.25, 0, 1], tr: [.9, .3, 0], lh: [-16.4, 129.7, 137], rh: [27.6, 151.7, 18.7], kL: [0, 0, 1], kR: [.3, 0, 1], eL: [-.4, -1, 0], eR: [.2, -.4, -1] },
+  rel:  { pel: [0, 72, 84], hy: .1, cy: .15, lean: .5, lf: [-4, 0, 122], rf: [4, 16, 30], tl: [.25, 0, 1], tr: [.2, -.6, .8], lh: [-10, 108, 128], rh: [27.2, 156.1, 138.1], kL: [0, 0, 1], kR: [0, -.3, 1], eL: [-.6, -1, 0], eR: [.5, -.6, -.4] },
+  fol:  { pel: [-4, 62, 100], hy: -.35, cy: -.55, lean: 1, lf: [-4, 0, 122], rf: [10, 30, 78], tl: [.25, 0, 1], tr: [.3, -.8, .5], lh: [-45, 78, 100], rh: [-39.8, 47.9, 153.8], kL: [0, 0, 1], kR: [0, -.6, 1], eL: [-.4, -1, -.2], eR: [.6, .2, -.3] }
+};
+// 投球動作的時間軸:投球前(windup 0~1)固定式 → 抬腿 → 跨步、手臂往後拉 → 出手;出手後 0.26 秒收尾,停一下再回到固定式
+function pitcherPose(now) {
+  const K = PIT_KEY;
+  let seq = null, t = 0;
+  if (G && G.state === "windup") { seq = [[0, K.set], [.42, K.lift], [.8, K.cock], [1, K.rel]]; t = Math.max(0, Math.min(1, 1 - (G.windEnd - now) / G.windDur)); }
+  else if (G && G.pitch && now - G.pitch.start < 1500) { seq = [[0, K.rel], [260, K.fol], [850, K.fol], [1500, K.set]]; t = now - G.pitch.start; }
+  if (!seq) return { K: K.set, ball: false };
+  let i = 0; while (i < seq.length - 2 && t > seq[i + 1][0]) i++;
+  const a = seq[i], b = seq[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0] || 1)));
+  return { K: mixPose(a[1], b[1], ease(u)), ball: G.state === "windup" && t > .42 };
+}
+function pitProj() {
+  const U = PU;
+  return p => { const s = 1 / (1 + p[2] * .0015); return [PITX + (p[0] * s + p[2] * .12) * U, PFOOT - (p[1] * s + p[2] * .42) * U]; };
+}
+// 出手點:球從這裡飛向捕手
+function handP() { const q = pitProj()(PIT_KEY.rel.rh); return { x: q[0], y: q[1] }; }
 function drawPitcherBack(now) {
-  const x = 110, y = LH * .86;
-  let w = 0;
-  if (G && G.state === "windup") w = Math.max(0, 1 - (G.windEnd - now) / G.windDur);
-  const throwing = G && G.state === "pitch" && now - G.pitch.start < 260;
-  // 手臂:平常雙手在胸前合手套(從背後只看到手肘往外),投球時手套往前帶、右手舉高
-  const hp = handP(), mix = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k], q = ease(w);
-  let rh = mix([x + 6, y + 56], [hp.x, hp.y], q), re = mix([x + 60, y + 54], [x + 80, y + 2], q), k = 0;
-  if (throwing) { k = (now - G.pitch.start) / 260; rh = mix([hp.x, hp.y], [x + 22, y + 34], k); re = mix([x + 80, y + 2], [x + 64, y + 30], k); }
-  const gk = throwing ? 1 - k : q, gl = mix([x - 8, y + 56], [x - 92, y - 12], gk), le = mix([x - 60, y + 54], [x - 76, y + 22], gk);
-  const rs = [x + 38, y + 10], ls = [x - 38, y + 10];
-  const fore = () => {
-    seg(le, gl, 16, 13, SKIN_S); mitt(gl[0], gl[1], 18, -.3, false);
-    seg(re, rh, 16, 11, SKIN);
-    ctx.fillStyle = skinGrad(rh[0], rh[1], 9); ctx.beginPath(); ctx.arc(rh[0], rh[1], 9, 0, Math.PI * 2); ctx.fill();
-    if (w > .05 && !throwing) ball(rh[0], rh[1] - 6, 7);
+  const { K, ball: hasBall } = pitcherPose(now), pr = pitProj(), U = PU, col = YOU;
+  const nrm = a => [Math.sin(a), 0, Math.cos(a)], side = a => [Math.cos(a), 0, -Math.sin(a)];
+  const nH = nrm(K.hy), sH = side(K.hy), nC = nrm(K.cy), sC = side(K.cy);
+  const spine = [Math.sin(K.lean) * nC[0], Math.cos(K.lean), Math.sin(K.lean) * nC[2]];
+  const at = h => v3.add(K.pel, spine, h), chest = at(48);
+  const hL = v3.add(K.pel, sH, -9), hR = v3.add(K.pel, sH, 9), sL = v3.add(chest, sC, -18), sR = v3.add(chest, sC, 18);
+  const aL = v3.add(K.lf, [0, 8, 0]), aR = v3.add(K.rf, [0, 8, 0]);
+  const kL = joint3(hL, aL, 43, 42, K.kL), kR = joint3(hR, aR, 43, 42, K.kR);
+  const eL = joint3(sL, K.lh, 29, 27, K.eL), eR = joint3(sR, K.rh, 29, 27, K.eR);
+  const head = v3.add(v3.add(chest, spine, 20), nC, 2);
+  // 影子、投手板
+  rr(PITX - 13 * U, PFOOT - 2 * U, 26 * U, 4 * U, 1, "#fff");
+  { const f = pr([(K.lf[0] + K.rf[0]) / 2, 0, (K.lf[2] + K.rf[2]) / 2]); ell(f[0], f[1], 34 * U, 9 * U, "rgba(0,0,0,.25)"); }
+  const P = q => pr(q);
+  const leg = (h, k, a, ft, toe, far) => {
+    const H = P(h), N = P(k), A = P(a), t = v3.unit(toe), pc = far ? PANT_D : PANT;
+    const heel = P(v3.add(v3.add(ft, [0, 3, 0]), t, -6)), tip = P(v3.add(v3.add(ft, [0, 3, 0]), t, 17));
+    seg(heel, tip, 8 * U, 5.5 * U, SHOE);
+    seg(N, A, 13 * U, 8.6 * U, pc);
+    const sk = [N[0] + (A[0] - N[0]) * .5, N[1] + (A[1] - N[1]) * .5]; seg(sk, A, 10 * U, 8.4 * U, far ? tone(col, -.25) : tone(col, -.1));   // 長襪
+    seg(H, N, 19 * U, 13.5 * U, pc);
   };
-  fore();                                                                      // 前臂在身體前面,所以先畫
-  // 背:肩膀寬、往下收,球衣有皺褶和陰影
-  const g = ctx.createLinearGradient(x - 50, 0, x + 50, 0);
-  g.addColorStop(0, tone(YOU, .28)); g.addColorStop(.45, YOU); g.addColorStop(1, tone(YOU, -.4));
-  ctx.fillStyle = g; ctx.beginPath();
-  ctx.moveTo(x - 14, y - 12); ctx.quadraticCurveTo(x - 40, y - 8, x - 48, y + 12);
-  ctx.lineTo(x - 42, LH + 10); ctx.lineTo(x + 42, LH + 10); ctx.lineTo(x + 48, y + 12);
-  ctx.quadraticCurveTo(x + 40, y - 8, x + 14, y - 12); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "rgba(0,0,0,.14)"; ctx.beginPath(); ctx.ellipse(x + 18, y + 40, 8, 34, -.15, 0, Math.PI * 2); ctx.fill();
-  line(x - 12, y - 11, x + 12, y - 11, 3, tone(YOU, .45));                    // 領口滾邊
-  // 背號:白字加外框
-  ctx.font = "900 36px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const n = String(G ? pitNo("you") : 1);
-  ctx.lineWidth = 5; ctx.strokeStyle = tone(YOU, -.55); ctx.strokeText(n, x, y + 36);
-  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillText(n, x, y + 36);
-  // 脖子、頭(看到後腦和帽子後面)
-  seg([x, y - 4], [x, y - 20], 23, 20, SKIN_S);
-  headBack(x, y - 32, 21, YOU);
-  // 上臂和袖子蓋在身體外側
-  [[ls, le, tone(YOU, -.05)], [rs, re, YOU]].forEach(([a, c, cl]) => { seg(a, c, 21, 17, SKIN); seg(a, mix(a, c, .7), 25, 21, cl); });
+  // 身體:每個高度一個橢圓截面,投影出左右邊緣再連成平滑輪廓
+  const ring = (c, ax, n, A, D) => { const q = P(c), s = 1 / (1 + c[2] * .0015), w = Math.hypot(ax[0] * A, n[0] * D) * U * s; return [q[0] - w, q[0] + w, q[1]]; };
+  const body = (rs, fill) => {
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(rs[0][0], rs[0][2]);
+    const pts = rs.map(q => [q[0], q[2]]).concat(rs.slice().reverse().map(q => [q[1], q[2]]));
+    for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); ctx.closePath(); ctx.fill();
+  };
+  const grad = (r, c) => { const g = ctx.createLinearGradient(r[0], 0, r[1], 0); g.addColorStop(0, tone(c, .22)); g.addColorStop(.45, c); g.addColorStop(1, tone(c, -.38)); return g; };
+  const sM = v3.unit(v3.mix(sH, sC, .5)), nM = v3.unit(v3.mix(nH, nC, .5));
+  const pelvis = () => { const r = [ring(at(-14), sH, nH, 3, 3), ring(at(-10), sH, nH, 13, 10), ring(at(-3), sH, nH, 16.5, 12.5), ring(at(5), sH, nH, 16, 12.3), ring(at(13), sM, nM, 14.6, 10.6)]; body(r, grad(r[2], PANT)); };
+  const torso = () => {
+    const bl = ring(at(12), sM, nM, 14.8, 10.8), r = [bl, ring(at(20), sM, nM, 15, 11), ring(at(31), sC, nC, 17.5, 12), ring(at(42), sC, nC, 19, 12.5), ring(at(49), sC, nC, 17.5, 9.5), ring(at(54), sC, nC, 8, 6.5)];
+    body(r, grad(r[3], col));
+    line(bl[0] + U, bl[2], bl[1] - U, bl[2], 3.4 * U, "#1b1b20");          // 皮帶
+    const back = nC[2];                                                    // 胸口朝本壘時看到整片背和背號
+    if (back > .2 && G) {
+      const c = P(v3.add(at(34), nC, -12)), rx = Math.abs(sC[0]);
+      ctx.save(); ctx.globalAlpha = Math.min(1, (back - .2) * 4); ctx.translate(c[0], c[1]); ctx.scale(Math.max(.25, rx), 1);
+      ctx.font = `900 ${22 * U}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+      ctx.lineWidth = 3.4 * U; ctx.strokeStyle = tone(col, -.55); ctx.strokeText(String(pitNo("you")), 0, 0);
+      ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillText(String(pitNo("you")), 0, 0); ctx.restore();
+    }
+  };
+  const headD = () => { const n0 = P(at(52)), h = P(head); seg(n0, [h[0], h[1] + 5 * U], 11.5 * U, 10 * U, SKIN_S); headBack(h[0], h[1], 11.5 * U, col); };
+  const arm = (s, e, hd, far, glove) => {
+    const S = P(s), E = P(e), H = P(hd), mid = [S[0] + (E[0] - S[0]) * .6, S[1] + (E[1] - S[1]) * .6];
+    seg(E, H, 8.6 * U, 6 * U, far ? SKIN_S : SKIN);
+    seg(S, E, 10.5 * U, 8.6 * U, far ? SKIN_S : SKIN);
+    seg(S, mid, 14.5 * U, 12.5 * U, far ? tone(col, -.14) : col);           // 袖子
+    if (glove) mitt(H[0], H[1], 9.5 * U, -.3, false);
+    else { ctx.fillStyle = skinGrad(H[0], H[1], 4.6 * U); ctx.beginPath(); ctx.arc(H[0], H[1], 4.6 * U, 0, Math.PI * 2); ctx.fill(); if (hasBall) ball(H[0] + 1.5 * U, H[1] - 3 * U, 3.8 * U); }
+  };
+  // 由遠到近畫(z 越大離鏡頭越遠)
+  const z3 = (...ps) => ps.reduce((s, p) => s + p[2], 0) / ps.length;
+  const zT = z3(K.pel, chest);
+  [[z3(hL, kL, aL), () => leg(hL, kL, aL, K.lf, K.tl, aL[2] > aR[2])],
+   [z3(hR, kR, aR), () => leg(hR, kR, aR, K.rf, K.tr, aR[2] > aL[2])],
+   [zT + .2, pelvis], [zT, torso], [zT - .3, headD],
+   [z3(sL, eL, K.lh), () => arm(sL, eL, K.lh, sL[2] > sR[2], true)],
+   [z3(sR, eR, K.rh), () => arm(sR, eR, K.rh, sR[2] > sL[2], false)]
+  ].sort((a, b) => b[0] - a[0]).forEach(q => q[1]());
 }
 
 function drawPitcherView(now) {
