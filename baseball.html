@@ -812,7 +812,6 @@ cv.addEventListener("pointerdown", e => {
     if (!inBatter(p)) { if (G.state === "ready") flashTip(T("tPress")); return; }
     G.hold = { id: e.pointerId, pts: [p], moved: 0, start: p };
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-    if (G.state === "ready" && !G.net) startWindup(aiPitch(), 700 + Math.random() * 900);   // 連線時等對手投球
   } else if (G.state === "ready") {
     G.aim = { id: e.pointerId, p };
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
@@ -955,6 +954,10 @@ function update(now) {
   if (G.state === "ready" && !youBat() && !G.net && G.cpuLead === undefined) G.cpuLead = Math.random() < CPU_TRY[level] ? cpuStealSet() : [];
   if (G.net && G.netPitch && youBat() && G.state === "ready") { const np = G.netPitch; G.netPitch = null; startWindup(np, np.wind); }
   floatBtns();
+  if (youBat() && !G.net && G.state === "ready") {                         // 打擊時電腦自動投球(連線時等對手投球)
+    if (!G.batAt) G.batAt = now + 1300 + Math.random() * 900;
+    if (now >= G.batAt) { G.batAt = 0; startWindup(aiPitch(), 700 + Math.random() * 600); }
+  } else if (G.state !== "ready") G.batAt = 0;
   if (autoPitch && !youBat() && G.state === "ready" && !G.aim) {
     if (!G.autoAt) { G.autoAt = now + 700; netAim(true); }
     if (now >= G.autoAt) {
@@ -1509,7 +1512,7 @@ function drawZone(aimCell) {
 const LEAD_U = [[17.3, 21.5], [-2.6, 37.2], [-18.4, 17.6]];               // 一壘往二壘、二壘往三壘、三壘沿邊線往本壘
 function drawRunnersU(now) {
   if (!G || !G.bases) return;
-  const P = uProj(), col = youBat() ? YOU : CPU, bases = G.shown || G.bases, sa = G.stealAnim;
+  const P = uProj(), col = youBat() ? YOU : CPU, bases = playDone(now) ? G.bases : G.shown || G.bases, sa = G.stealAnim;
   [2, 1, 0].forEach(i => {
     if (!bases[i]) return;
     let pos = LEAD_U[i], run = 0, slide = 0;
@@ -1573,6 +1576,8 @@ function runnerU(x, f, s, col, now, run, slide, dir) {
   ctx.restore();
   if (slide) ell(x - dir * 5 * s, f, 7 * s * slide, 2 * s * slide, "rgba(201,139,85,.7)");   // 揚起的紅土
 }
+// 球打進場內、轉播畫面播完之後(等下一棒上場前):壘包照新的狀態畫,剛打完的打者已經上壘或出局,不再畫在打擊區
+function playDone(now) { return !!(G && G.replay && now >= G.replay.end && G.nextBatter); }
 function drawUmpireView(now) {
   drawFieldU();
   drawRunnersU(now);
@@ -1587,9 +1592,9 @@ function drawUmpireView(now) {
     ball(b.x, b.y, b.r);
   }
   const u = CELL / 44;
-  drawBatter(now, YOU, G && G.swing, G && !!G.hold && !G.swing, BX, plateY + 6, u, false, G ? batNo("you") : 7);
-  if (G) { label(T("order", { n: G.order.you % 9 + 1, num: batNo("you") }), BX + 4, plateY - 185 * u, "#fff", 13); label("#" + pitNo("cpu"), VPX, moundY + 14, "#fff", 11); }
-  if (G && G.state === "ready" && !G.hold) {
+  if (!playDone(now)) drawBatter(now, YOU, G && G.swing, G && !!G.hold && !G.swing, BX, plateY + 6, u, false, G ? batNo("you") : 7);
+  if (G) { if (!playDone(now)) label(T("order", { n: G.order.you % 9 + 1, num: batNo("you") }), BX + 4, plateY - 185 * u, "#fff", 13); label("#" + pitNo("cpu"), VPX, moundY + 14, "#fff", 11); }
+  if (G && (G.state === "ready" || G.state === "windup") && !G.hold) {   // 投手自動投球,提醒先按住打者
     const k = (Math.sin(now / 200) + 1) / 2;
     label("👆", BX + 4, plateY - 90 * u + k * 6, "#fff", 28);
     label(T("hold"), BX + 4, plateY - 58 * u, "#ffd23f", 15);
@@ -1880,8 +1885,8 @@ function drawPitcherView(now) {
   drawZone({ cell: G && G.aim ? toCell(G.aim.p) : null, show: true });
   const pp = G && G.pitch;
   // 打者畫在球前面還是後面:球還沒到本壘時球在打者前面
-  drawBatter(now, CPU, G && G.aiSwing, false, PBX, PPLATE + 4, PCELL / 44 * 1.18, true, G ? batNo("cpu") : 9);
-  if (G) label(T("order", { n: G.order.cpu % 9 + 1, num: batNo("cpu") }), PBX, PPLATE + 22, "#fff", 13);
+  if (!playDone(now)) drawBatter(now, CPU, G && G.aiSwing, false, PBX, PPLATE + 4, PCELL / 44 * 1.18, true, G ? batNo("cpu") : 9);
+  if (G && !playDone(now)) label(T("order", { n: G.order.cpu % 9 + 1, num: batNo("cpu") }), PBX, PPLATE + 22, "#fff", 13);
   if (umpActive(now)) { const u = PCELL / 44 * 1.3; drawUmpire(now, PZX + 4, PPLATE - 6, u); }
   if (pp && !pp.hit) {
     const t = (now - pp.start) / pp.travel, b = ballP(pp, t);
