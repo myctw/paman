@@ -10,10 +10,18 @@
 
   // ---------- 舞台:橫向,直拿手機時轉 90 度 ----------
   const turned = () => innerHeight > innerWidth && matchMedia("(pointer: coarse)").matches;   // 只有手機、平板直拿才把畫面轉成橫的
+  // 圓角、瀏海、動態島會吃掉畫面兩端:背景照樣鋪滿,按鈕和文字往內移 IL、IR(舞台的單位)。
+  // 直拿時舞台左邊是手機上緣、右邊是手機下緣。有些瀏覽器回報 0,所以長螢幕的手機貼著螢幕邊的那一端至少留 32px
+  let IL = 0, IR = 0; const U = () => W - IL - IR;                    // U:頁面真正能放東西的寬度
+  const probe = h("div", { style: "position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:var(--st,env(safe-area-inset-top)) var(--sr,env(safe-area-inset-right)) var(--sb,env(safe-area-inset-bottom)) var(--sl,env(safe-area-inset-left))" }); document.body.append(probe);
+  function ends(rot) {
+    const p = getComputedStyle(probe), v = k => parseFloat(p["padding" + k]) || 0, m = matchMedia("(pointer: coarse)").matches && Math.max(window.screen.width, window.screen.height) / Math.min(window.screen.width, window.screen.height) > 1.9 ? 32 : 0;
+    return rot ? [Math.max(innerHeight >= window.screen.height - 1 ? m : 0, v("Top")), Math.max(m, v("Bottom"))] : [Math.max(m, v("Left")), Math.max(m, v("Right"))];
+  }
   function fit() {
-    const vw = innerWidth, vh = innerHeight, rot = turned(), a = rot ? vh : vw, b = rot ? vw : vh; let s = b / H; const w = Math.round(QC.clamp(a / s, 860, 1200)); s = Math.min(s, a / w);
-    const st = $("stage"), x = (vw - (rot ? H : w) * s) / 2, y = (vh - (rot ? w : H) * s) / 2; st.style.width = w + "px"; st.style.transform = rot ? `translate(${vw - x}px,${y}px) rotate(90deg) scale(${s})` : `translate(${x}px,${y}px) scale(${s})`;
-    if (w !== W) { W = w; if (QM.live()) QM.resize(W); else if (screen) go(screen, true); }
+    const vw = innerWidth, vh = innerHeight, rot = turned(), a = rot ? vh : vw, b = rot ? vw : vh, [pl, pr] = ends(rot); let s = Math.min(b / H, (a - pl - pr) / 860); const w = Math.round(QC.clamp(a / s, 860, 1200)); s = Math.min(s, a / w);
+    const st = $("stage"), x = (vw - (rot ? H : w) * s) / 2, y = (vh - (rot ? w : H) * s) / 2, bar = rot ? y : x, l = Math.max(0, Math.round((pl - bar) / s)), r = Math.max(0, Math.round((pr - bar) / s)); st.style.width = w + "px"; st.style.transform = rot ? `translate(${vw - x}px,${y}px) rotate(90deg) scale(${s})` : `translate(${x}px,${y}px) scale(${s})`;
+    if (w !== W || l !== IL || r !== IR) { W = w; IL = l; IR = r; st.style.setProperty("--l", l + "px"); st.style.setProperty("--r", r + "px"); QM.inset = [l, r]; if (QM.live()) QM.resize(W); else if (screen) go(screen, true); }
   }
 
   // ---------- 存檔 ----------
@@ -204,7 +212,7 @@
   SC.home = () => {
     if (bgNow === "" || (bgNow[0] === "t" && bgNow !== "t" + sv.team)) bgHome();
     const cv = document.createElement("canvas"); cv.id = "homeCv"; const r = 2; cv.width = W * r; cv.height = H * r; cv.style.width = W + "px"; cv.style.height = H + "px"; const c = cv.getContext("2d"), mk = () => { const k = document.createElement("canvas"), b = k.getContext("2d"); k.width = cv.width; k.height = cv.height; b.scale(r, r); QBG.paint(b, bgNow, W, col(sv.team)); return k; }; if (Date.now() >= bgAt) bgRnd(); let bgc = mk(), old = null, t0 = 0;
-    const best = QC.lineCards(sv).filter(Boolean).sort((a, z) => QC.power(z) - QC.power(a)).slice(0, W < 1040 ? 3 : 5), cx = (W - 346) / 2, at = [[0, 500, 2.35, "cheer"], [-160, 468, 1.75], [160, 468, 1.75], [-282, 424, 1.35], [282, 424, 1.35]], big = P(best[0] || { p: 0 });
+    const best = QC.lineCards(sv).filter(Boolean).sort((a, z) => QC.power(z) - QC.power(a)).slice(0, U() < 1040 ? 3 : 5), cx = IL + (U() - 346) / 2, at = [[0, 500, 2.35, "cheer"], [-160, 468, 1.75], [160, 468, 1.75], [-282, 424, 1.35], [282, 424, 1.35]], big = P(best[0] || { p: 0 });
     const hg = [["g", "一般", QC.DAILY.gMax, "#eec25a", "#b98a5e"], ["e", "菁英", QC.DAILY.eMax, "#a583dc", "#77609c"]].map(q => ({ q, k: canvas(92, 122, () => {}) })), pour = t => hg.forEach(({ q, k }) => glass(k.getContext("2d"), t, sv.tk[q[0]], q[2], q[3], q[4]));
     const paint = t => { homeRaf = requestAnimationFrame(paint); pour(t); if (Date.now() >= bgAt) { old = bgc; t0 = t; bgRnd(); bgc = mk(); } c.setTransform(1, 0, 0, 1, 0, 0); if (old) { const f = Math.min(1, (t - t0) / 900); c.drawImage(old, 0, 0); c.globalAlpha = f; c.drawImage(bgc, 0, 0); c.globalAlpha = 1; if (f === 1) old = null; } else c.drawImage(bgc, 0, 0); c.scale(r, r); const T = col(sv.team), spots = at.slice(0, best.length).map(q => [cx + q[0], q[1], q[2]]); QBS.world(c, bgNow, t, spots); best.map((cd, i) => [cd, i]).reverse().forEach(([cd, i]) => { const p = P(cd), [x, y, k] = spots[i]; QBS.skin(p.look.skin); QB.draw(c, x, y, k, { ...p.look, hat: "cap", ...QBS.act(bgNow, i, t, p.pos === "P", T, p.num, best.length), team: kk(sv.team), num: p.num }); }); }; homeRaf = requestAnimationFrame(paint);
     const lg = QC.LEAGUE[QC.leagueOf(sv.pts)], day = h("div", { cls: "day" }), tk = () => { day.textContent = `每日重置 ${left(QC.nextReset(Date.now()))} 後 · 賽季剩 ${left(QC.seasonEnd(sv.season))}`; }; tk(); tmr = setInterval(tk, 1000);
@@ -310,7 +318,21 @@
   const gain = (slot, id) => { const t = { cards: sv.cards, line: { ...sv.line }, bat: sv.bat.slice() }; return QC.setSlot(t, slot, id) ? QC.lineScore(t) - QC.lineScore(sv) : null; };   // 換上去之後,全隊戰力差多少
   function change(f, msg) { const old = JSON.stringify([sv.line, sv.bat]), v = QC.lineScore(sv); if (f() === false) return false; st.undo = [...(st.undo || []).slice(-19), old]; save(); const d = QC.lineScore(sv) - v; QM.snd("card"); toast(msg + (d ? `,戰力 ${d > 0 ? "+" : "-"}${Math.abs(d)}` : "")); return true; }
   function undo() { const o = (st.undo || []).pop(); if (!o) return; const [l, b] = JSON.parse(o); Object.keys(l).forEach(k => { const c = cardOf(l[k]); if (!c || c.r) delete l[k]; }); sv.line = l; sv.bat = b; save(); QM.snd("tap"); toast("已復原上一步"); }
-  const stageXY = e => { const p = new DOMMatrix(getComputedStyle($("stage")).transform).inverse().transformPoint(new DOMPoint(e.clientX, e.clientY)); return [p.x, p.y]; };
+  const stageXY = e => { const p = new DOMMatrix(getComputedStyle($("stage")).transform).inverse().transformPoint(new DOMPoint(e.clientX, e.clientY)); return [p.x, p.y]; }; QM.xy = stageXY;
+  // 彈出視窗的上下滑動。直拿手機時舞台轉了 90 度,瀏覽器內建的捲動還是照手機原本的方向,所以自己換算成舞台的方向來捲
+  (() => {
+    const st = $("stage"); let q = null, coast = 0, blocked = false;
+    const find = n => { for (; n && n !== st; n = n.parentElement) { if (n.classList.contains("bench")) return null; if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n; } return null; };
+    st.addEventListener("click", e => { if (blocked) { e.stopPropagation(); e.preventDefault(); blocked = false; } }, true);
+    st.addEventListener("touchmove", e => { if (e.cancelable && !e.target.closest("input,textarea")) e.preventDefault(); }, { passive: false });
+    st.addEventListener("pointerdown", e => { blocked = false; cancelAnimationFrame(coast); if (q || e.pointerType === "mouse" || e.target.closest('input[type="range"]')) return; const el = find(e.target); if (!el) return; const [x, y] = stageXY(e); q = { id: e.pointerId, el, x, y, top: el.scrollTop, ly: y, lt: e.timeStamp, v: 0 }; }, true);
+    addEventListener("pointermove", e => {
+      if (!q || e.pointerId !== q.id) return; const [a, b] = stageXY(e), dx = a - q.x, dy = b - q.y; if (!q.mode && Math.hypot(dx, dy) > 9) q.mode = Math.abs(dy) > Math.abs(dx) * .8 ? "scroll" : "none";
+      if (q.mode === "scroll") { q.el.scrollTop = q.top - dy; q.v = q.v * .6 + (q.ly - b) / Math.max(1, e.timeStamp - q.lt) * .4; } q.ly = b; q.lt = e.timeStamp;
+    });
+    const end = e => { if (!q || e.pointerId !== q.id) return; const z = q; q = null; if (z.mode !== "scroll") return; blocked = true; setTimeout(() => { blocked = false; }, 60); if (e.timeStamp - z.lt > 80) return; let v = z.v * 16; const n = () => { if (Math.abs(v) < .4 || !z.el.isConnected) return; z.el.scrollTop += v; v *= .95; coast = requestAnimationFrame(n); }; n(); };
+    addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  })();
   // 拖曳:root 裡有 data-d 的東西可以拖,放到有 data-d 的東西上。scr 是可以上下滑的清單:手指上下移是滑動,往旁邊移或按住不放才是拖
   function drags(root, scr, o) {
     let q = null, blocked = false, coast = 0;
@@ -341,7 +363,7 @@
   const undoBtn = re => { const b = B("復原", () => { undo(); re(); }, "sm"); b.disabled = !(st.undo && st.undo.length); return b; };
 
   function edit() {
-    const FW = 438, cols = Math.max(3, Math.floor((W - 32 - FW - 14 + 8) / 112)), CW = 104, CH = 146, ROW = CH + 8, els = {}, slots = {}; let order = [], dragging = null;
+    const FW = 438, cols = Math.max(3, Math.floor((U() - 32 - FW - 14 + 8) / 112)), CW = 104, CH = 146, ROW = CH + 8, els = {}, slots = {}; let order = [], dragging = null;
     const dia = h("div", { cls: "dia" }, canvas(430, 446, c => { c.fillStyle = "#7cc254"; c.fillRect(0, 0, 430, 446); c.fillStyle = "#dd9b62"; c.beginPath(); c.moveTo(215, 440); c.lineTo(10, 235); c.quadraticCurveTo(215, 60, 420, 235); c.fill(); c.fillStyle = "#8ccd63"; c.beginPath(); c.moveTo(215, 376); c.lineTo(94, 255); c.lineTo(215, 150); c.lineTo(336, 255); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 190); c.lineTo(215, 405); c.lineTo(430, 190); c.stroke(); }));
     const pow = h("div", { cls: "tpow" }), syn = h("div", { cls: "tsyn" }), head = h("div", { cls: "row lhead" }), list = h("div", { cls: "bench", tabindex: "-1" }), pan = h("div", { cls: "epan" }); dia.append(pow, syn);
     QC.SLOTS.forEach(k => { const b = slots[k] = h("button", { type: "button", "data-d": "s:" + k, style: `left:${SPOT[k][0]}%;top:${SPOT[k][1]}%`, onclick: () => { QM.snd("tap"); if (st.pick && cardOf(st.pick) && !QC.canPlay(P(cardOf(st.pick)), k)) st.pick = null; st.slot = st.slot === k && !st.pick ? null : k; sync(true); } }); dia.append(b); });
@@ -382,7 +404,7 @@
   }
   // 棒次:九張卡由左到右,拖曳或點兩個人互換
   function batting() {
-    const cw = Math.min(116, Math.floor((W - 32 - 8 * 8) / 9)), L = QC.lineCards(sv), re = () => go("team", true), swap = (a, b) => { const n = i => { const c = L[QC.SLOTS.indexOf(sv.bat[i])]; return c ? P(c).tag : "空"; }, m = `${n(a)} 和 ${n(b)} 互換棒次`; change(() => { [sv.bat[a], sv.bat[b]] = [sv.bat[b], sv.bat[a]]; }, m); st.ord = null; re(); };
+    const cw = Math.min(116, Math.floor((U() - 32 - 8 * 8) / 9)), L = QC.lineCards(sv), re = () => go("team", true), swap = (a, b) => { const n = i => { const c = L[QC.SLOTS.indexOf(sv.bat[i])]; return c ? P(c).tag : "空"; }, m = `${n(a)} 和 ${n(b)} 互換棒次`; change(() => { [sv.bat[a], sv.bat[b]] = [sv.bat[b], sv.bat[a]]; }, m); st.ord = null; re(); };
     const root = h("div", { cls: "side bats", style: "height:100%" }, h("div", { cls: "row" }, h("span", {}, st.ord == null ? "拖曳球員來換棒次,或點兩個人互換" : `已選第 ${st.ord + 1} 棒,再點一個人就會互換`), h("span", { cls: "sp" }), undoBtn(re), B("自動排棒次", () => { change(() => QC.autoBat(sv), "棒次排好了"); st.ord = null; re(); }, "sm go")),
       h("div", { cls: "nine", style: `grid-template-columns:repeat(9,${cw}px)` }, sv.bat.map((k, i) => { const c = L[QC.SLOTS.indexOf(k)], o = c && QC.stats(c); return h("button", { type: "button", "data-d": "b:" + i, cls: "bat" + (st.ord === i ? " on" : "") + (i > 1 && i < 5 ? " core" : ""), "aria-pressed": String(st.ord === i), "aria-label": `第 ${i + 1} 棒 ${c ? P(c).tag : "空"} ${SHORT[k]}`, onclick: () => { QM.snd("tap"); if (st.ord == null) st.ord = i; else if (st.ord === i) st.ord = null; else return swap(st.ord, i); re(); } }, h("strong", {}, i + 1, h("small", {}, " 棒")), c ? canvas(cw - 14, (cw - 14) * 1.4, x => paintCard(x, c, cw - 14)) : h("div", { cls: "plus", style: `height:${(cw - 14) * 1.4}px` }, "空"), h("span", { cls: "ps" }, SHORT[k]), o ? ["pow", "con", "spd"].map(z => h("span", { cls: "st" }, SN[z], h("b", {}, Math.round(o[z])))) : null); })),
       h("p", { cls: "note" }, "排法參考:1、2 棒放技巧好、跑得快的;3 到 5 棒放力量大的,把前面的人打回來。"));
@@ -390,7 +412,7 @@
   }
   // 升級:先發的人排前面,選一位,用球隊經驗升級
   function grow() {
-    const cols = Math.floor((W - 330) / 110), on = c => QC.inLine(sv, c.id) ? 0 : 1, list = sorted(sv.cards.slice()).sort((a, b) => on(a) - on(b)), a = cardOf(st.id), re = () => go("team", true);
+    const cols = Math.floor((U() - 330) / 110), on = c => QC.inLine(sv, c.id) ? 0 : 1, list = sorted(sv.cards.slice()).sort((a, b) => on(a) - on(b)), a = cardOf(st.id), re = () => go("team", true);
     const pg = pager(list, cols * 2, c => cardEl(c, 104, () => { QM.snd("tap"); st.id = c.id; re(); }, { sel: st.id === c.id, tag: on(c) ? "" : SHORT[slotOf(c.id)].slice(0, 2) })); let side;
     if (a) {
       const l = QC.lvOf(a), o = QC.stats(a), z = QC.stats({ ...a, l: l + 1 }), ks = [...(P(a).pos === "P" ? QC.KEYS.pit : QC.KEYS.bat), "men"];
@@ -400,7 +422,7 @@
   }
   // 合成:先選主卡,清單就只剩能當材料的卡,再選兩張。被用掉的卡會消失,所以選了誰都標出來
   function mix() {
-    const cols = Math.floor((W - 330) / 110), re = () => go("team", true), on = c => QC.inLine(sv, c.id) ? 0 : 1, k0 = cardOf(st.id), a = k0 && QC.starOf(k0) < QC.MAXSTAR ? k0 : null, need = QC.STARN - 1, can = a ? QC.mats(sv, a) : [], ms = st.ms = a ? (st.ms || []).filter(id => can.some(c => c.id === id)) : [];
+    const cols = Math.floor((U() - 330) / 110), re = () => go("team", true), on = c => QC.inLine(sv, c.id) ? 0 : 1, k0 = cardOf(st.id), a = k0 && QC.starOf(k0) < QC.MAXSTAR ? k0 : null, need = QC.STARN - 1, can = a ? QC.mats(sv, a) : [], ms = st.ms = a ? (st.ms || []).filter(id => can.some(c => c.id === id)) : [];
     const list = a ? [a, ...can] : sorted(sv.cards.filter(c => QC.starOf(c) < QC.MAXSTAR)).sort((x, y) => on(x) - on(y)), back = () => { st.id = null; st.ms = []; st.pg = 0; re(); };
     const pg = pager(list, cols * 2, c => cardEl(c, 104, () => { QM.snd("tap"); if (!a) { st.id = c.id; st.pg = 0; } else if (c === a) return back(); else if (ms.includes(c.id)) ms.splice(ms.indexOf(c.id), 1); else if (ms.length < need) ms.push(c.id); else return toast(`材料只要 ${need} 張`); re(); }, { sel: c === a || ms.includes(c.id), cls: ms.includes(c.id) ? "mat" : "", tag: c === a ? "主卡" : ms.includes(c.id) ? "材料" : !a && !on(c) ? SHORT[slotOf(c.id)].slice(0, 2) : "" })); let side;
     if (a) {
@@ -412,7 +434,7 @@
     return h("div", { cls: "two", style: "grid-template-columns:1fr 280px" }, h("div", { cls: "side" }, h("div", { cls: "row" }, h("span", {}, a ? `能當材料的:${QC.starOf(a)} 星 ${QC.RAR[P(a).r]},${can.length} 張` : "選一張主卡"), h("span", { cls: "sp" }), pg.nav), h("div", { cls: "cards lvc", style: `grid-template-columns:repeat(${cols},104px)` }, pg.items)), h("div", { cls: "panel side" }, side));
   }
   function rest() {
-    const cols = Math.floor((W - 24) / 110), list = sorted(sv.cards.slice()).sort((a, b) => (b.r ? 1 : 0) - (a.r ? 1 : 0) || a.c - b.c), pg = pager(list, cols * 2, c => cardEl(c, 104, () => cardBox(c, true), { cls: c.r ? "dim" : "", tag: c.r ? "休假" : "" }));
+    const cols = Math.floor((U() - 24) / 110), list = sorted(sv.cards.slice()).sort((a, b) => (b.r ? 1 : 0) - (a.r ? 1 : 0) || a.c - b.c), pg = pager(list, cols * 2, c => cardEl(c, 104, () => cardBox(c, true), { cls: c.r ? "dim" : "", tag: c.r ? "休假" : "" }));
     return h("div", { cls: "side", style: "height:100%" }, h("div", { cls: "row" }, h("span", {}, "狀態差的球員能力少 10%。休假後當天不能出賽,明天 09:00 回來時狀態一定是「好」。"), h("span", { cls: "sp" }), pg.nav), h("div", { cls: "cards", style: `grid-template-columns:repeat(${cols},104px)` }, pg.items));
   }
 
@@ -425,7 +447,7 @@
   const KIND = { all: ["全部", () => true], P: ["投手", p => p.pos === "P"], C: ["捕手", p => p.poss && p.poss.includes("C")], IF: ["內野", p => p.poss && p.poss.some(k => /B$|SS/.test(k))], OF: ["外野", p => p.poss && p.poss.some(k => /F$/.test(k))] };
   SC.roster = () => {
     const x = QC.POOL[st.pool], re = o => { Object.assign(st, { pg: 0 }, o); go("roster", true); }, on = (t, v, k, cls) => B(t, () => re({ [k]: v }), "sm" + (st[k] === v ? " on" : "") + (cls || ""), { "aria-pressed": String(st[k] === v) }); st.kd = st.kd || "all"; st.by = st.by || "pw";
-    const have = new Set(sv.cards.map(c => c.p)), size = QC.WHO.filter(w => w.t === st.t && w.top >= st.r).length, cols = Math.floor((W - 24) / 112), pw = p => QC.power({ p: p.i });
+    const have = new Set(sv.cards.map(c => c.p)), size = QC.WHO.filter(w => w.t === st.t && w.top >= st.r).length, cols = Math.floor((U() - 24) / 112), pw = p => QC.power({ p: p.i });
     const list = QC.PLAYERS.filter(p => p.r === st.r && p.t === st.t && KIND[st.kd][1](p)).sort(st.by === "pw" ? (a, b) => pw(b) - pw(a) || a.i - b.i : (a, b) => +a.num - +b.num || a.i - b.i), pg = pager(list, cols * 2, p => cardEl({ p: p.i, c: 1 }, 104, () => { QM.snd("tap"); cardBox({ p: p.i, c: 1 }); }, { tag: have.has(p.i) ? "已有" : "" }));
     return [h("div", { cls: "top" }, B("返回", () => go("draft"), "sm"), h("h1", {}, x.n + "的球員"), h("span", { cls: "sp" }), x.rate.map((v, i) => v ? on(`${QC.RAR[i]} ${+(v * 100).toFixed(1)}%`, i, "r") : null)),
       h("div", { cls: "body side" }, h("div", { cls: "row tms" }, QC.TEAMS.map((t, i) => { const T = QB.TEAM[t.k], b = on([canvas(28, 28, c => { c.fillStyle = T.main; c.strokeStyle = QB.INK; c.lineWidth = 2; c.beginPath(); c.arc(14, 14, 12.5, 0, 7); c.fill(); c.stroke(); QB.logo(c, 14, 14, .9, t.k); }), t.s], i, "t"); b.style.cssText = `--c:${T.main};--i:${T.ink}`; return b; }), h("span", { cls: "sp" }), h("span", { cls: "note" }, `${size} 位,每位 ${(x.rate[st.r] / 6 / size * 100).toFixed(3)}%`)),
@@ -524,6 +546,6 @@
   // 手機鍵盤彈出來也會觸發 resize:打字時先不要重排畫面,打完再排
   const typing = () => document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && matchMedia("(pointer: coarse)").matches; addEventListener("resize", () => { if (!typing()) fit(); }); addEventListener("focusout", () => setTimeout(() => { if (!typing()) fit(); }, 250)); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); }); setInterval(tick, 15000); addEventListener("pagehide", leaveNet);
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
-  const vp = turned() ? innerHeight / innerWidth : innerWidth / innerHeight; W = Math.round(QC.clamp(H * vp, 860, 1200)); fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); if (sv.live) forfeit(); tick(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit();
+  fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); if (sv.live) forfeit(); tick(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit();
   window.__qb = { sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal };
 })();
