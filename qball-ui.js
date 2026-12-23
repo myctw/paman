@@ -76,6 +76,8 @@
   async function cloudLoad() {
     const x = fbx(); if (!x) return; cloudReady = false;
     try { const s = await x.F.getDoc(x.F.doc(x.db, "qballSave", x.uid)); let d = null; if (s.exists()) { try { d = JSON.parse(s.data().d); if (okSave(d)) QC.upgrade(d); } catch (_) {} } cloudReady = true;
+      const old = [].concat(d && (d.v ? d.was : d.gone) || []);       // 這個帳號刪除過的存檔編號:別台裝置留著的舊存檔不能再傳回雲端
+      if (!QM.live()) { was = old; if (sv && old.includes(sv.cid)) { drop(); if (!okSave(d)) { close(); go("pick"); toast("這支球隊已經在別的裝置刪除了"); return; } } else if (sv && old.length && !sv.was) sv.was = old; }
       if (okSave(d) && d.cid !== gone()) { if (!sv || (d.cid === sv.cid ? d.rev > sv.rev : false)) use(d); else if (d.cid !== sv.cid) { clash = true; delete sv.due; modal(h("div", { cls: "box" }, h("h2", {}, "找到另一份存檔"), h("p", {}, "這個帳號在雲端有存檔,要用哪一份?"), h("p", { cls: "note" }, "沒選的那一份會被蓋掉。"), h("div", { cls: "row" }, B(`這台裝置:${sv.name},${sv.cards.length} 張卡`, () => { close(); clash = false; sv.rev = Math.max(sv.rev, d.rev); save(); collect(); }), B(`雲端:${d.name},${d.cards.length} 張卡`, () => { close(); clash = false; use(d); collect(); }, "go")))); } else push(); } else if (sv) push();
     } catch (_) { cloudReady = false; }
   }
@@ -83,19 +85,19 @@
   // 新註冊的帳號(sv.due)送菁英池 REGTK 次,已經有雲端存檔的老帳號不算。從推薦連結(?r=帳號 ID)來的人註冊後,
   // 寫一筆 qballInvites/{自己的 ID},雙方各得 REFTK 次:自己馬上拿,推薦人下次打開遊戲(或打開推薦視窗)時領。
   // 寫不進去(沒網路、規則還沒發布)就把推薦人留在 sv.ref,下次開遊戲再試
-  const REF = "qbRef", REFURL = "https://tools.myctw.cc/qball.html"; let clash = false, giftQ = Promise.resolve(false);
+  let was = []; const REF = "qbRef", REFURL = "https://tools.myctw.cc/qball.html"; let clash = false, giftQ = Promise.resolve(false);
   (() => { const u = new URL(location.href), r = u.searchParams.get("r"); if (r == null) return; if (/^[A-Za-z0-9]{20,64}$/.test(r)) try { localStorage.setItem(REF, r); } catch (_) {} u.searchParams.delete("r"); u.searchParams.delete("openExternalBrowser"); try { history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (_) {} })();
   const refBy = () => { try { return localStorage.getItem(REF) || ""; } catch (_) { return ""; } }, giftText = () => `送菁英池 ${QC.REGTK} 抽` + (refBy() ? `,推薦再 +${QC.REFTK}` : "");
   const queue = f => giftQ = giftQ.then(f).catch(() => false), gifts = after => queue(() => giftRun(after)), collect = () => queue(collectRun);
   const giftOk = () => !!(sv && fbx() && cloudReady && !clash && !QM.live());
   async function giftRun(after) {                                    // 回傳有沒有跳出禮物視窗
     if (!giftOk() || !gUser()) return false; const x = fbx(), F = x.F, s = sv, l = [];
-    if (s.due) { delete s.due; if (!s.reg) { s.reg = 1; s.tk.e += QC.REGTK; l.push(["Google 註冊禮", QC.REGTK]); const by = refBy(); if (by && by !== x.uid) s.ref = by; } try { localStorage.removeItem(REF); } catch (_) {} save(); }
+    if (s.due) { delete s.due; if (!s.reg) { s.reg = 1; s.tk.e += QC.REGTK; l.push([s.was ? "新球隊禮" : "Google 註冊禮", QC.REGTK]); const by = refBy(); if (by && by !== x.uid && !s.was) s.ref = by; } try { localStorage.removeItem(REF); } catch (_) {} save(); }
     if (s.ref) try {
       await limit((async () => { await x.user.getIdToken(true); const d = F.doc(x.db, "qballInvites", x.uid); if (!(await F.getDoc(d)).exists()) await F.setDoc(d, { from: s.ref, paid: false, at: F.serverTimestamp() }); })(), 5000);
       if (sv === s) { delete s.ref; s.tk.e += QC.REFTK; l.push(["朋友推薦禮", QC.REFTK]); save(); }
     } catch (_) {}
-    return l.length > 0 && giftBox(l[0][1] === QC.REGTK ? "註冊成功!" : "推薦禮到了!", "謝謝你加入職棒背號王,這些抽卡次數送給你:", l, after);
+    return l.length > 0 && giftBox(l[0][1] !== QC.REGTK ? "推薦禮到了!" : s.was ? "重新開始!" : "註冊成功!", s.was ? "新球隊成立了,這些抽卡次數送給你:" : "謝謝你加入職棒背號王,這些抽卡次數送給你:", l, after);
   }
   async function collectRun() {                                      // 有朋友透過我的連結註冊:一筆一筆標成已領,標成功才加次數,兩台裝置同時開也不會重複
     if (!giftOk() || !gUser()) return false; const x = fbx(), F = x.F, s = sv; let n = 0;
@@ -119,10 +121,24 @@
       const b = e.currentTarget || e.target; b.disabled = true; b.textContent = "儲存中…"; try { if (!cloudReady) throw 0; await limit(cloudPut(), 6000); } catch (_) { return say("進度沒有存到雲端", "現在登出的話,這台裝置上還沒同步的進度會不見。建議先檢查網路再試一次。", [B("先不登出", close, "go"), B("還是要登出", leave)]); } leave();
     }, "go")]);
   }
+  // 刪除遊戲內容重玩:不登出。雲端存檔換成只剩編號的記號 { gone: [存檔編號] },這一季的排行榜紀錄一起刪;
+  // 用 transaction,連不上就整個失敗,不會先排隊、之後才偷偷刪掉
+  const drop = () => { clearTimeout(dirty); sv = null; try { localStorage.removeItem(LS); } catch (_) {} };
+  function wipe() {
+    say("刪除遊戲內容?", [`「${sv.name}」的 ${sv.cards.length} 張球員卡、積分、戰績、抽卡次數和本季排行榜紀錄都會刪除,然後重新選隊。`, `你會保持登入,新球隊開始時再送菁英池 ${QC.REGTK} 抽。`, h("p", { cls: "bad" }, "刪除後沒辦法復原。")], [B("取消", close, "go"), B("繼續", () => say("真的要刪除嗎?", [`「${sv.name}」會永久刪除,找不回來。`], [B("取消", close, "go"), B("永久刪除", wipeRun, "del")]))]);
+  }
+  async function wipeRun(e) {
+    const b = e.currentTarget || e.target, x = fbx(), s = sv, no = () => say("沒有刪除成功", "現在連不上雲端,請檢查網路後再試一次。進度都還在。"); if (!x || !cloudReady || navigator.onLine === false || !s.cid) return no();
+    b.parentNode.querySelectorAll("button").forEach(q => { q.disabled = true; }); b.textContent = "刪除中…"; clearTimeout(dirty); cloudReady = false; const F = x.F; let late = false;
+    const t = F.runTransaction(x.db, async q => { q.set(F.doc(x.db, "qballSave", x.uid), { d: JSON.stringify({ gone: [...(s.was || []), s.cid].slice(-20) }), rev: s.rev + 1, at: F.serverTimestamp() }); q.delete(F.doc(x.db, "qballSeasons", String(s.season), "players", x.uid)); });
+    t.then(() => { if (late && sv === s) cloudSave(); }, () => {});   // 已經跟玩家說沒刪成,卻晚到才成功:把進度存回去
+    try { await limit(t, 12000); } catch (_) { late = true; cloudReady = true; push(); return no(); }
+    drop(); location.reload();
+  }
   function use(d) { if (QM.live()) return; sv = d; try { localStorage.setItem(LS, JSON.stringify(sv)); } catch (_) {} theme(); tick(); bgHome(); go("home"); }
   async function cloudPut() { const x = fbx(), F = x.F; await F.setDoc(F.doc(x.db, "qballSave", x.uid), { d: JSON.stringify(sv), rev: sv.rev, at: F.serverTimestamp() }); }
   async function cloudSave() {
-    const x = fbx(); if (!x || !cloudReady || !sv) return; const F = x.F; try { await cloudPut(); } catch (_) {} if (!sv) return;
+    const x = fbx(); if (!x || !cloudReady || !sv) return; const F = x.F; try { await cloudPut(); } catch (_) {} if (!sv || !cloudReady) return;
     if (sv.rec.w + sv.rec.l + sv.rec.d === 0 || QC.lineError(sv)) return; const t = QC.teamStat(sv.rec), n = k => t[k] || 0;
     try { await F.setDoc(F.doc(x.db, "qballSeasons", String(sv.season), "players", x.uid), { name: sv.name, team: sv.team, pts: sv.pts, w: sv.rec.w, l: sv.rec.l, d: sv.rec.d, avg: +n("avg").toFixed(3), err: +n("err").toFixed(3), era: +Math.min(999, n("era")).toFixed(2), hr: n("hr"), sb: n("sb"), line: JSON.stringify(QC.side(sv)), at: F.serverTimestamp() }); } catch (_) {}
   }
@@ -188,7 +204,7 @@
     const el = h("div", { cls: "pick" }, h("div", { cls: "hd" }, h("div", {}, h("div", { cls: "tt" }, h("h1", {}, "職棒背號王"), h("strong", {}, "長時間養成的棒球遊戲,沒有課金機制"), who, newsBtn(false)), h("p", {}, "選球隊", h("b", {}, "只影響一開始手上的球員"), "。之後抽卡", h("b", {}, "六隊球員都抽得到"), ",出賽也", h("b", {}, "可以混合不同隊"), "。"))), h("div", { cls: "teams" }, teams), h("div", { cls: "pf" }, adv, next));
     el.sync = () => { const g = gUser(), t = QC.TEAMS[st.t]; adv.hidden = !!g; who.hidden = !g; who.textContent = g ? "已登入:" + g.name : ""; next.disabled = !t; next.textContent = t ? `選${t.n},下一步` : "先點一支球隊"; next.style.cssText = t ? `--c:${QB.TEAM[t.k].main};--i:${QB.TEAM[t.k].ink}` : ""; }; el.sync(); return el;
   };
-  function begin(i, name, reg) { if (sv) return; const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, Date.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
+  function begin(i, name, reg) { if (sv) return; const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, Date.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (was.length) sv.was = was; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
   function nameBox(i) {
     const t = QC.TEAMS[i], T = QB.TEAM[t.k], g = gUser(), nm = h("input", { maxlength: 8, value: st.name || (st.name = nick()), "aria-label": "暱稱", autocomplete: "off", enterkeyhint: "done", oninput: () => { st.name = nm.value; } });
     const start = reg => begin(i, st.name, reg);
@@ -362,7 +378,7 @@
     const box = say("帳號", [row("玩家名稱", h("strong", {}, sv.name), wait, chg),
       row("帳號 ID", h("code", {}, x ? x.uid : "連上網路後才會顯示"), x && B("複製", async () => { try { await navigator.clipboard.writeText(x.uid); toast("已複製帳號 ID"); } catch (_) { toast("沒有複製成功,請長按 ID 選取"); } }, "sm")),
       row("登入", h("strong", {}, g ? "Google:" + s.user.name : "訪客")),
-      h("p", { cls: "note" }, (g ? "" : "現在的進度只跟著這台裝置。用 Google 註冊後,換手機也能接著玩。") + (cloudReady ? "雲端存檔已連上。" : "雲端存檔目前連不上,進度先存在這台裝置。"))], [!g && A && B([glogo(), h("span", {}, "用 Google 註冊或登入")], () => signUp(), "login"), B("登出", logout), B("關閉", close, "go")]);
+      h("p", { cls: "note" }, (g ? "" : "現在的進度只跟著這台裝置。用 Google 註冊後,換手機也能接著玩。") + (cloudReady ? "雲端存檔已連上。" : "雲端存檔目前連不上,進度先存在這台裝置。"))], [!g && A && B([glogo(), h("span", {}, "用 Google 註冊或登入")], () => signUp(), "login"), g && B("刪除遊戲內容", wipe, "del"), B("登出", logout), B("關閉", close, "go")]);
     box.style.width = "620px"; sync(); const id = setInterval(() => box.isConnected && sv ? sync() : clearInterval(id), 500);
   }
   function renameBox() {
