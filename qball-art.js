@@ -285,5 +285,6 @@ const QB = (() => {
   function logo(ctx, x, y, s, k) { c = ctx; c.save(); c.translate(x, y); c.scale(s, s); emblem(k, 0, 0); c.restore(); }
   function face(ctx, x, y, s, o = {}) { c = ctx; c.save(); c.translate(x, y); c.scale(s, s); head(o); c.restore(); }
   function ballAt(ctx, x, y, r) { c = ctx; ball(x, y, r); }
-  return { draw, mix, logo, face, ball: ballAt, FACE, POSE, TEAM, SKIN, INK };
+  function batAt(ctx, x, y, s, deg) { c = ctx; c.save(); c.translate(x, y); c.scale(s, s); bat([0, 0], deg, -20); c.restore(); }
+  return { draw, mix, logo, face, ball: ballAt, bat: batAt, FACE, POSE, TEAM, SKIN, INK };
 })();
