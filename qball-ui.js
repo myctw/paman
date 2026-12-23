@@ -172,10 +172,37 @@
   function cardEl(cd, w, on, o = {}) { const p = P(cd), b = h(on ? "button" : "div", { cls: "pc" + (p.r === 3 ? " ssr" : "") + (o.cls ? " " + o.cls : ""), type: on ? "button" : null, onclick: on, "aria-label": `${QC.RAR[p.r]} ${p.name}`, "aria-pressed": o.sel == null ? null : String(!!o.sel) }, canvas(w, w * 1.4, c => paintCard(c, cd, w))); if (o.tag) b.append(h("span", { cls: "tag" }, o.tag)); if (o.sel) b.classList.add("sel"); return b; }
   function statRows(cd) { const o = QC.stats(cd), ks = [...(P(cd).pos === "P" ? QC.KEYS.pit : QC.KEYS.bat), "men"]; return ks.map(k => h("div", { cls: "stat" }, h("span", {}, QC.STATN[k]), h("i", { style: `--v:${Math.min(100, o[k])}%` }), h("b", {}, Math.round(o[k])))); }
   function recLine(p) { const q = sv.rec.p[p.i]; if (!q) return "這一季積分賽還沒有成績"; const r = QC.rates(q), n = k => q[k] || 0; return p.pos === "P" ? `防禦率 ${r.era.toFixed(2)},三振 ${n("pso")},保送 ${n("pbb")}` : `打擊率 ${QC.fmtAvg(r.avg)},全壘打 ${n("hr")},打點 ${n("rbi")},盜壘 ${n("sb")},失誤 ${n("e")}`; }
-  const expBar = cd => h("div", { cls: "xp" }, h("b", {}, "Lv" + QC.lvOf(cd)), h("i", { style: `--v:${QC.need(cd) ? (cd.x || 0) / QC.need(cd) * 100 : 100}%` }), h("span", {}, QC.need(cd) ? `${cd.x || 0} / ${QC.need(cd)}` : "滿級"));
+  const expBar = cd => h("div", { cls: "xp", "data-id": cd.id }, h("b", {}, "Lv" + QC.lvOf(cd)), h("i", { style: `--v:${QC.need(cd) ? (cd.x || 0) / QC.need(cd) * 100 : 100}%` }), h("span", {}, QC.need(cd) ? `${cd.x || 0} / ${QC.need(cd)}` : "滿級"));
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, repaint = (e, cd) => { const k = e.querySelector("canvas"), w = parseFloat(k.style.width), c = k.getContext("2d"); c.clearRect(0, 0, w, w * 1.4); paintCard(c, cd, w); };
+  const again = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };   // 同一個動畫重播一次
+  // 升級動畫:畫面已經是升完的樣子,把經驗條和卡片倒回升級前,再一級一級跑上來。連按升級的話,舊的那條已經不在畫面上,會自己停
+  function lvRun(cd, l0, x0) {
+    const bar = document.querySelector(`#modal .xp[data-id="${cd.id}"]`) || document.querySelector(`#screen .xp[data-id="${cd.id}"]`), l1 = QC.lvOf(cd); if (!bar || calm()) return QM.snd("good");
+    const [lv, line, num] = bar.children, card = bar.closest(".box,.panel").querySelector(".pc"), up = h("span", { cls: "lvup", "aria-hidden": "true" }), D = Math.max(190, Math.min(650, 1500 / (l1 - l0))); let l = l0, t0 = 0;
+    const show = (k, x) => { const n = QC.need({ ...cd, l: k }); line.style.setProperty("--v", (n ? x / n * 100 : 100) + "%"); num.textContent = n ? `${Math.round(x)} / ${n}` : "滿級"; }, set = k => { lv.textContent = "Lv" + k; repaint(card, { ...cd, l: k }); };
+    card.append(up); set(l); show(l, x0);
+    const run = t => {
+      if (!bar.isConnected) return; if (!t0) t0 = t; const n = QC.need({ ...cd, l }), a = l === l0 ? x0 : 0, q = Math.min(1, (t - t0) / D), e = l1 - l0 > 1 ? q : 1 - (1 - q) ** 2; show(l, a + (n - a) * e);
+      if (q >= 1) { l++; t0 = t; set(l); again(lv, "jump"); up.textContent = "Lv" + l; again(up, "on"); again(card, "hop"); QM.snd(l === l1 ? "good" : "card"); if (l === l1) { show(l, cd.x || 0); return; } }
+      requestAnimationFrame(run);
+    }; requestAnimationFrame(run);
+  }
+  // 合成動畫:兩張材料飛進主卡,一顆大星星由大到小落在卡片的星星位置,落下時卡片才多一顆星。old:升星前的主卡,used:用掉的材料
+  function fuseRun(old, cd, used) {
+    const W0 = 210, z = W0 / 150, n = QC.starOf(cd), card = cardEl(old, W0), X = (16 + (n - .5) * 11.76) * z, Y = 138 * z, S = 260, k = 12 * z / 200;
+    const star = canvas(S, S, c => { c.font = '900 200px "Huninn","Microsoft JhengHei",sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.lineWidth = 16; c.strokeStyle = QB.INK; c.strokeText("★", S / 2, S / 2); c.fillStyle = "#ffd23f"; c.fillText("★", S / 2, S / 2); }); star.className = "fstar";
+    const at = (x, y, q, a) => `translate(${x - S / 2}px,${y - S / 2}px) scale(${q}) rotate(${a}deg)`, mats = used.map((c, i) => { const e = cardEl(c, 120); e.classList.add("fmat"); e.style.setProperty("--x", (i ? 260 : -170) + "px"); return e; });
+    const txt = h("p", { cls: "ftxt" }, h("b", {}, `${P(cd).name} 升到 ${n} 星!`), h("span", {}, `能力 ${QC.power(old)} → ${QC.power(cd)}`)), box = h("div", { cls: "fbox" }, mats, card, star), wrap = h("div", { cls: "reveal fuse" }, box, txt), end = () => { if (wrap.isConnected) close(); }, later = (ms, f) => setTimeout(() => { if (wrap.isConnected) f(); }, ms);
+    wrap.append(B("跳過", end, "sm skip")); wrap.addEventListener("click", end); modal(wrap); QM.snd("card");
+    star.animate([{ transform: at(W0 / 2, W0 * .62, 1.7, -40), opacity: 0 }, { transform: at(W0 / 2, W0 * .62, 1.35, -14), opacity: 1, offset: .4, easing: "cubic-bezier(.6,0,.9,.5)" }, { transform: at(X, Y, k, 0), opacity: 1 }], { duration: 850, delay: 420, fill: "both" });
+    later(1270, () => {
+      star.remove(); repaint(card, cd); card.classList.add("hit"); txt.classList.add("on"); QM.snd("rare"); box.append(h("i", { cls: "fring", style: `left:${X}px;top:${Y}px` }));
+      for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .3, d = 90 + i % 3 * 34, e = h("i", { cls: "fbit", style: `left:${X}px;top:${Y}px` }, "★"); box.append(e); e.animate([{ transform: "translate(-50%,-50%) scale(1.2)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px),calc(-50% + ${Math.sin(a) * d}px)) scale(.3) rotate(200deg)`, opacity: 0 }], { duration: 620 + i % 4 * 70, easing: "cubic-bezier(.1,.7,.4,1)", fill: "forwards" }); }
+    }); later(2700, end);
+  }
   // 用球隊經驗升級的兩個按鈕;done 是升完之後要做的事
   function lvBtns(cd, done) {
-    const l = QC.lvOf(cd), one = QC.cost(cd, l + 1), all = QC.cost(cd, QC.MAXLV), up = to => () => { const n = QC.train(sv, cd.id, to); if (!n) return; save(); QM.snd("good"); toast(`${P(cd).name} 升到 Lv${QC.lvOf(cd)}`); done(); };
+    const l = QC.lvOf(cd), one = QC.cost(cd, l + 1), all = QC.cost(cd, QC.MAXLV), up = to => () => { const x0 = cd.x || 0, n = QC.train(sv, cd.id, to); if (!n) return; save(); toast(`${P(cd).name} 升到 Lv${QC.lvOf(cd)}`); done(); lvRun(cd, l, x0); };
     let to = l; while (to < QC.MAXLV && QC.cost(cd, to + 1) <= sv.xp) to++;
     return l >= QC.MAXLV ? [] : [B(`升 1 級(${one})`, up(l + 1), "go", { disabled: sv.xp < one }), l + 1 < QC.MAXLV ? B(sv.xp >= all ? `升到滿(${all})` : to > l + 1 ? `升到 Lv${to}(${QC.cost(cd, to)})` : `升到滿(${all})`, up(to), "", { disabled: to <= l + 1 }) : null];
   }
@@ -538,7 +565,7 @@
       const k = QC.starOf(a), up = { ...a, s: k + 1 }, o = QC.stats(a), z = QC.stats(up), ks = [...(P(a).pos === "P" ? QC.KEYS.pit : QC.KEYS.bat), "men"], refund = ms.reduce((n, id) => n + QC.spent(cardOf(id)), 0);
       side = [h("div", { cls: "lvh" }, cardEl(up, 92), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `${k} 星 → ${k + 1} 星`), h("p", { cls: "note" }, `能力 ${QC.power(a)} → ${QC.power(up)}`))), h("div", { cls: "lvs" }, ks.map(q => h("div", {}, h("span", {}, QC.STATN[q]), h("b", {}, Math.round(o[q]), h("em", {}, ` +${Math.round(z[q] - o[q])}`))))),
         h("p", { cls: "note" }, can.length < need ? `${k} 星的 ${QC.RAR[P(a).r]} 不夠,還差 ${need - can.length} 張。` : ms.length < need ? `再選 ${need - ms.length} 張材料。` : "材料會消失。" + (refund ? `退回球隊經驗 +${refund}。` : "")),
-        h("div", { cls: "row", style: "margin-top:auto" }, B("重選", back, "sm"), can.length >= need && ms.length < need ? B("自動選", () => { can.forEach(c => { if (ms.length < need && !ms.includes(c.id)) ms.push(c.id); }); st.pg = 0; re(); }, "sm") : null, B("合成", () => { const x = QC.starUp(sv, a.id, ms); if (x) { save(); QM.snd("good"); toast(`${P(x).name} 升到 ${QC.starOf(x)} 星`); st.ms = []; st.pg = 0; re(); } }, "go", { disabled: ms.length !== need }))];
+        h("div", { cls: "row", style: "margin-top:auto" }, B("重選", back, "sm"), can.length >= need && ms.length < need ? B("自動選", () => { can.forEach(c => { if (ms.length < need && !ms.includes(c.id)) ms.push(c.id); }); st.pg = 0; re(); }, "sm") : null, B("合成", () => { const old = { ...a }, used = ms.map(cardOf), x = QC.starUp(sv, a.id, ms); if (x) { save(); st.ms = []; st.pg = 0; re(); if (calm()) { QM.snd("good"); toast(`${P(x).name} 升到 ${QC.starOf(x)} 星`); } else fuseRun(old, x, used); } }, "go", { disabled: ms.length !== need }))];
     } else side = [h("p", {}, h("b", {}, "先選要升星的主卡")), h("p", {}, `再選 ${need} 張同稀有度、同星數的卡當材料,哪一位球員都可以。`), h("p", {}, `最高 ${QC.MAXSTAR} 星,每多一星全部能力都會加:${QC.RAR.map((n, i) => n + " +" + QC.STARUP[i]).join("、")}。`), h("p", { cls: "note" }, "稀有度不會變,主卡的等級會留著。先發的卡不會被當成材料。")];
     return h("div", { cls: "two", style: "grid-template-columns:1fr 280px" }, h("div", { cls: "side" }, h("div", { cls: "row" }, h("span", {}, a ? `能當材料的:${QC.starOf(a)} 星 ${QC.RAR[P(a).r]},${can.length} 張` : "選一張主卡"), h("span", { cls: "sp" }), pg.nav), h("div", { cls: "cards lvc", style: `grid-template-columns:repeat(${cols},104px)` }, pg.items)), h("div", { cls: "panel side" }, side));
   }
