@@ -180,8 +180,8 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .mb-pow { right: 140px; bottom: 14px; width: 88px; height: 88px; background: #ff7a5c; box-shadow: inset 0 -7px 0 rgba(43,34,48,.15); }
 .mb-st { right: 34px; bottom: 154px; width: 92px; height: 56px; border-radius: 17px; background: #fff; font-size: 19px; }
 .mb-bt { right: 140px; bottom: 112px; width: 88px; height: 52px; border-radius: 17px; background: #fff; font-size: 19px; }
-.mb-au { bottom: 218px; }
-.mb-st.on, .mb-bt.on { background: #8fe3a0; }
+.mb-au { bottom: 218px; } .mb-in { right: 146px; bottom: 184px; width: 124px; height: 54px; border-radius: 17px; background: #fff; font-size: 18px; } .mb-in.on { background: #8fe3a0; }
+.mb-st.on, .mb-bt.on { background: #8fe3a0; } .mb-st.long { width: 118px; right: 21px; font-size: 18px; }
 .mb-st.warn, .mt.warn { background: #ff9a88; animation: warn 1s ease-in-out infinite; } @keyframes warn { 50% { background: #ffd84d; } }
 @media (prefers-reduced-motion: reduce) { .mb-st.warn, .mt.warn { animation: none; } }
 .mb:active { transform: scale(.95); }

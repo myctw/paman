@@ -274,13 +274,14 @@ const QC = (() => {
     return { bunt: 1, q: .5, ev: 10.4 + rnd() * 3 + d * 3.4, la: -12, dir: clamp((Math.abs(x) < .1 ? (rnd() < .5 ? -24 : 24) : x * 60) + gauss(rnd) * 9, -43, 43) };
   }
   // 電腦要不要短打:一個打席決定一次。無人出局、壘上有人、比數接近,輪到力量小的打者時比較常用;腳程快的偶爾突襲
+  const squeeze = m => m.bases[0] == null && m.bases[1] != null && m.bases[2] != null;
   function npcBunt(m, rnd) {
-    const key = [m.inn, m.half, off(m).idx, off(m).score].join(); if (!m.bk || m.bk.key !== key) { const b = batStat(m), df = off(m).score - def(m).score, on = m.bases[0] != null || (m.bases[1] != null && m.bases[2] == null), i = off(m).idx; m.bk = { key, on: rnd() < (m.o === 0 && on && Math.abs(df) <= 2 && b.pow < b.con + 12 ? (i > 5 || i === 1 ? .34 : i > 1 && i < 5 ? .03 : .14) : m.o < 2 && m.bases.every(x => x == null) && b.spd > b.pow + 10 ? .06 : 0) }; }
+    const key = [m.inn, m.half, off(m).idx, off(m).score].join(); if (!m.bk || m.bk.key !== key) { const b = batStat(m), df = off(m).score - def(m).score, on = m.bases[0] != null || (m.bases[1] != null && m.bases[2] == null), i = off(m).idx; m.bk = { key, on: rnd() < (m.o === 0 && on && Math.abs(df) <= 2 && b.pow < b.con + 12 ? (i > 5 || i === 1 ? .34 : i > 1 && i < 5 ? .03 : .14) : m.o < 2 && m.bases.every(x => x == null) && b.spd > b.pow + 10 ? .06 : m.o < 2 && squeeze(m) && Math.abs(df) <= 2 && b.pow < b.con + 12 ? .18 : 0) }; }
     return m.bk.on && m.s < 2;
   }
   // 電腦打者:要不要揮、揮在哪
   function npcSwing(m, pt, lg, rnd) {
-    if (npcBunt(m, rnd)) return Math.max(Math.abs(pt.x), Math.abs(pt.y)) < 1.25 ? { bunt: 1, cx: pt.x + gauss(rnd) * .27, cy: pt.y + gauss(rnd) * .24 - .1, bx: pt.x, by: pt.y, dt: 0 } : null;
+    if (npcBunt(m, rnd)) return Math.max(Math.abs(pt.x), Math.abs(pt.y)) < 1.25 || squeeze(m) ? { bunt: 1, cx: pt.x + gauss(rnd) * .27, cy: pt.y + gauss(rnd) * .24 - .1, bx: pt.x, by: pt.y, dt: 0 } : null;
     const L = LEAGUE[lg], b = batStat(m), k = Math.max(Math.abs(pt.x), Math.abs(pt.y)), two = m.s === 2, z = inZone(pt.x, pt.y);
     const p = z ? .66 + (two ? .22 : 0) + (m.b === 3 && !two ? -.25 : 0) : clamp((two ? .55 : .4) - (k - 1) * .7 - L.eye * .3, .02, .6); if (rnd() > p) return null;
     const hard = 1 + (pt.vel - 60) / 260 + (pt.type === "FB" ? 0 : .14) - (pt.tired || 0) * .9, con = 1.22 - .42 * b.con / 99;
@@ -314,28 +315,34 @@ const QC = (() => {
   }
   // 看起來接得到卻沒接的安打:把方向往旁邊挪幾度、力道差一點點,找一個結果相同、畫面也清楚的落點
   const NUDGE = []; [1, .95, 1.05, .9].forEach(e => [2, -2, 4, -4, 6, -6, 8.5, -8.5, 11, -11, 14, -14].forEach(a => NUDGE.push([a, e])));
+// 趨前防守:三壘有人、不到兩出局才有意義。內野手站到草皮邊,傳本壘比較近,但反應時間變短,強勁的滾地球比較容易穿過去。AT:這一球守備員站的位置
+  const FPN = { ...FP, "1B": [15.5, 20], "3B": [-15.5, 20.5], "2B": [7.5, 31], SS: [-7.5, 31.5] }, canIn = m => m.bases[2] != null && m.o < 2, drawnIn = m => !!m.inf && canIn(m), posOf = (k, u) => [0, 1].map(i => FP[k][i] + (FPN[k][i] - FP[k][i]) * u); let AT = FP;
+  // 電腦要不要趨前:比數越接近越常用,一個打席決定一次
+  function npcIn(m, rnd) { if (!canIn(m)) return 0; const df = def(m).score - off(m).score, key = [m.inn, m.half, off(m).idx, m.o].join(); if (!m.ik || m.ik.key !== key) m.ik = { key, on: rnd() < (Math.abs(df) <= 1 ? .6 : Math.abs(df) <= 3 ? .3 : .05) ? 1 : 0 }; return m.ik.on; }
   function resolve(m, h, rnd, going) {
+    AT = drawnIn(m) ? FPN : FP;
     const F = {}; Object.keys(FP).forEach(k => { F[k] = fielder(m, k); }); const run = z => { const o = resolve0(m, z, rnd, going, F); stage(m, z, o, F); dodge(o); return o; }; let o = run(h);
     if (!looksMissed(o)) for (const [a, e] of NUDGE) { const dir = h.dir + a; if (Math.abs(dir) > 44) continue; const z = run({ ...h, dir, ev: h.ev * e }); if (z.kind === o.kind && z.outs === o.outs && !z.inf && looksMissed(z)) { o = z; break; } }
     if (o.kind !== "hr") o.T = Math.max(o.T, ...o.moves.map(q => q.t1 + .3)); return o;   // 等每位跑者都站上壘包才結束(全壘打是慢跑繞壘,不用等)
   }
   function resolve0(m, h, rnd, going, F) {
+    const IN = AT === FPN;   // 趨前時:來不及往後追,但一接到就準備傳本壘
     const bs = batStat(m), rad = h.dir * Math.PI / 180, ux = Math.sin(rad), uy = Math.cos(rad), at = s => [ux * s, uy * s], dist = (a, b) => hyp(a[0] - b[0], a[1] - b[1]);
     const thr = f => 29 + 9 * f.fld / 99, bad = f => Math.pow(1 - clamp(f.fld, 0, 99) / 105, 1.3);
     const bunt = !!h.bunt, t1 = 4.65 - 1.0 * soft(bs.spd) / 99 - (bs.L ? .1 : 0) - (bunt ? .12 : 0), leg = v => 27.4 / (6.3 + 2.3 * soft(v) / 99), O = off(m), rs = i => effOf(O, O.bats[m.bases[i]]).spd, out = { kind: "", moves: [], runs: [], outs: 0, ball: [[0, 0, 0, 1]], hops: [], hold: [], f: {}, thr: [], tf: 0, e: null, by: null, q: h.q, ev: Math.round(h.ev * 3.6) };
     const mv = (w, a, b, t0, te, x) => { out.moves.push({ w, a, b, t0, t1: te, x: x ? 1 : 0 }); if (x) out.outs++; else if (b === 4) out.runs.push(w); };
-    const bi = O.idx, foul = Math.abs(h.dir) > 45, go = i => going && going.includes(i) ? .9 : 0, v = h.ev, la = h.la, send = (k, t, p) => { const r = Math.min(.3, t * .5), a = clamp(r + dist(p, FP[k]) / runV(F[k]), r + .05, t); out.tf = t; out.f[k] = [[0, ...FP[k]], [r, ...FP[k]], [a, ...p]]; if (a < t) out.f[k].push([t, ...p]); };
+    const bi = O.idx, foul = Math.abs(h.dir) > 45, go = i => going && going.includes(i) ? .9 : 0, v = h.ev, la = h.la, send = (k, t, p) => { const r = Math.min(.3, t * .5), a = clamp(r + dist(p, AT[k]) / runV(F[k]), r + .05, t); out.tf = t; out.f[k] = [[0, ...AT[k]], [r, ...AT[k]], [a, ...p]]; if (a < t) out.f[k].push([t, ...p]); };
     const tagC = clamp((F.C.fld - 60) * .006, -.3, .36);              // 本壘攻防:捕手守備好,接球觸殺比較快(秒);差的比較慢,跑者有機會滑進去
     const on3 = m.bases[2] != null, ground = !h.pop && (la < 9 || v < 14), GLOVE = 1.35, arc = (H, S, z, end) => { for (let i = 1; i <= 10; i++) { const u = i / 10; out.ball.push([H * u, ...at(S * u), z * 4 * u * (1 - u) + (1 - u) + (end || 0) * u]); } if (end) out.land = { t: H, p: at(S), c: 1 }; };
     const sin = Math.sin(clamp(la, 9, 85) * Math.PI / 180), cos = Math.cos(clamp(la, 9, 85) * Math.PI / 180), hang0 = 2 * v * sin / 9.8 * 1.02 + .15, hang = hang0 > 5.6 ? 5.6 + (hang0 - 5.6) * .4 : hang0, D = 2 * v * v * sin * cos / 9.8 / (1 + v * .0112) + 2, peak = Math.pow(v * sin, 2) / 19.6;
     if (foul) {
-      const p = at(Math.min(D, 125)); let best = null; if (!ground && la > 34 && Math.abs(h.dir) < 78) ["C", "1B", "3B", "LF", "RF"].forEach(k => { const t = .45 + dist(p, FP[k]) / runV(F[k]); if (t < hang && (!best || t < best[1])) best = [k, t]; });
+      const p = at(Math.min(D, 125)); let best = null; if (!ground && la > 34 && Math.abs(h.dir) < 78) ["C", "1B", "3B", "LF", "RF"].forEach(k => { const t = .45 + dist(p, AT[k]) / runV(F[k]); if (t < hang && (!best || t < best[1])) best = [k, t]; });
       if (best && Math.abs(p[0]) < Math.abs(p[1]) + 24 && rnd() > bad(F[best[0]]) * .3) { arc(hang, D, peak, GLOVE); send(best[0], Math.max(hang, .4), p); out.kind = "foulout"; out.by = best[0]; out.outs = 1; out.T = hang + .5; out.dist = Math.round(D); return out; }
       out.kind = "foul"; if (ground) out.ball.push([.9, ...at(v * .8), .2]); else arc(Math.min(hang, 2), Math.min(D, 125), peak); out.T = 1; return out;
     }
     let tr, pr, who;                                                   // 誰、什麼時候、在哪裡拿到球
     if (ground) {
-      const v0 = v * .82, wl = fence(h.dir) - 1.5, S = t => { const te = v0 / 5; return Math.min(wl, t >= te ? v0 * v0 / 10 : v0 * t - 2.5 * t * t); }, first = (ks, a, z) => { for (let t = .25; t < z; t += .05) { const p = at(S(t)), s = S(t); let b = null; ks.forEach(k => { const f = F[k], need = (bunt ? .35 : k === "P" ? .75 : .5) + (v > 34 ? (v - 34) * .03 * (1 - f.fld / 110) : 0) + Math.max(0, dist(p, FP[k]) - (bunt ? (k === "1B" || k === "3B" ? 4.6 : k === "P" ? 2.2 : 1.2) : .9)) / runV(f); if (need <= t && s >= a && (!b || need < b[1])) b = [k, need]; }); if (b) return [b[0], t, p]; } return null; };
+      const v0 = v * .82, wl = fence(h.dir) - 1.5, S = t => { const te = v0 / 5; return Math.min(wl, t >= te ? v0 * v0 / 10 : v0 * t - 2.5 * t * t); }, first = (ks, a, z) => { for (let t = .25; t < z; t += .05) { const p = at(S(t)), s = S(t); let b = null; ks.forEach(k => { const f = F[k], need = (bunt ? (IN ? .25 : .35) : k === "P" ? .75 : .5) + (IN && !bunt && AT[k] !== FP[k] ? .25 + Math.max(0, hyp(p[0], p[1]) - hyp(AT[k][0], AT[k][1])) * .3 : 0) + (v > 34 ? (v - 34) * .03 * (1 - f.fld / 110) : 0) + Math.max(0, dist(p, AT[k]) - (bunt ? (k === "1B" || k === "3B" ? (IN ? 7 : 4.6) : k === "P" ? 2.2 : 1.2) : .9)) / runV(f), fast = IN && bunt ? .32 + dist(p, AT[k]) / 8.3 : 0; if (need <= t && fast <= t && s >= a && (!b || need < b[1])) b = [k, need]; }); if (b) return [b[0], t, p]; } return null; };
       // 滾地球:從球棒往下砸到地面,彈幾下越彈越低,最後貼著地滾。te 是接到球的時間
       const roll = (te, p) => {
         const vz = v * Math.sin(clamp(la, -30, 30) * Math.PI / 180), t0 = Math.min((vz + Math.sqrt(vz * vz + 19.6)) / 9.8, te * .5), put = (t, z) => { if (t < te - .02) out.ball.push([t, ...at(S(t)), z]); };
@@ -348,25 +355,25 @@ const QC = (() => {
         const [k, t, p] = g, f = F[k]; out.by = k; roll(t, p); send(k, t, p);
         const hard = v > 36 ? .1 : 0, pe = .012 + (.13 + hard) * bad(f);
         if (rnd() < pe) { out.e = k; out.kind = "error"; const q = at(S(t) + 4); out.ball.push([t + .5, ...q, .2]); out.drop = { t: t + .3, p: q }; return adv1(t + 1.2); }
-        const rel = t + (bunt ? .56 : .66) + .4 * bad(f) + (bunt || k === "C" ? 0 : Math.min(.4, dist(p, FP[k]) * .034)) + (rnd() < .15 ? .3 + rnd() * .35 : 0), rel4 = t + .5 + .4 * bad(f), v2 = thr(f), run2 = i => leg(rs(i)) - .45 - go(i) - (bunt ? .3 : 0), throwTo = (b, t0, from, wild) => { const te = t0 + (dist(from, BP[b]) < 3 ? .1 : dist(from, BP[b]) / v2); out.thr.push({ b, t0, wild }); return te; };
+        const rel = t + (bunt ? .56 : .66) + .4 * bad(f) + (bunt || k === "C" ? 0 : Math.min(.4, dist(p, AT[k]) * .034)) + (rnd() < .15 ? .3 + rnd() * .35 : 0), rel4 = t + (IN ? .3 : .5) + .4 * bad(f), v2 = thr(f), run2 = i => leg(rs(i)) - .45 - go(i) - (bunt ? .3 : 0), throwTo = (b, t0, from, wild) => { const te = t0 + (dist(from, BP[b]) < 3 ? .1 : dist(from, BP[b]) / v2); out.thr.push({ b, t0, wild }); return te; };
         const d1 = k === "1B" ? Math.min(dist(p, BP[1]) / 6.2, dist(p, BP[1]) / v2 + .5) : dist(p, BP[1]) / v2, a1 = rel + d1, a2 = rel + dist(p, BP[2]) / v2, dbl = m.bases[0] != null && m.o < 2 && a2 < run2(0) && k !== "C";
         const full = on3 && m.bases[0] != null && m.bases[1] != null, r3 = full ? leg(rs(2)) - .4 : 0, own4 = t + .4 + dist(p, BP[0]) / 6, a4 = k === "C" ? own4 : rel + dist(p, BP[0]) / v2, near = b => dist(p, BP[b]) < 6 ? t + .3 + dist(p, BP[b]) / 6 : 99;
-        if (full && m.o < 2 && p[1] < 23 && k !== "SS" && k !== "2B" && a4 + .1 < r3) {   // 滿壘:先傳本壘封殺,來得及再傳一壘
+        if (full && m.o < 2 && (IN || (p[1] < 23 && k !== "SS" && k !== "2B")) && a4 + .1 < r3) {   // 滿壘:先傳本壘封殺,來得及再傳一壘
           throwTo(4, rel, p); mv(m.bases[2], 3, 4, 0, r3, 1); push([1, 2], t1, [0, 1]); if (a4 + .55 + 27.4 / 31 < t1 - .1) { throwTo(1, a4 + .45, BP[0]); mv(bi, 0, 1, 0, t1, 1); out.kind = "dp"; } else { mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; } return fin(t1);
         }
         // 三壘有人(沒有被迫進壘):跑者看球的方向決定衝不衝,內野手有機會就傳本壘抓他
         let dash = false; if (on3 && !full) {
-          const r4 = leg(rs(2)) - .25 - (bunt ? .3 : 0), ah = (k === "C" ? own4 : rel4 + dist(p, BP[0]) / v2) + .1, close = Math.abs(off(m).score - def(m).score) <= 2, late = m.inn >= INN && Math.abs(off(m).score - def(m).score) <= 1; dash = m.o === 2 || r4 < ah - .15 || (r4 < ah + .3 && rnd() < (close ? .55 : .35));
-          if (dash && m.o < 2 && ah - tagC < r4 + .12 && (!dbl || late) && rnd() < (close ? .85 : .4)) { const x = ah - tagC < r4 ? 1 : 0; throwTo(4, rel4, p); mv(m.bases[2], 3, 4, 0, r4, x); if (m.bases[0] != null) mv(m.bases[0], 1, 2, 0, run2(0), 0); mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; if (x) out.tag = 4; return fin(Math.max(t1, ah)); }
+          const r4 = leg(rs(2)) - .25 - (go(2) || (bunt ? .3 : 0)), ah = (k === "C" ? own4 : rel4 + dist(p, BP[0]) / v2) + .1, close = Math.abs(off(m).score - def(m).score) <= 2, late = IN || m.inn >= INN && Math.abs(off(m).score - def(m).score) <= 1; dash = m.o === 2 || go(2) > 0 || r4 < ah - .15 || (r4 < ah + .3 && rnd() < (close ? .55 : .35));
+          if (dash && m.o < 2 && ah - tagC < r4 + .12 && (!dbl || late) && rnd() < (IN ? .97 : close ? .85 : .4)) { const x = ah - tagC < r4 ? 1 : 0; throwTo(4, rel4, p); mv(m.bases[2], 3, 4, 0, r4, x); if (m.bases[1] != null && go(1)) mv(m.bases[1], 2, 3, 0, leg(rs(1)) - .4 - go(1), 0); if (m.bases[0] != null) mv(m.bases[0], 1, 2, 0, run2(0), 0); mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; if (x) out.tag = 4; return fin(Math.max(t1, ah)); }
         }
-        if (k === "3B" && m.bases[0] != null && m.bases[1] != null && near(3) + .1 < leg(rs(1)) - .45 && (m.o === 2 || near(3) < 2.4)) {   // 三壘手自己踩三壘
-          const e = near(3); throwTo(3, rel, p); mv(m.bases[1], 2, 3, 0, leg(rs(1)) - .45, 1); if (m.o < 2) { if (on3) mv(m.bases[2], 3, 4, 0, leg(rs(2)) - .4, 0); mv(m.bases[0], 1, 2, 0, leg(rs(0)) - .4, 0); if (e + .55 + 27.4 / 30 < t1 - .1) { throwTo(1, e + .45, BP[3]); mv(bi, 0, 1, 0, t1, 1); out.kind = "dp"; } else { mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; } } else out.kind = "fc"; return fin(m.o < 2 ? t1 : e + .4);
+        if (k === "3B" && m.bases[0] != null && m.bases[1] != null && near(3) + .1 < leg(rs(1)) - .45 - go(1) && (m.o === 2 || near(3) < 2.4)) {   // 三壘手自己踩三壘
+          const e = near(3); throwTo(3, rel, p); mv(m.bases[1], 2, 3, 0, leg(rs(1)) - .45 - go(1), 1); if (m.o < 2) { if (on3) mv(m.bases[2], 3, 4, 0, leg(rs(2)) - .4, 0); mv(m.bases[0], 1, 2, 0, leg(rs(0)) - .4 - go(0), 0); if (e + .55 + 27.4 / 30 < t1 - .1) { throwTo(1, e + .45, BP[3]); mv(bi, 0, 1, 0, t1, 1); out.kind = "dp"; } else { mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; } } else out.kind = "fc"; return fin(m.o < 2 ? t1 : e + .4);
         }
         if (m.o === 2 && m.bases[0] != null && (k === "SS" || k === "2B") && near(2) + .1 < Math.min(a1 + .1, run2(0))) { throwTo(2, rel, p); mv(m.bases[0], 1, 2, 0, run2(0), 1); out.kind = "fc"; return fin(near(2) + .4); }   // 兩出局:離二壘近就自己踩
         if (dbl && a2 + .48 + 27.4 / Math.min(34, thr(F["2B"]), thr(F.SS)) < t1) { const x = throwTo(2, rel, p); throwTo(1, x + .45, BP[2]); mv(m.bases[0], 1, 2, 0, run2(0), 1); mv(bi, 0, 1, 0, t1, 1); out.kind = "dp"; if (m.o === 0) push([1, 2], t1); return fin(t1); }
         if (a1 < t1) {
           if ((k !== "1B" || dist(p, BP[1]) > 7) && rnd() < .006 + .07 * bad(f)) { out.e = k; out.kind = "error"; throwTo(1, rel, p, 1); return adv1(a1 + 1); }
-          throwTo(1, rel, p); mv(bi, 0, 1, 0, t1, 1); out.kind = "go"; if (m.o < 2) { const forced = [m.bases[0] != null, m.bases[0] != null && m.bases[1] != null, m.bases.every(x => x != null)], soft = ["2B", "1B", "SS"].includes(k); [2, 1, 0].forEach(i => { if (m.bases[i] != null && (forced[i] || (i === 2 ? dash : (soft || bunt) && (i < 2 ? m.bases[i + 1] == null || out.moves.some(q => q.a === i + 2 && q.b > i + 2) : true)))) mv(m.bases[i], i + 1, i + 2, 0, leg(rs(i)) - .4, 0); }); if (bunt && out.moves.some(q => q.a > 0 && !q.x)) out.sac = 1; } return fin(t1);
+          throwTo(1, rel, p); mv(bi, 0, 1, 0, t1, 1); out.kind = "go"; if (m.o < 2) { const forced = [m.bases[0] != null, m.bases[0] != null && m.bases[1] != null, m.bases.every(x => x != null)], soft = ["2B", "1B", "SS"].includes(k); [2, 1, 0].forEach(i => { if (m.bases[i] != null && (forced[i] || (i === 2 ? dash : (soft || bunt || go(i)) && (i < 2 ? m.bases[i + 1] == null || out.moves.some(q => q.a === i + 2 && q.b > i + 2) : true)))) mv(m.bases[i], i + 1, i + 2, 0, leg(rs(i)) - .4 - go(i), 0); }); if (bunt && out.moves.some(q => q.a > 0 && !q.x)) out.sac = 1; } return fin(t1);
         }
         if (dbl) { throwTo(2, rel, p); mv(m.bases[0], 1, 2, 0, run2(0), 1); mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; if (m.o < 2) push([1, 2], t1); return fin(t1); }
         throwTo(1, rel, p); out.kind = "single"; out.inf = 1; mv(bi, 0, 1, 0, t1, 0); forceRun(1); return fin(Math.max(a1, t1));
@@ -375,7 +382,7 @@ const QC = (() => {
     } else {
       const wall = fence(h.dir); out.dist = Math.round(D);
       if (D > wall) { arc(hang, D, peak); out.kind = "hr"; [2, 1, 0].forEach(i => { if (m.bases[i] != null) mv(m.bases[i], i + 1, 4, 0, (3 - i) * 4.4 + .4, 0); }); mv(bi, 0, 4, 0, 18, 0); send(h.dir < -15 ? "LF" : h.dir > 15 ? "RF" : "CF", hang * .8, at(wall - 2)); out.T = Math.max(6, hang + 1.4); return out; }
-      const L = at(D); let best = null; Object.keys(FP).forEach(k => { const f = F[k], t = (k.length < 3 && "LFCFRF".includes(k) ? 1.0 : .6) + (v > 34 && la < 20 ? .2 * (1 - f.fld / 110) : 0) + Math.max(0, dist(L, FP[k]) - 1.4) / runV(f); if (!best || t < best[1]) best = [k, t]; });
+      const L = at(D); let best = null; Object.keys(FP).forEach(k => { const f = F[k], t = (k.length < 3 && "LFCFRF".includes(k) ? 1.0 : .6) + (v > 34 && la < 20 ? .2 * (1 - f.fld / 110) : 0) + Math.max(0, dist(L, AT[k]) - 1.4) / runV(f); if (!best || t < best[1]) best = [k, t]; });
       const [k, t] = best, f = F[k], slack = hang - t;
       if (slack >= -.12) {
         const tough = slack < .25; out.by = k; send(k, Math.max(.3, hang), L);
@@ -388,8 +395,8 @@ const QC = (() => {
             if (m.bases[1] != null && (home || !on3) && k !== "LF" && D > 72) { const n2 = leg(rs(1)); if (home ? D > 82 : n2 < ar(3) - .15) { mv(m.bases[1], 2, 3, hang, hang + n2, 0); if (!home) out.thr.push({ b: 3, t0: hang + .6 }); out.T = Math.max(out.T || 0, hang + n2 + .3); } }
             if (out.moves.length) return out;
           }
-          if (m.o < 2 && out.kind === "lo" && !OFk && going && going.length && m.bases[going[0]] != null) {   // 跑者已經起跑:傳回壘包雙殺
-            const i = going[0], b = i + 1, d = dist(L, BP[b]) / thr(f), te = hang + .5 + d; mv(m.bases[i], b, b, hang * .9, te + .35, 1); out.thr.push({ b, t0: hang + .5 }); out.dbl = 1; out.T = te + .8; return out;
+          const run = (going || []).filter(i => m.bases[i] != null).sort((a, b) => dist(L, BP[a + 1]) - dist(L, BP[b + 1])); if (m.o < 2 && (out.kind === "lo" || bunt) && !OFk && run.length) {   // 跑者已經起跑,平飛球或短打小飛球被接住:傳回最近的壘包雙殺
+            const i = run[0], b = i + 1, d = dist(L, BP[b]) / thr(f), te = hang + .5 + d; mv(m.bases[i], b, b, hang * .9, te + .35, 1); out.thr.push({ b, t0: hang + .5 }); out.dbl = 1; out.T = te + .8; return out;
           }
           out.T = hang + .7; return out;
         }
@@ -398,11 +405,11 @@ const QC = (() => {
       // 落地後彈幾下再往前滾,最多滾到牆邊
       arc(hang, D, Math.max(peak, 1.2)); out.land = { t: hang, p: L };
       const vr = v * cos * .56, R = t => Math.min(wall - 1.5, D + (t >= vr / 5 ? vr * vr / 10 : vr * t - 2.5 * t * t)); let g = null;
-      for (let t = .1; t < 9 && !g; t += .1) { const p = at(R(t)); Object.keys(FP).forEach(k => { if (k === "C" || k === "P") return; if (!g && .5 + dist(p, FP[k]) / runV(F[k]) <= hang + t) g = [k, hang + t, p]; }); }
+      for (let t = .1; t < 9 && !g; t += .1) { const p = at(R(t)); Object.keys(FP).forEach(k => { if (k === "C" || k === "P") return; if (!g && .5 + dist(p, AT[k]) / runV(F[k]) <= hang + t) g = [k, hang + t, p]; }); }
       [who, tr, pr] = g || ["CF", hang + 5, at(R(5))]; { let t = 0, z = clamp(peak * .16, .35, 1.7); while (t < tr - hang && z > .12) { const T = 2 * Math.sqrt(2 * z / 9.8); for (const u of [.25, .5, .75, 1]) { const q = t + T * u; if (q < tr - hang - .02) out.ball.push([hang + q, ...at(R(q)), z * 4 * u * (1 - u) + .08]); } t += T; z *= .36; if (t < tr - hang - .05) out.hops.push([hang + t, ...at(R(t))]); } for (const u of [.35, .7]) { const q = t + (tr - hang - t) * u; if (t < tr - hang) out.ball.push([hang + q, ...at(R(q)), .1]); } out.ball.push([tr, ...pr, Math.min(.5, along(out.ball, tr)[2] + .1)]); }
     }
     // 安打:依腳程和傳球決定能跑幾個壘包
-    out.by = who; send(who, tr, pr); { const a = Math.max(.3, tr - dist(pr, FP[who]) / runV(F[who])); out.f[who] = [[0, ...FP[who]], [a, ...FP[who]], [tr, ...pr]]; }   // 接不到的球:看準落點,球彈過來時剛好趕到
+    out.by = who; send(who, tr, pr); { const a = Math.max(.3, tr - dist(pr, AT[who]) / runV(F[who])); out.f[who] = [[0, ...AT[who]], [a, ...AT[who]], [tr, ...pr]]; }   // 接不到的球:看準落點,球彈過來時剛好趕到
     // arr 球傳到壘包的時間;差一點點的時候有些跑者會冒險多搶一個壘包,球先到就被觸殺
     const f = F[who], arr = b => tr + .78 + dist(pr, BP[b]) / thr(f), real = b => arr(b) + (dist(pr, BP[b]) > 50 ? .4 : 0) + .1 - (b === 4 ? tagC : 0); let cap = 9, dead = 0; const wait1 = (i, j) => !ground && m.o < 2 ? clamp(hang - .8, 0, 2.6) * (i ? .22 : j < 4 ? .34 : .08) : 0;   // 跑者要先看球會不會被接殺,不能一打就跑
     const tgt = {}, dare = (tm, b, p) => { const g = tm - real(b); return !dead && g < .5 && rnd() < p * (g < .2 ? 1 : .45) ? (g > 0 ? 2 : 1) : 0; };
@@ -414,9 +421,9 @@ const QC = (() => {
     [2, 1, 0].forEach(i => { if (tgt[i]) mv(m.bases[i], i + 1, tgt[i][0], 0, tgt[i][1], tgt[i][2]); }); mv(bi, 0, k, 0, t1 + (k - 1) * bl, bx1); out.kind = ["", "single", "double", "triple"][hit];
     return fin(t1 + (k - 1) * bl);
 
-    function push(l, t, ks) { (ks ? ks.slice().reverse() : [2, 1]).forEach(i => { if ((ks || l).includes(i) && m.bases[i] != null) mv(m.bases[i], i + 1, i + 2, 0, leg(rs(i)) - .3, 0); }); }
-    function forceRun() { let chain = true; const l = []; [0, 1, 2].forEach(i => { if (m.bases[i] == null) chain = false; if (chain) l.push(i); }); l.reverse().forEach(i => mv(m.bases[i], i + 1, i + 2, 0, leg(rs(i)) - .4, 0)); }
-    function adv1(t) { [2, 1, 0].forEach(i => { if (m.bases[i] != null) mv(m.bases[i], i + 1, i + 2, 0, Math.max(1.5, leg(rs(i)) - .3), 0); }); mv(bi, 0, 1, 0, t1, 0); return fin(Math.max(t, t1)); }
+    function push(l, t, ks) { (ks ? ks.slice().reverse() : [2, 1]).forEach(i => { if ((ks || l).includes(i) && m.bases[i] != null) mv(m.bases[i], i + 1, i + 2, 0, leg(rs(i)) - .3 - go(i), 0); }); }
+    function forceRun() { let chain = true; const l = []; [0, 1, 2].forEach(i => { if (m.bases[i] == null) chain = false; if (chain || (m.bases[i] != null && go(i))) l.push(i); }); l.reverse().forEach(i => mv(m.bases[i], i + 1, i + 2, 0, leg(rs(i)) - .4 - go(i), 0)); }
+    function adv1(t) { [2, 1, 0].forEach(i => { if (m.bases[i] != null) mv(m.bases[i], i + 1, i + 2, 0, Math.max(1.5, leg(rs(i)) - .3 - go(i)), 0); }); mv(bi, 0, 1, 0, t1, 0); return fin(Math.max(t, t1)); }
     function fin(t) { out.T = t + .6; return out; }
   }
   const HITS = { single: 1, double: 2, triple: 3, hr: 4 };
@@ -426,13 +433,13 @@ const QC = (() => {
   // out.f 每個人的路線 [[秒, x, y], ...];out.thr 每一次傳球 { b 壘包, by 誰傳, rc 誰接, t0, te };out.tf 接到球的時間
   function stage(m, h, out, F) {
     if (out.kind === "foul") return; const dist = (a, b) => hyp(a[0] - b[0], a[1] - b[1]), thr = f => 29 + 9 * f.fld / 99, fast = k => clamp(runV(F[k]) * 1.25, 5.6, 8.4);
-    const f = out.f, on = m.bases.map(x => x != null), end = k => f[k] ? f[k][f[k].length - 1] : [0, ...FP[k]];
+    const f = out.f, on = m.bases.map(x => x != null), end = k => f[k] ? f[k][f[k].length - 1] : [0, ...AT[k]];
     // 走到某個位置,回傳到達的時間。v:跑速的比例;react:反應時間
-    const walk = (k, p, v = 1, react = .3) => { const l = f[k] || (f[k] = [[0, ...FP[k]], [react, ...FP[k]]]), e = l[l.length - 1], d = dist(e.slice(1), p); if (d < .3) return e[0]; const t = e[0] + d / (fast(k) * v); l.push([t, ...p]); return t; };
+    const walk = (k, p, v = 1, react = .3) => { const l = f[k] || (f[k] = [[0, ...AT[k]], [react, ...AT[k]]]), e = l[l.length - 1], d = dist(e.slice(1), p); if (d < .3) return e[0]; const t = e[0] + d / (fast(k) * v); l.push([t, ...p]); return t; };
     const wait = (k, t) => { const e = end(k); if (t > e[0]) f[k].push([t, e[1], e[2]]); }, unit = p => { const d = hyp(p[0], p[1]) || 1; return [p[0] / d, p[1] / d]; }, inPark = p => { const r = hyp(p[0], p[1]), w = fence(Math.atan2(p[0], p[1]) * 180 / Math.PI) - 2.5; return r > w ? [p[0] * w / r, p[1] * w / r] : p; };
     const OUTF = ["LF", "CF", "RF"], k = out.by, bats = out.moves.find(q => q.a === 0), to = q => out.moves.filter(z => z.b === q);
     if (out.kind === "hr") {                                         // 全壘打:外野手追到牆邊,其他人看著球飛出去
-      const w = OUTF.find(q => f[q]), p = end(w).slice(1); f[w] = null; walk(w, p, 1, .4); Object.keys(FP).forEach(q => { if (!OUTF.includes(q)) f[q] = [[0, ...FP[q]]]; }); OUTF.filter(q => q !== w).forEach(q => walk(q, [FP[q][0] + (p[0] - FP[q][0]) * .3, FP[q][1] + (p[1] - FP[q][1]) * .3 + 2], .55, .5)); return;
+      const w = OUTF.find(q => f[q]), p = end(w).slice(1); f[w] = null; walk(w, p, 1, .4); Object.keys(FP).forEach(q => { if (!OUTF.includes(q)) f[q] = [[0, ...AT[q]]]; }); OUTF.filter(q => q !== w).forEach(q => walk(q, [AT[q][0] + (p[0] - AT[q][0]) * .3, AT[q][1] + (p[1] - AT[q][1]) * .3 + 2], .55, .5)); return;
     }
     const pf = end(k).slice(1), tf = out.tf, isOF = OUTF.includes(k), air = ["fo", "lo", "pop", "foulout"].includes(out.kind), side = pf[0] < 0 ? -1 : 1, plan = out.thr; out.thr = [];
     // 安打:傳去哪個壘包。有機會趕上的跑者優先,不然就傳到打者的下一個壘包,不讓他多跑
@@ -449,8 +456,8 @@ const QC = (() => {
     const SUB = { "1B": ["P", "2B"], "2B": ["SS", "P"], SS: ["2B", "P"], "3B": ["SS", "P"], C: ["P"], P: ["2B"] }; [4, 1, 2, 3].forEach(b => { const c = cov[b], z = f[c] && c !== k && (SUB[c] || []).find(z => !f[z] && !Object.values(cov).includes(z) && z !== cut); if (z) cov[b] = z; });   // 撲球沒接到、離開崗位的人,由別人代替
     const base = (b, from) => { const p = BP[b], d = dist(from, p) || 1, r = Math.min(1.1, d * .5); return [p[0] + (from[0] - p[0]) / d * r, p[1] + (from[1] - p[1]) / d * r]; };
     // 路上會撞到接球的人:繞過去
-    const around = (q, p, v, r) => { if (f[q]) return; const a = FP[q], L = dist(a, p) || 1, e = [(p[0] - a[0]) / L, (p[1] - a[1]) / L], g = (pf[0] - a[0]) * e[0] + (pf[1] - a[1]) * e[1], s = (pf[0] - a[0]) * -e[1] + (pf[1] - a[1]) * e[0]; if (g > 1 && g < L - 1 && Math.abs(s) < 2.6) walk(q, [pf[0] + e[1] * (s > 0 ? 3 : -3), pf[1] - e[0] * (s > 0 ? 3 : -3)], v, r); };
-    Object.keys(f).forEach(q => { if (q === k) return; const l = f[q][f[q].length - 1], a = FP[q], d = dist(l.slice(1), pf), L = dist(a, pf); if (d < 2.8 && L > 3) f[q].forEach((z, i) => { if (i > 1) { z[1] = pf[0] + (a[0] - pf[0]) / L * 3; z[2] = pf[1] + (a[1] - pf[1]) / L * 3; } }); });   // 兩個人追同一球:沒接到的那個停在旁邊
+    const around = (q, p, v, r) => { if (f[q]) return; const a = AT[q], L = dist(a, p) || 1, e = [(p[0] - a[0]) / L, (p[1] - a[1]) / L], g = (pf[0] - a[0]) * e[0] + (pf[1] - a[1]) * e[1], s = (pf[0] - a[0]) * -e[1] + (pf[1] - a[1]) * e[0]; if (g > 1 && g < L - 1 && Math.abs(s) < 2.6) walk(q, [pf[0] + e[1] * (s > 0 ? 3 : -3), pf[1] - e[0] * (s > 0 ? 3 : -3)], v, r); };
+    Object.keys(f).forEach(q => { if (q === k) return; const l = f[q][f[q].length - 1], a = AT[q], d = dist(l.slice(1), pf), L = dist(a, pf); if (d < 2.8 && L > 3) f[q].forEach((z, i) => { if (i > 1) { z[1] = pf[0] + (a[0] - pf[0]) / L * 3; z[2] = pf[1] + (a[1] - pf[1]) / L * 3; } }); });   // 兩個人追同一球:沒接到的那個停在旁邊
     const trail = !isOF && !air && !out.moves.some(q => q.b > 2) && !on[1] && !on[2] && k !== "C";
     // 傳球
     let at = pf, hk = k, tb = tf; const safeAt = b => to(b).filter(q => !q.x).map(q => q.t1), toss = (t0, te, from, p, by, rc, b, z) => { const d = dist(from, p), hi = Math.min(5, d * d / 900); out.ball.push([t0, ...from, 1.5]); if (d > 14) [.25, .5, .75].forEach(u => out.ball.push([t0 + (te - t0) * u, from[0] + (p[0] - from[0]) * u, from[1] + (p[1] - from[1]) * u, 1.5 + hi * 4 * u * (1 - u)])); out.ball.push([te, ...p, z || 1.2]); out.thr.push({ b, by, rc, t0, te }); drop(t0); if (!z) grab(rc, te); };
@@ -483,7 +490,7 @@ const QC = (() => {
     if (isOF) {
       if (cut) { const b = BP[last || 2], r = last === 4 ? .32 : .55, p = [b[0] + (pf[0] - b[0]) * r, b[1] + (pf[1] - b[1]) * r]; const c2 = [p[0] - side * 1.8, p[1]]; if (Object.keys(f).some(z => z !== cut && f[z] && dist(end(z).slice(1), c2) < 2.4)) c2[0] -= side * 4; go(cut, c2, .9); }
       if (pb) go("P", pb, .9); else go("P", [-side * 3, 14], .5, .5);
-      const wall = hyp(pf[0], pf[1]) > 86, back = wall ? [pf[0] - (side || 1) * 9, pf[1] - 5] : [pf[0] + u[0] * 9 - side * 2, pf[1] + u[1] * 9], near = k === "CF" ? (side < 0 ? "LF" : "RF") : "CF", far = OUTF.find(q => q !== k && q !== near); go(near, k === "CF" ? (wall ? [pf[0] + side * 10, pf[1] - 5] : [pf[0] + side * 3, pf[1] + 8]) : back, .85, .35); go(far, last === 3 && far === "LF" ? [-31, 36] : [FP[far][0] * .5, 54], .7, .45);
+      const wall = hyp(pf[0], pf[1]) > 86, back = wall ? [pf[0] - (side || 1) * 9, pf[1] - 5] : [pf[0] + u[0] * 9 - side * 2, pf[1] + u[1] * 9], near = k === "CF" ? (side < 0 ? "LF" : "RF") : "CF", far = OUTF.find(q => q !== k && q !== near); go(near, k === "CF" ? (wall ? [pf[0] + side * 10, pf[1] - 5] : [pf[0] + side * 3, pf[1] + 8]) : back, .85, .35); go(far, last === 3 && far === "LF" ? [-31, 36] : [AT[far][0] * .5, 54], .7, .45);
     } else {
       const line = h.dir < -12 ? "LF" : h.dir > 12 ? "RF" : "CF";
       if (trail && !f.C) { walk("C", [15, 4.5], .9, .55); walk("C", [26, 13], .9); }                      // 沒有得點圈跑者:捕手跟著打者跑,到一壘後面後援
@@ -498,34 +505,38 @@ const QC = (() => {
     out.T = Math.max(out.T, tb + .45); if (bats && bats.b === 1) out.T = Math.max(out.T, bats.t1 + .95); if (air && on.some(Boolean)) out.T = Math.max(out.T, tf + 1.05);
   }
   // 盜壘成功率:跑者的跑速對上捕手的守備力,投手球速和球種也有一點影響
-  function stealP(m, i, type) { const O = off(m), s = effOf(O, O.bats[m.bases[i]]).spd, c = fielder(m, "C").fld, v = pitStat(m).vel; return clamp(.6 + (s - 58) * .0068 - (c - 58) * .0055 - (v - 58) * .0014 + (type && type !== "FB" ? .05 : 0) - (i === 1 ? .08 : 0), .08, .95); }
+  function stealP(m, i, type) { const O = off(m), s = effOf(O, O.bats[m.bases[i]]).spd; if (i === 2) return clamp(.13 + (s - 58) * .004, .04, .3); const c = fielder(m, "C").fld, v = pitStat(m).vel; return clamp(.6 + (s - 58) * .0068 - (c - 58) * .0055 - (v - 58) * .0014 + (type && type !== "FB" ? .05 : 0) - (i === 1 ? .08 : 0), .08, .95); }
   // 牽制出局的機率:跑者離壘很遠(準備盜壘或裝的)才比較抓得到
   function pickP(m, i, big) { const O = off(m), s = effOf(O, O.bats[m.bases[i]]).spd, k = pitStat(m).ctl; return clamp(((big ? .3 : .04) + (k - 58) * .003 - (s - 58) * .002) * (i ? .7 : 1), .01, .5); }
-  const canSteal = m => { const i = m.bases[1] != null && m.bases[2] == null ? 1 : m.bases[0] != null && m.bases[1] == null ? 0 : -1; return i; };
+// 現在按「盜壘」誰會跑:一壘或二壘有人就是那個人跑;一、二壘有人是雙盜壘;一、三壘有人只有一壘的跑;二、三壘有人是強迫取分(兩個都跑,打者短打)。l 從前面的跑者排起
+  const stealPlan = m => { const [a, b, d] = m.bases.map(x => x != null); return b && d && !a ? { k: "sq", l: [2, 1] } : a && b && !d ? { k: "ds", l: [1, 0] } : b && !d ? { k: "st", l: [1] } : a && !b ? { k: "st", l: [0] } : null; };
+  // 跑者起跑了,球沒有打出去的話會怎樣。捕手一次只能傳一個壘包:雙盜壘多半傳三壘;強迫取分沒碰到球,捕手拿著球等在本壘。out:被抓到的那個人,-1 是都安全
+  function runSteal(m, l, type, less, rnd) { const g = l.filter(i => m.bases[i] != null); if (!g.length) return null; const i = g.length > 1 && g[0] === 1 && rnd() > .7 ? g[1] : g[0]; return { l: g, out: rnd() < stealP(m, i, type) - (less || 0) ? -1 : i }; }
 
-  // 一球投完發生什麼事(打擊那一方判定)。sw 揮棒或 null;going 起跑的跑者;ok 盜壘有沒有成功
-  function pitchEvent(m, pt, sw, rnd, going, ok) {
-    const st = going != null && m.bases[going] != null ? { i: going, ok } : null, side = batL(m) ? 1 : -1; let ev;   // side:打者站在哪一邊
+  // 一球投完發生什麼事(打擊那一方判定)。sw 揮棒或 null;st 起跑的跑者(runSteal 的結果)或 null
+  function pitchEvent(m, pt, sw, rnd, st) {
+    const side = batL(m) ? 1 : -1; let ev;   // side:打者站在哪一邊
     if (!sw) { if (pt.x * side > 1.72 && Math.abs(pt.y) < 1.7 && rnd() < .5) return { k: "hbp" }; ev = { k: inZone(pt.x, pt.y) ? "strike" : "ball", look: 1 }; }
-    else { const h = contact(sw, batStat(m), rnd); if (!h) ev = { k: "strike" }; else { const p = resolve(m, h, rnd, st ? [st.i] : null); ev = { k: p.kind === "foul" ? "foul" : "play", play: p }; } if (sw.bunt) ev.bunt = 1; }
+    else { const h = contact(sw, batStat(m), rnd); if (!h) ev = { k: "strike" }; else { const p = resolve(m, h, rnd, st ? st.l : null); ev = { k: p.kind === "foul" ? "foul" : "play", play: p }; } if (sw.bunt) ev.bunt = 1; }
     if (st) ev.steal = st; if (ev.k !== "ball" && ev.k !== "strike") return ev;
     // 捕手沒接好:挖地瓜和偏很遠的球最容易(暴投,2 = 捕逸:球沒那麼偏,是捕手的問題)。捕手守備好就擋得住
     const far = Math.max(0, pt.y - .95) * 1.3 + Math.max(0, Math.abs(pt.x) - 1.25) * .8 + Math.max(0, -1.4 - pt.y), c = fielder(m, "C").fld, k3 = ev.k === "strike" && m.s === 2, w = clamp(1.7 - c / 75, .35, 1.4); if (rnd() > (far * .13 + .002) * w * (k3 ? 4 : 1)) return ev;
-    const kind = far > .25 ? 1 : 2; if (k3) { if (m.bases[0] == null || m.o === 2) { ev.d3 = rnd() < clamp(.3 + (batStat(m).spd - 60) * .006, .1, .6) ? kind : -1; } } else if (!st && m.bases.some(x => x != null) && !(ev.k === "ball" && m.b === 3)) ev.wp = kind;
+    const kind = far > .25 ? 1 : 2; if (k3) { if (m.bases[0] == null || m.o === 2) { ev.d3 = rnd() < clamp(.3 + (batStat(m).spd - 60) * .006, .1, .6) ? kind : -1; } } else if ((!st || st.l[0] === 2) && m.bases.some(x => x != null) && !(ev.k === "ball" && m.b === 3)) { ev.wp = kind; delete ev.steal; }   // 強迫取分遇到暴投:跑者直接回來得分
     return ev;
   }
-  // 把一球的結果套到比賽上。ev:{ k:"ball"|"strike"|"foul"|"play"|"hbp"|"pick", look, play, bunt, steal:{i,ok}, wp, d3 }。回傳發生了什麼
+  // 把一球的結果套到比賽上。ev:{ k:"ball"|"strike"|"foul"|"play"|"hbp"|"pick", look, play, bunt, steal:{l,out}, wp, d3 }。回傳發生了什麼
   function apply(m, ev) {
     const O = off(m), D = def(m), oi = m.half, di = 1 - m.half, b = batter(m), B = bx(m, oi, b.p), pc = pitcher(m).p, PB = bx(m, di, pc), r = { kind: ev.k, runs: 0, outs: 0, done: false }, me = O.idx;
     // 得分。自責分算在「讓這位跑者上壘的投手」頭上;靠失誤、捕逸得的分,還有沒失誤的話早就三出局之後的分,都不算自責分
     const add = (l, free) => { l.forEach(w => { O.score++; r.runs++; inc(bx(m, oi, O.bats[w].p), "r"); O.line[m.inn - 1] = (O.line[m.inn - 1] || 0) + 1; const o = m.own[w] || { p: pc }; if (!free && !o.u && m.o + m.eo < 3) inc(bx(m, di, o.p), "er"); }); };
     if (O.line[m.inn - 1] == null) O.line[m.inn - 1] = 0;
     const outs = n => { m.o += n; r.outs += n; inc(PB, "out", n); }, next = () => { r.done = true; O.idx = (O.idx + 1) % 9; m.b = m.s = 0; };
-    const steal = () => { const s = ev.steal; if (!s || m.bases[s.i] == null || m.o > 2) return; const w = m.bases[s.i], q = bx(m, oi, O.bats[w].p); m.bases[s.i] = null; r.steal = s; if (s.ok) { m.bases[s.i + 1] = w; inc(q, "sb"); } else { inc(q, "cs"); outs(1); } };
+    // 有人被抓到的話,一起跑的另一個人不算盜壘成功。free:捕手漏接,都安全
+    const steal = free => { const s = ev.steal; if (!s || m.o > 2) return; const out = free ? -1 : s.out; r.steal = { l: s.l, out }; s.l.forEach(i => { const w = m.bases[i]; if (w == null) return; const q = bx(m, oi, O.bats[w].p); m.bases[i] = null; if (i === out) { inc(q, "cs"); outs(1); return; } if (m.o < 3) { if (i === 2) add([w]); else m.bases[i + 1] = w; if (out < 0 && !free) inc(q, "sb"); } }); };
     const first = (u, rbi) => { if (m.bases[0] != null) { if (m.bases[1] != null) { if (m.bases[2] != null) { add([m.bases[2]], u); if (rbi) inc(B, "rbi"); } m.bases[2] = m.bases[1]; } m.bases[1] = m.bases[0]; } m.bases[0] = me; m.own[me] = { p: pc, u }; };   // 打者上一壘,有人就往前推
     const loose = () => { if (!ev.wp || ev.steal) return; const pb = ev.wp === 2, b3 = m.bases[2]; r.wp = ev.wp; if (b3 != null) add([b3], pb); m.bases = [null, m.bases[0], m.bases[1]]; inc(PB, pb ? "pb" : "wp"); };
-    const strike3 = () => { r.kind = "k"; inc(B, "ab"); inc(B, "so"); inc(PB, "pso"); if (ev.d3 > 0) { r.d3 = ev.d3; first(ev.d3 === 2); } else { if (ev.d3) r.d3 = ev.d3; outs(1); if (m.o < 3) steal(); } next(); };
-    if (ev.k === "ball") { m.b++; if (m.b >= 4) { r.kind = "walk"; inc(B, "bb"); inc(PB, "pbb"); first(false, true); next(); } else { steal(); loose(); } }
+    const strike3 = () => { r.kind = "k"; inc(B, "ab"); inc(B, "so"); inc(PB, "pso"); if (ev.d3 > 0) { r.d3 = ev.d3; if (m.bases[0] == null) steal(true); first(ev.d3 === 2); } else { if (ev.d3) r.d3 = ev.d3; outs(1); if (m.o < 3 && !r.fb) steal(); } next(); };
+    if (ev.k === "ball") { m.b++; if (m.b >= 4) { r.kind = "walk"; inc(B, "bb"); inc(PB, "pbb"); if (m.bases[0] == null) steal(); first(false, true); next(); } else { steal(); loose(); } }
     else if (ev.k === "hbp") { inc(B, "hbp"); inc(PB, "phb"); first(false, true); next(); }
     else if (ev.k === "strike") { m.s++; if (m.s >= 3) strike3(); else { steal(); loose(); } }
     else if (ev.k === "foul") { if (m.s < 2) m.s++; else if (ev.bunt) { m.s++; r.fb = 1; strike3(); } }   // 兩好球後短打成界外 = 三振
@@ -547,7 +558,7 @@ const QC = (() => {
     const walkoff = m.half === 1 && m.inn >= INN && m.sides[1].score > m.sides[0].score;
     const lead = m.sides[1].score - m.sides[0].score;                  // 差 10 分以上就提前結束(先攻領先時,要讓後攻打完這一局)
     if (walkoff || (m.half === 1 && lead >= MERCY) || (r.change && (m.half === 1 ? -lead : lead) >= MERCY)) { m.over = true; r.over = true; r.mercy = !walkoff; } else if (r.change) {
-      m.o = m.b = m.s = m.eo = 0; m.own = {}; m.bases = [null, null, null];
+      m.o = m.b = m.s = m.eo = m.inf = 0; m.own = {}; m.bases = [null, null, null];
       if (m.half === 0) { if (m.inn >= INN && m.sides[1].score > m.sides[0].score) m.over = r.over = true; else m.half = 1; } else if (m.inn >= INN) m.over = r.over = true; else { m.half = 0; m.inn++; }
     }
     return r;
@@ -556,5 +567,5 @@ const QC = (() => {
 
   return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, QXP, QUEST, QNET, WEEK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, lineCards, mates, canPlay, posFit, side, cleanSide, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
-    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, inZone, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, canSteal, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
+    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, inZone, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
