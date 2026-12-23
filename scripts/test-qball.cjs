@@ -64,7 +64,7 @@ for (let lg = 0; lg < 5; lg++) { const v = QC.TEAMS.map((_, t) => { let a = 0; f
 // 同隊加成
 const b0 = QC.PLAYERS.find(p => p.pos !== "P").i; ok(QC.eff({ p: b0, s: 0, c: 1 }, 11).pow > QC.eff({ p: b0, s: 0, c: 1 }, 1).pow * 1.1, "同隊越多越強");
 // 換季
-{ const s = QC.newSave("a", 0, T0); s.pts = 720; s.rec.w = 5; const r = QC.settle(s, tp(2027, 1, 2, 10), R); ok(r && r.league === 2 && r.cards.length === 1 && s.pts === 300 && s.rec.w === 0 && s.hist.length === 1, "季末結算"); ok(!QC.settle(s, tp(2027, 1, 2, 10), R), "只結算一次"); }
+{ const s = QC.newSave("a", 0, T0); s.pts = 720; s.rec.w = 5; s.rec.p = { 1: { ab: 10, h: 3, hr: 2, sb: 1 }, 2: { er: 1, out: 27 } }; const r = QC.settle(s, tp(2027, 1, 2, 10), R); ok(r && r.league === 2 && r.cards.length === 1 && s.pts === 300 && s.rec.w === 0 && s.hist.length === 1, "季末結算"); { const z = s.hist[0]; ok(z.avg === .3 && z.era === 1 && z.hr === 2 && z.sb === 1 && z.w === 5 && z.pts === 720, "歷季成績 " + JSON.stringify(z)); } ok(!QC.settle(s, tp(2027, 1, 2, 10), R), "只結算一次"); }
 
 const mk = lv => { const s = QC.newSave("a", 0, T0), d = QC.side(s); [...d.bats, d.sp, d.rp].forEach(c => { c.lv = lv; }); return d; };
 // ---------- 真實棒球規則 ----------
@@ -98,6 +98,9 @@ const mk = lv => { const s = QC.newSave("a", 0, T0), d = QC.side(s); [...d.bats,
 { const run = lv => { const m = QC.newMatch(mk(60), mk(60)), D = m.sides[1], c = D.bats.find(b => b.pos === "C"); c.lv = lv; m.bases = [4, null, null]; const st = QC.stealP(m, 0); let out = 0, safe = 0;
     for (let i = 0; i < 9000; i++) { m.bases = i % 2 ? [null, 4, null] : [null, null, 4]; m.o = i % 3 % 2; const p = QC.resolve(m, { q: .7, ev: 24 + R() * 16, la: 8 + R() * 32, dir: R() * 80 - 40 }, R); if (p.tag === 4) out++; else if (p.moves.some(q => q.b === 4 && q.a) && p.kind !== "hr") safe++; } return { st, out, rate: out / (out + safe), n: out + safe }; }, v = [40, 70, 100].map(run);
   console.log("捕手守備 40/70/100:一壘盜二壘成功率 " + v.map(x => (x.st * 100).toFixed(0) + "%").join(" / ") + ",本壘觸殺率 " + v.map(x => (x.rate * 100).toFixed(1) + "%").join(" / ")); ok(v[0].st - v[2].st > .25 && v[0].st > v[1].st && v[1].st > v[2].st, "捕手越好盜壘越難"); ok(v[0].out * 1.4 < v[1].out && v[1].out * 1.2 < v[2].out, "捕手越好本壘觸殺越多 " + v.map(x => x.out)); }
+// 投手體力:先發大約投 25~50 球(真實的三分之一)會見底,球速和控球要一起慢慢掉;換局恢復一點;牽制不能百分之百成功
+{ const l = []; for (let lg = 0; lg < 5; lg++) for (let t = 0; t < 6; t++) { const m = QC.newMatch(QC.npcSide(lg, t, R), QC.npcSide(lg, (t + 1) % 6, R)), a = QC.pitStat(m); let n = 0, pv = a.vel, pc = a.ctl, mid = null; while (m.sides[1].en > 20 && n < 99) { m.inn = 1 + Math.floor(n / 15); if (m.inn > 3) m.inn = 3; QC.usePitch(m); n++; const z = QC.pitStat(m); if (m.sides[1].ip > 1) { ok(z.vel <= pv + 1e-9 && z.ctl <= pc + 1e-9, "越投越累"); } pv = z.vel; pc = z.ctl; if (n === 24) mid = z; } l.push([a.sta, n]); const z = QC.pitStat(m); ok(QC.kmh(a.vel, "FB") - QC.kmh(z.vel, "FB") >= 4 && z.ctl < a.ctl * .75, "累了球速控球要掉 " + QC.kmh(a.vel, "FB") + "→" + QC.kmh(z.vel, "FB")); m.bases = [3, null, null]; ok(QC.pickP(m, 0, true) < .6 && QC.pickP(m, 0, true) > QC.pickP(m, 0, false), "離壘遠牽制機率"); }
+  l.sort((a, b) => a[0] - b[0]); console.log("先發投到快見底的球數(體力:球數) " + l.filter((_, i) => i % 5 === 0 || i === l.length - 1).map(x => x[0].toFixed(0) + ":" + x[1]).join(" ")); ok(l[0][1] >= 20 && l[0][1] < 40 && l[l.length - 1][1] > l[0][1] + 8, "體力差別"); }
 // ---------- 模擬比賽 ----------
 // 玩家用「準心誤差、時間誤差」模擬;電腦照真的 AI
 function game(my, lg, sk, tot) {

@@ -1,7 +1,7 @@
 // 職棒背號王守備跑位檢查:隨機打出幾萬顆球,確認每一次傳球到的時候,接球的人已經站在那裡。
 // 執行:node scripts/test-qball-field.cjs
 const fs = require("fs"), path = require("path"), rd = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), QC = new Function(rd("qball-players.js") + rd("qball-looks.js") + rd("qball-core.js") + ";return QC;")();
-const R = QC.seeded(+process.env.SEED || 11), N = +process.env.N || 40000, T0 = Date.UTC(2026, 11, 23, 5), seen = {}, cnt = {}, info = {}; let bad = 0, n = 0, throws = 0;
+const R = QC.seeded(+process.env.SEED || 11), N = +process.env.N || 40000, T0 = Date.UTC(2026, 11, 23, 5), seen = {}, cnt = {}, info = {}; let bad = 0, n = 0, throws = 0; const look = { n: 0, land: 0, thru: 0 };
 const lerp = (k, t) => { if (t <= k[0][0]) return k[0].slice(1); for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const a = k[i - 1], b = k[i], u = (t - a[0]) / (b[0] - a[0] || 1); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * u); } return k[k.length - 1].slice(1); }, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const sides = []; for (let lg = 0; lg < 5; lg++) for (let t = 0; t < 6; t++) sides.push(QC.npcSide(lg, t, R));
 for (let i = 0; i < N; i++) {
@@ -13,6 +13,9 @@ for (let i = 0; i < N; i++) {
   ks.forEach(k => { const l = p.f[k]; if (!l) return fail("有人沒有事做", k); l.forEach((q, j) => { if (!j) return; const dt = q[0] - l[j - 1][0], d = D(q.slice(1), l[j - 1].slice(1)); if (dt < -1e-6) fail("守備員時間倒退", k + JSON.stringify(l)); else if (d > .4 && d / Math.max(dt, 1e-6) > 8.8) fail("守備員跑太快", k + " " + (d / dt).toFixed(1)); }); });
   if (p.kind === "hr") continue;
   if (D(lerp(p.f[p.by], p.tf), ball(p.tf)) > 1) fail("接球的人不在球那裡", p.by + D(lerp(p.f[p.by], p.tf), ball(p.tf)).toFixed(1));
+  // 畫面要和結果一致:接殺的球在手套的高度;安打真的落地,落地和飛過時不能疊在守備員身上(允許少數強襲球)
+  if (["fo", "lo", "pop", "foulout"].includes(p.kind) && ball(p.tf)[2] < .9) fail("接殺的球畫在地上", ball(p.tf)[2]);
+  if (["single", "double", "triple"].includes(p.kind) && !p.inf) { look.n++; if (p.land) { if (ball(p.land.t)[2] > .2) fail("安打沒有落地"); if (p.tf <= p.land.t) fail("還沒落地就撿到"); if (ks.some(k => D(lerp(p.f[k], p.land.t), p.land.p) < 1.4)) look.land++; } for (let t = .15, z = 1; z && t < p.tf - .35; t += .04) if (ball(t)[2] < 2.3 && ks.some(k => (k !== "C" || t > .45) && D(lerp(p.f[k], t), ball(t)) < 1.2)) { look.thru++; z = 0; } }
   p.thr.forEach((q, j) => { throws++; if (q.te < q.t0) fail("傳球時間"); if (D(lerp(p.f[q.rc], q.te), ball(q.te)) > 1) fail("傳球到的時候沒有人接", q.rc + " 差 " + D(lerp(p.f[q.rc], q.te), ball(q.te)).toFixed(1)); if (D(lerp(p.f[q.by], q.t0), ball(q.t0)) > 1) fail("傳球的人不在球那裡", q.by); if (q.by === q.rc) fail("傳給自己"); });
   if (D(ball(p.T), lerp(p.f[ks.reduce((a, k) => D(lerp(p.f[k], p.T), ball(p.T)) < D(lerp(p.f[a], p.T), ball(p.T)) ? k : a)], p.T)) > 1.2) fail("最後球沒有人拿著");
   // 出局:球要比跑者早到;安全:球要比跑者晚到
@@ -21,4 +24,5 @@ for (let i = 0; i < N; i++) {
   for (const t of [p.tf, p.T, ...p.thr.map(q => q.te)]) for (let a = 0; a < 9; a++) for (let b = a + 1; b < 9; b++) if (D(lerp(p.f[ks[a]], t), lerp(p.f[ks[b]], t)) < 1.3) fail("兩個守備員疊在一起", ks[a] + "+" + ks[b] + " " + t.toFixed(1) + (process.env.DBG ? JSON.stringify([p.tf, p.T, p.thr, p.f[ks[a]], p.f[ks[b]], p.f[p.by]]) : ""));
   if (p.T - .5 > 2.4) [1, 2, 3, 4].forEach(b => { if (!ks.some(k => D(lerp(p.f[k], p.T), QC.BP[b]) < 5)) { const s = b + " 壘最後沒有人補"; info[s] = (info[s] || 0) + 1; if (p.moves.some(q => q.b === b) && p.kind !== "error") fail("有跑者的壘包沒有人補", b + "壘" + (process.env.DBG ? JSON.stringify([p.T, p.thr, p.f, p.moves]) : "")); } });
 }
+console.log("安打 " + look.n + ":落在守備員身上 " + (look.land / look.n * 100).toFixed(1) + "%,穿過守備員 " + (look.thru / look.n * 100).toFixed(1) + "%"); if (look.land / look.n > .02 || look.thru / look.n > .05) { bad++; console.log("✗ 看起來接得到卻沒接的安打太多"); }
 console.log(`${n} 顆球、${throws} 次傳球`, JSON.stringify(cnt), JSON.stringify(info), JSON.stringify(seen)); console.log(bad ? "✗ 共 " + bad + " 個問題" : "✓ 守備跑位檢查全部通過"); process.exitCode = bad ? 1 : 0;

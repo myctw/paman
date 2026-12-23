@@ -180,7 +180,10 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .mb-pow { right: 140px; bottom: 14px; width: 88px; height: 88px; background: #ff7a5c; box-shadow: inset 0 -7px 0 rgba(43,34,48,.15); }
 .mb-st { right: 34px; bottom: 154px; width: 92px; height: 56px; border-radius: 17px; background: #fff; font-size: 19px; }
 .mb-bt { right: 140px; bottom: 112px; width: 88px; height: 52px; border-radius: 17px; background: #fff; font-size: 19px; }
+.mb-au { bottom: 218px; }
 .mb-st.on, .mb-bt.on { background: #8fe3a0; }
+.mb-st.warn, .mt.warn { background: #ff9a88; animation: warn 1s ease-in-out infinite; } @keyframes warn { 50% { background: #ffd84d; } }
+@media (prefers-reduced-motion: reduce) { .mb-st.warn, .mt.warn { animation: none; } }
 .mb:active { transform: scale(.95); }
 .mtypes { position: absolute; right: 146px; bottom: 18px; display: grid; grid-template-columns: 92px 92px; gap: 8px; }
 .mt { border: 3px solid var(--ink); border-radius: 13px; background: #fff; min-height: 46px; padding: 0; font-size: 18px; }
@@ -190,11 +193,12 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .mpad[hidden] { display: none; } .mpad svg { position: absolute; inset: -4px; width: 168px; height: 168px; fill: rgba(255,255,255,.85); pointer-events: none; }
 .mpad i { position: absolute; left: 50%; top: 50%; width: 66px; height: 66px; margin: -33px 0 0 -33px; border: 4px solid rgba(43,34,48,.55); border-radius: 50%; background: rgba(255,255,255,.6); pointer-events: none; transition: transform .15s; }
 .mpad.on { background: rgba(43,34,48,.42); cursor: grabbing; } .mpad.on i { background: rgba(255,216,77,.85); transition: none; }
-.mpick { position: absolute; left: 14px; bottom: 58px; display: grid; gap: 8px; }
+.mpick { position: absolute; left: 14px; bottom: 240px; display: grid; gap: 8px; }
 .mpick .mt { padding: 0 16px; min-height: 48px; }
 .mpick[hidden] { display: none; }
 .mtip:empty { display: none; }
-#quit { position: absolute; right: 12px; top: 10px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; min-height: 44px; padding: 0 18px; }
+.mtop { position: absolute; right: 12px; top: 10px; display: flex; gap: 8px; }
+#quit, #pz { border: 0; border-radius: 12px; background: var(--ink); color: #fff; min-height: 44px; padding: 0 18px; }
 @media (prefers-reduced-motion: reduce) { .ssr::before, .flip, .reveal.best::before, .slot::after, .slot.pop { animation: none !important; } }
 .nag { flex: none; display: flex; background: #fff; border: 3px solid var(--ink); border-radius: 15px; overflow: hidden; }
 .nag[hidden] { display: none; }
