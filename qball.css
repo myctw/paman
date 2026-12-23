@@ -81,6 +81,7 @@ input { border: 3px solid var(--ink); border-radius: 14px; min-height: 48px; pad
 .pc canvas { border-radius: 13px; }
 .pc.sel::after { content: ""; position: absolute; inset: -4px; border: 5px solid #f08a2c; border-radius: 17px; pointer-events: none; }
 .pc.dim { opacity: .42; }
+.pc .at { position: absolute; right: 3px; top: 3px; z-index: 2; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-size: 17px; font-weight: 700; line-height: 1.25; padding: 0 5px; border-radius: 8px; white-space: nowrap; }
 .pc .tag { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 16px; line-height: 1.25; padding: 2px 9px; border-radius: 8px; white-space: nowrap; }
 .ssr { overflow: hidden; box-shadow: 0 0 0 1px #b57aff, 0 0 14px 3px rgba(140, 60, 245, .8); }
 .ssr::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 13px; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgba(214,160,255,.5) 45%, rgba(255,255,255,.75) 50%, rgba(190,130,255,.5) 55%, transparent 62%) 0 0 / 260% 100%; animation: shine 3.4s linear infinite; }
@@ -154,7 +155,7 @@ input { border: 3px solid var(--ink); border-radius: 14px; min-height: 48px; pad
 .reveal .cards { flex: none; justify-content: center; gap: 12px; }
 .flip { animation: flip .42s both cubic-bezier(.3,1.3,.6,1); }
 @keyframes flip { from { transform: scaleX(0) translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
-.new { position: absolute; right: -6px; top: -8px; z-index: 2; background: #ea4335; color: #fff; border: 2px solid #fff; border-radius: 9px; padding: 1px 8px; font-size: 13px; line-height: 1.4; }
+.new { position: absolute; left: 50%; transform: translateX(-50%); top: -10px; z-index: 2; background: #ea4335; color: #fff; border: 2px solid #fff; border-radius: 9px; padding: 1px 8px; font-size: 13px; line-height: 1.4; }
 
 /* 排行榜 */
 table { border-collapse: collapse; width: 100%; font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -269,7 +270,7 @@ textarea { display: block; width: 100%; height: 170px; resize: none; border: 3px
 .lvs div { display: flex; justify-content: space-between; font-size: 17px; line-height: 1.5; } .lvs em { font-style: normal; color: #1f7a3d; }
 .qs { gap: 6px; padding: 10px 14px; } .qs h2 { font-size: 21px; } .qs section { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .qs section .b { min-height: 40px; padding: 3px 8px; } .qs h2 small { font-size: 16px; font-weight: 400; color: var(--mute); margin-left: 8px; } .qs div { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; font-size: 17px; line-height: 1.3; } .qs i { grid-column: 1/-1; height: 7px; } .qs .ok { color: #1f7a3d; }
 .got { background: #e5f2dc; border-radius: 12px; padding: 7px 12px; margin-top: 8px; font-size: 17px; }
-.lvc .tag { bottom: 32px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-weight: 700; padding: 0 4px; }
+.lvc .tag { bottom: 23px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-weight: 700; padding: 0 4px; } .tm .tag { background: var(--ink); color: #fff; font-weight: 400; }
 .pc.mat.sel::after { border-color: #2f9e52; } .lvc .pc.mat .tag { background: #2f9e52; color: #fff; }
 .pc.ssr.sel { box-shadow: 0 0 0 5px #f08a2c; animation: none; } .pc.ssr.mat.sel { box-shadow: 0 0 0 5px #2f9e52; }
 /* 帳號視窗 */
