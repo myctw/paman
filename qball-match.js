@@ -1,0 +1,286 @@
+// Q 版棒球的比賽畫面。規則都在 qball-core.js,這裡只管畫面、操作和連線同步。
+// 每一球的暫時資料全部放在 cur 這一個物件,換下一球時整個換掉(newPitch),不會有東西留到下一球。
+const QM = (() => {
+  const H = 540, INK = QB.INK, FONT = '"Huninn","Microsoft JhengHei","PingFang TC",system-ui,sans-serif', ZX = 60, ZY = 70, ZCY = 350, SWING = 110;
+  let W = 960, cv, c, M = null, bg = {}, raf = 0, S = null;           // S:這場比賽;M:比賽狀態(core)
+  const R = Math.random, clamp = QC.clamp, ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+  Object.keys(QB.TEAM).filter(k => k.length === 1).forEach(k => { const t = QB.TEAM[k]; QB.TEAM[k + "2"] = { ...t, main: "#f5efe2", dark: t.main, light: "#fff", pants: t.light, ink: t.dark }; });   // 兩隊同色時客隊穿白色
+
+  // ---------- 音效 ----------
+  let ac = null, mute = false; try { mute = localStorage.getItem("qbMute") === "1"; } catch (_) {}
+  function snd(k) {
+    if (mute) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (_) { return; }
+    const t = ac.currentTime, tone = (f, a, d, type, v, f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type || "square"; o.frequency.setValueAtTime(f, t + a); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); g.gain.setValueAtTime(v || .06, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + a + d); o.connect(g).connect(ac.destination); o.start(t + a); o.stop(t + a + d); };
+    const noise = (a, d, v, f) => { const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = ac.createBufferSource(), g = ac.createGain(), q = ac.createBiquadFilter(); q.type = "bandpass"; q.frequency.value = f || 900; g.gain.value = v; s.buffer = b; s.connect(q).connect(g).connect(ac.destination); s.start(t + a); };
+    if (k === "hit") { noise(0, .06, .9, 1800); tone(900, 0, .07, "triangle", .2, 300); } else if (k === "big") { noise(0, .1, 1.2, 1500); tone(1300, 0, .12, "triangle", .25, 200); } else if (k === "mitt") noise(0, .07, .7, 500); else if (k === "swing") noise(0, .16, .25, 700);
+    else if (k === "strike") tone(520, 0, .12, "square", .05); else if (k === "ball") tone(300, 0, .12, "sine", .08); else if (k === "out") { tone(400, 0, .1); tone(260, .11, .18); } else if (k === "good") [523, 659, 784].forEach((f, i) => tone(f, i * .08, .14)); else if (k === "hr") { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .11, .18)); noise(0, 1.4, .3, 1000); }
+    else if (k === "launch") { tone(180, 0, 1.6, "sawtooth", .05, 2200); noise(0, 1.6, .35, 1400); } else if (k === "space") [0, 4, 7, 11, 14, 16, 19, 23, 19, 16, 14, 11, 7, 11, 16, 23].forEach((n, i) => tone(392 * Math.pow(2, n / 12), i * .12, .5, "sine", .07)); else if (k === "boom") { noise(0, .9, .9, 420); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .05 + i * .06, .7, "triangle", .1)); }
+    else if (k === "tap") tone(700, 0, .05, "sine", .06); else if (k === "card") tone(500, 0, .16, "triangle", .1, 1100); else if (k === "rare") [659, 784, 988, 1319].forEach((f, i) => tone(f, i * .09, .22, "triangle", .1));
+  }
+
+  // ---------- 投影:打擊畫面(低鏡頭)和全景(高鏡頭) ----------
+  const near = (x, y) => { const d = Math.max(3, y + 8.33); return { x: W / 2 + x * 400 / d, y: 130 + 2899 / d, s: .92 * Math.pow(26.3 / d, .78), m: 400 / d }; };
+  const wide = (x, y) => { const d = y + 70; return { x: W / 2 + x * 805 / d, y: -120 + 43750 / d, s: .68 * Math.pow(70 / d, .5), m: 805 / d }; };
+  const zone = (x, y) => [W / 2 + x * ZX, ZCY + y * ZY];
+
+  const text = (s, x, y, z, col, ol, w, al) => { c.font = `900 ${z}px ${FONT}`; c.textAlign = al || "center"; c.textBaseline = "middle"; c.lineJoin = "round"; if (w !== 0) { c.strokeStyle = ol || INK; c.lineWidth = w || z * .24; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); };
+  const poly = (pts, col, w) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x == null ? p[0] : p.x, p.y == null ? p[1] : p.y) : c.moveTo(p.x == null ? p[0] : p.x, p.y == null ? p[1] : p.y)); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (w) { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = "round"; c.stroke(); } };
+
+  // ---------- 球場(先畫好存起來) ----------
+  function layer(key, paint) {
+    if (bg.W !== W) bg = { W }; if (!bg[key]) { const k = document.createElement("canvas"), r = cv.width / W; k.width = cv.width; k.height = cv.height; const old = c; c = k.getContext("2d"); c.scale(r, r); paint(); c = old; bg[key] = k; }
+    c.drawImage(bg[key], 0, 0, W, H);
+  }
+  function crowd(y0, rows, sz, off) {
+    const skin = ["#ffdcb8", "#f3c08f", "#ffdcb8", "#c98a5a"], hats = ["#e8483f", "#2f7fd6", "#ffd84d", "#fff", "#f47a20", "#1f8f5a"];
+    for (let r = 0; r < rows; r++) for (let i = -1; i < W / (sz * 2.7) + 1; i++) { const x = i * sz * 2.7 + (r % 2) * sz * 1.35, y = y0(x) + r * sz * 1.9, k = i * 7 + r * 3 + 50 + off; c.fillStyle = hats[k % 6]; c.beginPath(); c.roundRect(x - sz, y + sz * .6, sz * 2, sz * 1.8, sz * .6); c.fill(); c.fillStyle = skin[k % 4]; c.beginPath(); c.arc(x, y, sz * .95, 0, 7); c.fill(); c.fillStyle = hats[(k + 2) % 6]; c.beginPath(); c.arc(x, y - sz * .2, sz * .95, Math.PI, 0); c.fill(); c.fillStyle = INK; const e = sz * .2; c.fillRect(x - sz * .45, y + e * .3, e, e * 1.2); c.fillRect(x + sz * .25, y + e * .3, e, e * 1.2); c.fillRect(x - e, y + sz * .5, e * 2, e * .7); }
+  }
+  const arcPts = (P, r0, a, b, n = 24) => { const o = []; for (let i = 0; i <= n; i++) { const d = a + (b - a) * i / n, q = d * Math.PI / 180, r = typeof r0 === "function" ? r0(d) : r0; o.push(P(Math.sin(q) * r, Math.cos(q) * r)); } return o; };
+  function diamond(P, ln) {                                          // 紅土、內野草皮、投手丘、壘線、壘包
+    const D = "#dd9b62", G = "#7cc254", hy = 18.4, inf = []; for (let i = 0; i <= 40; i++) { const q = (-100 + 200 * i / 40) * Math.PI / 180; const x = Math.sin(q) * 29, y = hy + Math.cos(q) * 29; if (y > Math.abs(x) - 3) inf.push(P(x, y)); }
+    poly([P(0, -4), ...inf.reverse()], D); poly([P(0, 3.6), P(16.4, 19.4), P(0, 35.6), P(-16.4, 19.4)], G);
+    const e = P(0, 18), l = P(-3, 18); c.fillStyle = D; c.beginPath(); c.ellipse(e.x, e.y, e.x - l.x, (e.x - l.x) * .28, 0, 0, 7); c.fill();
+    c.strokeStyle = "#fff"; c.lineWidth = ln; c.lineCap = "butt"; [-1, 1].forEach(s => { const a = P(s * .9, .9), b = P(s * 69.3, 69.3); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); });
+    [1, 2, 3].forEach(i => { const [x, y] = QC.BP[i], z = ln > 3 ? 1.5 : .95, a = [P(x - z, y), P(x, y + z), P(x + z, y), P(x, y - z)]; poly(a, "#fff", 1.4); });
+  }
+  function bgNear() {
+    const g = c.createLinearGradient(0, 0, 0, 110); g.addColorStop(0, "#74c8ee"); g.addColorStop(1, "#c6ecfb"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    [[.14, 44, 1.2], [.7, 34, 1], [.9, 58, .8]].forEach(([x, y, s]) => { c.fillStyle = "#fff"; [[0, 0, 30, 10], [-12, -8, 14, 10], [10, -10, 17, 13]].forEach(e => { c.beginPath(); c.ellipse(W * x + e[0] * s, y + e[1] * s, e[2] * s, e[3] * s, 0, 0, 7); c.fill(); }); });
+    c.fillStyle = "#e39a68"; c.fillRect(0, 78, W, 70); crowd(() => 86, 4, 7.6, 0);
+    poly([[0, 140], [W, 140], [W, 156], [0, 156]], "#2f8f5b", 2.4);
+    c.fillStyle = "#7cc254"; c.fillRect(0, 157, W, H); c.fillStyle = "#8ccd63"; for (let i = -9; i < 10; i += 2) poly([[W / 2 + i * 34, 157], [W / 2 + (i + 1) * 34, 157], [W / 2 + (i + 1) * 170, H], [W / 2 + i * 170, H]], "#8ccd63");
+    diamond(near, 4); const h = near(0, 0); c.fillStyle = "#dd9b62"; c.beginPath(); c.ellipse(h.x, h.y + 6, 330, 66, 0, 0, 7); c.fill();
+    c.strokeStyle = "#fff"; c.lineWidth = 3.5; [-1, 1].forEach(s => { const x = v => W / 2 + s * v; c.beginPath(); c.moveTo(x(70), 446); c.lineTo(x(178), 446); c.lineTo(x(206), 522); c.lineTo(x(80), 522); c.closePath(); c.stroke(); });
+    poly([[W / 2 - 30, 466], [W / 2 + 30, 466], [W / 2 + 37, 482], [W / 2, 497], [W / 2 - 37, 482]], "#fff", 2.4);
+  }
+  function bgWide() {
+    c.fillStyle = "#e39a68"; c.fillRect(0, 0, W, H); const wall = arcPts(wide, QC.fence, -47, 47, 40), top = wall.map(p => ({ x: p.x, y: p.y - 20 }));
+    const yAt = x => { const t = clamp((x - wall[0].x) / (wall[40].x - wall[0].x), 0, 1), i = Math.min(39, Math.floor(t * 40)); return wall[i].y; }; crowd(x => yAt(x) - 118, 8, 8.4, 3);
+    const gr = [{ x: -10, y: wall[0].y }, ...wall, { x: W + 10, y: wall[40].y }, { x: W + 10, y: H + 10 }, { x: -10, y: H + 10 }]; poly(gr, "#7cc254");
+    c.save(); c.beginPath(); gr.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.clip(); for (let r = 40; r < 124; r += 20) { const a = arcPts(wide, r, -60, 60), b = arcPts(wide, r + 10, -60, 60).reverse(); poly([...a, ...b], "#8ccd63"); } c.restore();
+    poly([...arcPts(wide, d => QC.fence(d) - 4, -45, 45), ...arcPts(wide, QC.fence, -45, 45).reverse()], "#dd9b62"); diamond(wide, 3); poly([...wall, ...top.reverse()], "#2f8f5b", 2.4);
+    c.strokeStyle = "#ffd84d"; c.lineWidth = 3; c.beginPath(); top.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+    const h = wide(0, 0); c.fillStyle = "#dd9b62"; c.beginPath(); c.ellipse(h.x, h.y, 62, 26, 0, 0, 7); c.fill(); poly([[h.x - 9, h.y - 5], [h.x + 9, h.y - 5], [h.x + 9, h.y + 1], [h.x, h.y + 7], [h.x - 9, h.y + 1]], "#fff", 1.6);
+  }
+
+  // ---------- 人物 ----------
+  const kit = sd => { const a = QC.TEAMS[M.sides[sd].team].k; return sd === 0 && M.sides[0].team === M.sides[1].team ? a + "2" : a; };
+  const who = (card, sd, o) => { const p = QC.P(card); return { ...p.look, num: p.num, team: kit(sd), ...o }; };
+  const by = (o, x, y, s) => QB.draw(c, x, y, s, o);
+  function batFace(card) { const o = QC.stats(card), b = QC.off(M).score < QC.def(M).score; return M.s === 2 ? (o.men < 50 ? "nervous" : o.men > 72 ? "fire" : "focus") : b && o.men < 42 ? "nervous" : QC.P(card).look.face === "fire" ? "smirk" : QC.P(card).look.face === "happy" ? "happy" : "focus"; }
+  function pitFace(card) { const o = QC.stats(card), d = QC.def(M); return d.en < 22 ? "tired" : M.b === 3 || M.bases.filter(x => x != null).length > 1 ? (o.men < 52 ? "nervous" : "focus") : M.s === 2 ? "fire" : QC.P(card).look.mark === "tape" ? "focus" : "normal"; }
+
+  // ---------- 流程 ----------
+  const now = () => S.pause ? S.pause : performance.now() - S.off;
+  const meBat = () => M.half === S.me;
+  function newPitch() { S.cur = { st: "ready", sd: M.half, bc: QC.batter(M), pc: QC.pitcher(M), t0: now(), pt: null, sw: null, ev: null, going: null, want: false, res: null, play: null, moves: [], cut: null, press: 0, lead: null, lt: 0, lon: true, pk: null }; const key = [M.inn, M.half, QC.off(M).idx].join(); if (!S.pk || S.pk.key !== key) S.pk = { key, n: 0 };
+    if (!S.net && !meBat()) { const i = QC.canSteal(M), q = S.cur; if (i >= 0) { if (QC.stealP(M, i) > .68 && R() < (S.pk.n ? .06 : .14)) q.plan = i; if (q.plan != null || R() < .06) { q.lead = i; q.lt = now() + 150; } } }   /* 對手跑者想盜壘時會離壘很遠,偶爾是裝的 */
+    const l = QC.P(QC.pitcher(M)).types; if (!l.includes(S.type)) S.type = "FB"; ui(); }
+  function start(o) {
+    stop(); S = { me: o.me, lg: o.lg == null ? 1 : o.lg, net: o.net || null, onEnd: o.onEnd, title: o.title || "", off: 0, pause: 0, cx: 0, cy: 0, ax: 0, ay: 0, type: "FB", box: o.box, inbox: [], cur: null, shake: 0, mouse: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches }; M = o.match; cv = o.canvas; c = cv.getContext("2d"); o.box.replaceChildren(); buildUi(o.box); resize(o.w);
+    S.cur = { st: "intro", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); bind(); raf = requestAnimationFrame(loop); if (S.net) S.net.onmessage = m => { S.inbox.push(m); };
+  }
+  function stop() { cancelAnimationFrame(raf); if (S && S.unbind) S.unbind(); if (S) S.box.replaceChildren(); S = null; }
+  function resize(w) { W = w; const r = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1)); cv.width = Math.round(W * r); cv.height = Math.round(H * r); cv.style.width = W + "px"; cv.style.height = H + "px"; c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); bg = {}; }
+  function loop() { if (!S) return; raf = requestAnimationFrame(loop); try { step(); if (S) paint(); } catch (e) { console.error(e); } }
+
+  function throwPitch(pt) {                                          // 開始投一球(抬腿 → 出手)
+    const q = S.cur; if (q.st !== "ready") return; q.pt = pt; q.st = "wind"; q.t0 = now(); q.fly = QC.travel(pt.vel, pt.type, meBat() || S.net ? (S.net ? 1.15 : QC.LEAGUE[S.lg].fly) : 1.25); QC.usePitch(M);
+    const i = QC.canSteal(M); if (meBat()) { if (q.want && i >= 0) q.going = i; } else if (!S.net && q.plan != null && q.plan === i) q.going = i;
+    if (!meBat() && !S.net) { q.sw = QC.npcSwing(M, pt, S.lg, R); } ui();
+  }
+  // 牽制:投手丟向有人的壘包。連線時由打擊那一方判定,和其他結果一樣
+  const MAXPICK = 2, BAG = [["1B", 22.2, 19], ["SS", -3.4, 38.2], ["3B", -22.2, 19]], leadU = (q, t) => { if (q.lead == null) return 0; const e = ease(clamp((t - q.lt) / 500, 0, 1)); return (q.lead === 1 ? .22 : .14) * (q.lon ? e : 1 - e); };
+  function startPick(i, out) { const q = S.cur, t = now(); q.pk = { i, out, b0: M.bases.slice(), u: q.lead === i ? leadU(q, t) : 0 }; q.st = "pick"; q.t0 = t; q.res = null; S.pk.n++; ui(); }
+  function doPick(i) { const q = S.cur; if (meBat() || q.st !== "ready" || M.bases[i] == null || S.pk.n >= MAXPICK) return; if (S.net) { S.net.send({ t: "pk", i }); startPick(i, null); } else startPick(i, R() < QC.pickP(M, i, q.lead === i) ? 1 : 0); }
+  function settlePick() { const q = S.cur, k = q.pk, good = meBat() !== !!k.out; q.r = QC.apply(M, { k: "pick", i: k.i, out: k.out }); q.st = "res"; q.t0 = now(); q.dur = 1250; q.res = { a: k.out ? "牽制出局!" : "安全回壘", c: k.out ? "#ffd84d" : "#fff", b: "" }; snd("mitt"); if (k.out) snd(good ? "good" : "out"); ui(); }
+  function decide() {                                                // 球到本壘:打擊這一方判定結果
+    const q = S.cur, pt = q.pt, s = q.sw; let ev; const st = q.going != null ? { i: q.going, ok: R() < QC.stealP(M, q.going, pt.type) - S.pk.n * .07 } : null;
+    if (!s) ev = { k: QC.inZone(pt.x, pt.y) ? "strike" : "ball", look: 1 }; else { const h = QC.contact(s, QC.batStat(M), R); if (!h) ev = { k: "strike" }; else { const p = QC.resolve(M, h, R, q.going != null ? [q.going] : null); ev = p.kind === "foul" ? { k: "foul", play: p } : { k: "play", play: p }; } }
+    if (st) ev.steal = st; ev.sw = s ? { dt: s.dt, cx: s.cx, cy: s.cy, big: s.big ? 1 : 0 } : null; return ev;
+  }
+  function hint(s) { if (!s) return ""; const r = QC.cursorR(QC.batStat(M).con, s.big), d = Math.hypot(s.cx - s.bx, s.cy - s.by) / r; return s.dt < -48 ? "太早揮" : s.dt > 48 ? "太晚揮" : d > .95 ? "準心沒對到" : ""; }
+  const KT = { single: ["安打!", "good"], double: ["二壘安打!", "good"], triple: ["三壘安打!", "good"], hr: ["全壘打!", "hr"], go: ["滾地球出局", "out"], dp: ["雙殺!", "out"], fc: ["封殺出局", "out"], fo: ["高飛球出局", "out"], lo: ["平飛球接殺", "out"], pop: ["內野高飛出局", "out"], foulout: ["界外接殺", "out"], error: ["守備失誤!", "good"] };
+  function settle(ev) {                                              // 收到這一球的結果
+    const q = S.cur; q.ev = ev; q.t0 = now(); const good = meBat() ? 1 : -1;
+    if (ev.k === "play") { q.play = ev.play; q.st = "hit"; snd(ev.play.kind === "hr" || ev.play.ev > 150 ? "big" : "hit"); q.pre = { bases: M.bases.slice(), idx: QC.off(M).idx, o: M.o }; ui(); return; }
+    const b0 = M.bases.slice(), off = QC.off(M), w = off.idx, bc = QC.batter(M), pc = QC.pitcher(M), sd = M.half, tip = meBat() ? hint(q.sw) : "", r = QC.apply(M, ev); q.r = r; q.st = "res"; let dur = 950;
+    const end = r.change || r.over ? null : M.bases;                  // 跑者移動:用前後的壘包比對,動畫結束時一定剛好站在新的壘包上
+    b0.forEach((x, i) => { if (x == null) return; const out = r.steal && r.steal.i === i && !r.steal.ok, j = out ? i + 1 : end ? end.indexOf(x) : i; q.moves.push({ w: x, sd, a: i + 1, b: j < 0 ? 4 : j + 1, go: q.going === i, out }); });
+    if (r.kind === "walk") { q.moves.push({ w, sd, a: 0, b: 1 }); dur = 1700; } if (q.going != null) dur = Math.max(dur, 1750);
+    const T = { ball: ["壞球", "#8fe3a0"], strike: ["好球", "#ffd84d"], foul: ["界外球", "#fff"], walk: ["四壞球保送", "#8fe3a0"], k: ["三振!", "#ff8a78"] }[r.kind]; q.res = { a: T[0], c: T[1], b: r.steal ? (r.steal.ok ? "盜壘成功!" : "盜壘失敗!") : r.kind === "strike" || r.kind === "foul" || r.kind === "k" ? tip || (ev.look && r.kind !== "foul" ? "沒有揮棒" : "") : "" };
+    if (r.kind === "k") { q.cut = { l: who(bc, sd, { face: "cry", hat: "helmet" }), r: who(pc, 1 - sd, { face: "joy" }), t: "三振!", sd }; dur = 1900; snd(sd === S.me ? "out" : "good"); } else { snd(ev.k === "ball" ? "ball" : ev.k === "foul" ? "hit" : "strike"); if (ev.k !== "foul") snd("mitt"); }
+    q.dur = dur; ui();
+  }
+  function endPlay() {                                               // 全景動畫播完,才把結果套進比分
+    const q = S.cur, sd = M.half, bc = QC.batter(M), pc = QC.pitcher(M), r = QC.apply(M, { k: "play", play: q.play }), k = KT[q.play.kind], good = !!QC.HITS[q.play.kind] || q.play.kind === "error"; q.r = r; q.st = "res"; q.t0 = now(); q.dur = 1150;
+    q.res = { a: q.play.sf ? "高飛犧牲打" : k[0], c: good ? "#ffd84d" : "#ff8a78", b: q.play.tag ? ["", "", "二壘", "三壘", "本壘"][q.play.tag] + "觸殺出局" + (r.runs ? ",得 " + r.runs + " 分" : "") : q.play.dbl ? "跑者來不及回壘,雙殺" : r.runs ? "得 " + r.runs + " 分" : q.play.nice ? "漂亮的接殺!" : q.play.inf ? "內野安打" : "" }; snd(q.play.kind === "hr" ? "hr" : (sd === S.me) === good ? "good" : "out");
+    if (q.play.kind === "hr") { q.cut = { l: who(bc, sd, { face: "joy", hat: "helmet" }), r: who(pc, 1 - sd, { face: "shock" }), t: r.runs === 4 ? "滿貫全壘打!" : r.runs > 1 ? r.runs + " 分全壘打!" : "全壘打!", sd, sub: q.play.dist + " 公尺" }; q.dur = 2400; }
+  }
+  function next() {
+    const r = S.cur.r; if (M.over) { S.cur = { ...S.cur, st: "over", t0: now(), moves: [], cut: null, res: null }; ui(); const f = S.onEnd, s = S; setTimeout(() => { if (S === s) f(M, s.me); }, 1600); return; }
+    if (r && r.change) { S.cur = { st: "change", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); return; } newPitch();
+  }
+  function step() {
+    const t = now(), q = S.cur, d = t - q.t0;
+    while (S.net && S.inbox.length) {                                // 連線:依序處理對手的訊息
+      const m = S.inbox[0]; if (m.t === "p") { if (q.st !== "ready" || !meBat()) break; S.inbox.shift(); const p = m.p || {}, n = (v, z) => Number.isFinite(+v) ? +v : z; if (!QC.PIT[p.type]) p.type = "FB"; throwPitch({ type: p.type, x: clamp(n(p.x, 0), -2, 2), y: clamp(n(p.y, 0), -2, 2), vel: clamp(n(p.vel, 50), 5, 140), km: n(p.km, 130) }); return; }
+      if (m.t === "ev") { if (q.st !== "wait") break; S.inbox.shift(); if (m.ev.sw && !q.sw) q.sw = { ...m.ev.sw, bx: q.pt.x, by: q.pt.y }; settle(m.ev); return; }
+      if (m.t === "pk") { if (q.st !== "ready" || !meBat()) break; S.inbox.shift(); const i = m.i | 0, ok = i >= 0 && i < 3 && M.bases[i] != null, out = ok && R() < QC.pickP(M, i, q.want && QC.canSteal(M) === i) ? 1 : 0; S.net.send({ t: "pr", out }); startPick(ok ? i : 0, out); return; }
+      if (m.t === "pr") { if (q.st !== "pick") break; S.inbox.shift(); q.pk.out = m.out ? 1 : 0; continue; }
+      if (m.t === "go") { S.inbox.shift(); if (q.st === "wind" || q.st === "fly" || q.st === "wait") q.going = m.i; continue; }
+      if (m.t === "sub") { if (q.st !== "ready") break; S.inbox.shift(); QC.subPitcher(M, 1 - S.me); newPitch(); return; } S.inbox.shift();
+    }
+    if (q.st === "intro" && d > 2300) newPitch();
+    else if (q.st === "change" && d > 1900) newPitch();
+    else if (q.st === "ready") { if (!S.net && meBat()) { if (d > 1250) { const D = QC.def(M); if (D.en < 22 && D.pit === "sp" && !q.sub) { QC.subPitcher(M, 1 - S.me); q.sub = 1; q.t0 = t; q.res = { a: "對手換投手", c: "#fff", b: QC.P(QC.pitcher(M)).name }; return; } q.res = null; throwPitch(QC.npcPitch(M, S.lg, R)); } } }
+    else if (q.st === "pick") { if (d > 700 && q.pk.out != null) settlePick(); }
+    else if (q.st === "wind") { if (d > 850) { q.st = "fly"; q.t0 = t; if (q.going != null && S.net && meBat()) S.net.send({ t: "go", i: q.going }); } }
+    else if (q.st === "fly") {
+      if (meBat() && q.sw && !q.sw.snd) { q.sw.snd = 1; snd("swing"); } const late = meBat() ? (q.sw ? Math.max(0, q.sw.dt) : 150) : q.sw ? Math.max(0, q.sw.dt) : 60;
+      if (d >= q.fly + late) { if (meBat() || !S.net) { const ev = decide(); if (S.net) S.net.send({ t: "ev", ev }); settle(ev); } else { q.st = "wait"; } }
+    } else if (q.st === "hit") { if (d > 330) { q.st = "wide"; q.t0 = t; } }
+    else if (q.st === "wide") { if (d / 1000 * 1.3 > q.play.T) endPlay(); }
+    else if (q.st === "res") { if (d > q.dur) next(); }
+  }
+
+  // ---------- 畫面 ----------
+  function hand(x, y, P) { return [x - 41 * P, y - 57 * P]; }
+  function ballAt(q, d) {                                            // 球飛向本壘:遠小近大,先算出手點到本壘的直線,再加上旋轉和重力造成的弧度
+    const u = Math.min(1.08, d / q.fly), K = 2.4, e = (1 / (1 + K * (1 - Math.min(u, 1))) - 1 / (1 + K)) / (1 - 1 / (1 + K)) + Math.max(0, u - 1) * 2, [tx, ty] = zone(q.pt.x, q.pt.y), m = near(0, 18), [hx, hy] = hand(m.x, m.y, m.s), B = QC.PIT[q.pt.type], k = (Math.pow(u, B.late) - u) / (1 + K * (1 - Math.min(u, 1)));
+    return [hx + (tx - hx) * e + B.bx * ZX * k, hy + (ty - hy) * e + B.by * ZY * k, 2.6 + 9.4 * e];
+  }
+  // 球進手套後,把剛才的球路畫出來,每個球種一個顏色
+  function trace(q, al) { if (al <= 0) return; c.save(); c.lineCap = c.lineJoin = "round"; for (let i = 1; i <= 36; i++) { const a = ballAt(q, q.fly * (i - 1) / 36), b = ballAt(q, q.fly * i / 36); c.globalAlpha = al * (.25 + .5 * i / 36); c.strokeStyle = QC.PIT[q.pt.type].col; c.lineWidth = 1.5 + b[2] * .55; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } c.restore(); }
+  function drawNear(t) {
+    const q = S.cur, d = t - q.t0; layer("near", bgNear); const sd = q.sd, def = 1 - sd, D = M.sides[def], O = M.sides[sd], list = [], live = !["intro", "over", "change"].includes(q.st);
+    const pk = q.pk, bag = pk && BAG[pk.i];
+    D.bats.forEach(b => { if (b.pos === "DH" || b.pos === "C") return; let [x, y] = QC.FP[b.pos], mv = 0; if (pk && bag[0] === b.pos) { mv = q.st === "pick" ? ease(clamp(d / 420, 0, 1)) : 1 - ease(clamp((d - 650) / 500, 0, 1)); x += (bag[1] - x) * mv; y += (bag[2] - y) * mv; } const p = near(x, y); list.push([y, () => by(who(b, def, { P: mv > 0 && mv < 1 ? { ...QB.POSE.run, fx: null, y: -Math.abs(Math.sin(t / 60)) * 4 } : QB.POSE.field, flip: mv > 0 && mv < 1 && (bag[1] < QC.FP[b.pos][0]) === (q.st === "pick"), face: mv && pk.out && q.st === "res" ? "joy" : q.cut ? "happy" : QC.P(b).look.face === "fire" ? "focus" : QC.P(b).look.face }), p.x, p.y, p.s)]); });
+    // 跑者:平常站在壘包上;盜壘、保送時照 moves 移動
+    const put = (sd, w, a, b, u, o) => { const A = QC.BP[a], B = QC.BP[b], x = A[0] + (B[0] - A[0]) * u, y = A[1] + (B[1] - A[1]) * u, p = near(x, y), mv = u > 0 && u < 1, left = B[0] < A[0]; list.push([y - .3, () => { c.globalAlpha = o.al == null ? 1 : o.al; by(who(M.sides[sd].bats[w], sd, { P: o.P || mv ? o.P || { ...QB.POSE.run, y: -3 - Math.abs(Math.sin(t / 70)) * 5 } : QB.POSE.stand, flip: mv && (o.back ? !left : left), hat: "helmet", face: o.face || "focus", noShadow: false }), p.x, p.y, p.s); c.globalAlpha = 1; }]); };
+    const RUN = 1900, LEAD = { ...QB.POSE.field, glove: 0 }, lu = leadU(q, t), stay = (sd, w, a, u) => put(sd, w, a, a + 1, u, u > 0 ? { P: LEAD, face: "smirk" } : {});
+    if (pk) pk.b0.forEach((w, i) => {
+      if (w == null) return; if (i !== pk.i) return stay(sd, w, i + 1, q.lead === i ? lu * (q.st === "res" ? 1 - Math.min(1, d / 400) : 1) : 0); const el = q.st === "res" ? 700 + d : d, u = Math.max(pk.u, .05) * (el < 260 ? Math.min(1, pk.u ? 1 : el / 200) : 1 - ease(clamp((el - 260) / (pk.out ? 520 : 340), 0, 1)));
+      put(sd, w, i + 1, i + 2, u, { P: u > 0 && el > 260 ? { ...QB.POSE.run, y: -Math.abs(Math.sin(t / 45)) * 4 } : u > 0 ? LEAD : null, back: 1, face: q.st === "res" ? (pk.out ? "sad" : "normal") : el > 260 ? "shock" : "smirk", al: q.st === "res" && pk.out ? clamp((q.dur - d) / 300, 0, 1) : 1 });
+    });
+    else if (q.st === "res" && q.moves.length) q.moves.forEach(m => {
+      const el = d + q.fly + 60; if (m.go) { const u0 = Math.min(1, (q.fly + 60) / RUN); if (m.b === m.a) put(m.sd, m.w, m.a, m.a + 1, Math.max(0, u0 - d / 900), { back: 1 }); else { const u = Math.min(1, el / RUN); put(m.sd, m.w, m.a, m.a + 1, u, { face: u >= 1 ? (m.out ? "sad" : "joy") : "focus", al: m.out ? clamp((q.dur - d) / 300, 0, 1) : 1 }); } }
+      else if (m.b > m.a) { const u = clamp((d - 250) / 1200, 0, 1), l = q.lead === m.a - 1 ? lu : 0; put(m.sd, m.w, m.a, Math.min(m.b, 4), Math.max(l, u), { face: "happy", P: u <= l && l ? LEAD : null }); } else stay(m.sd, m.w, m.a, q.lead === m.a - 1 ? lu * (1 - Math.min(1, d / 400)) : 0);
+    }); else if (live) M.bases.forEach((w, i) => { if (w == null) return; const l = q.lead === i ? lu : 0, u = q.going === i && ["fly", "wait", "hit"].includes(q.st) ? Math.min(1, (q.st === "hit" ? q.fly + d : d) / RUN) : 0; if (u > l) put(sd, w, i + 1, i + 2, u, {}); else stay(sd, w, i + 1, l); });
+    // 投手
+    const m0 = near(0, 18), pc = q.pc; let P = QB.POSE.set; if (q.st === "wind") P = d < 520 ? QB.mix("set", "windup", ease(d / 520)) : QB.mix("windup", "throw", ease((d - 520) / 330)); else if (["fly", "wait", "hit"].includes(q.st) || (q.st === "res" && d < 400)) P = { ...QB.POSE.throw, ball: null }; else if (pk && (q.st === "pick" || d < 300)) P = q.st === "pick" && d < 280 ? QB.mix("set", "throw", ease(d / 280)) : { ...QB.POSE.throw, ball: null };
+    const outNow = q.st === "res" && q.r; list.push([18, () => by(who(pc, def, { P, flip: !!pk && pk.i === 0 && P !== QB.POSE.set, back: !!pk && pk.i === 1 && P !== QB.POSE.set && (q.st === "res" || d > 90), face: outNow && q.r.outs ? "happy" : outNow && q.r.kind === "walk" ? "sad" : pitFace(pc) }), m0.x, m0.y, m0.s)]);
+    if (q.st === "pick" && d > 270 && d < 640) list.push([pk.i === 1 ? 18.1 : 0, () => { const u = (d - 270) / 370, b = near(bag[1], bag[2]), at = v => [m0.x + (b.x - m0.x) * v, m0.y - 42 * m0.s + (b.y - 26 * b.s - m0.y + 42 * m0.s) * v - Math.sin(v * Math.PI) * (pk.i === 1 ? 58 : 10)]; c.fillStyle = "#fff"; for (let i = 3; i > 0; i--) { c.globalAlpha = .14 * (4 - i); c.beginPath(); c.arc(...at(Math.max(0, u - i * .07)), 5, 0, 7); c.fill(); } c.globalAlpha = 1; QB.ball(c, ...at(u), 6.5); }]);
+    list.sort((a, b) => b[0] - a[0]).forEach(l => l[1]());
+    if (!live) return;
+    // 好球帶
+    const [zx, zy] = zone(-1, -1); c.fillStyle = "rgba(255,255,255,.16)"; c.strokeStyle = "rgba(255,255,255,.92)"; c.lineWidth = 3; c.beginPath(); c.roundRect(zx, zy, ZX * 2, ZY * 2, 8); c.fill(); c.stroke(); c.lineWidth = 1.2; c.setLineDash([5, 5]); c.beginPath(); [-1 / 3, 1 / 3].forEach(k => { const a = zone(k, -1), b = zone(k, 1), e = zone(-1, k), f = zone(1, k); c.moveTo(...a); c.lineTo(...b); c.moveTo(...e); c.lineTo(...f); }); c.stroke(); c.setLineDash([]);
+    // 打者
+    const bc = q.bc; let BPz = { ...QB.POSE.ready, y: Math.sin(t / 260) * .7 }, face = batFace(bc);
+    if (q.sw) { const at = q.fly + q.sw.dt - SWING, el = (q.st === "fly" || q.st === "wait" ? d : q.fly + Math.max(0, q.sw.dt) + d) - at; if (el > 0 && q.st !== "wind" && q.st !== "ready") BPz = el < SWING ? QB.mix("ready", "swing", ease(el / SWING)) : QB.POSE.swing; if (el > 0) face = q.sw.big ? "fire" : "focus"; }
+    if (q.st === "res" && q.r) face = q.r.kind === "k" ? "sad" : q.r.kind === "walk" ? "happy" : face; if (!(q.st === "res" && q.r.kind === "walk" && d > 250)) by(who(bc, sd, { P: BPz, face, noFx: !q.sw }), W / 2 - 132, 498, 1.95);
+    // 準心
+    if (meBat() && ["ready", "wind", "fly"].includes(q.st)) { const [x, y] = zone(S.cx, S.cy), r = QC.cursorR(QC.batStat(M).con); [[1, "#ffd84d"], [.68, "#ff7a5c"]].forEach(([k, col]) => { c.beginPath(); c.ellipse(x, y, r * k * ZX, r * k * ZY * .86, 0, 0, 7); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = col; c.lineWidth = 2.6; c.stroke(); }); c.fillStyle = "#ffd84d"; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
+    if (!meBat() && q.st === "ready") { const [x, y] = zone(S.ax, S.ay); c.strokeStyle = INK; c.lineWidth = 7; const cr = () => { c.beginPath(); c.arc(x, y, 13, 0, 7); c.moveTo(x - 21, y); c.lineTo(x - 7, y); c.moveTo(x + 7, y); c.lineTo(x + 21, y); c.moveTo(x, y - 21); c.lineTo(x, y - 7); c.moveTo(x, y + 7); c.lineTo(x, y + 21); c.stroke(); }; cr(); c.strokeStyle = "#ffd84d"; c.lineWidth = 3; cr(); }
+    // 球
+    if (q.st === "fly") { const [x, y, r] = ballAt(q, d); for (let i = 9; i > 0; i--) { const [a, b, z] = ballAt(q, Math.max(0, d - i * 16)); c.globalAlpha = .055 * (10 - i); c.fillStyle = "#fff"; c.beginPath(); c.arc(a, b, z * (1 - i * .06), 0, 7); c.fill(); } c.globalAlpha = 1; c.save(); c.translate(x, y); c.rotate(QC.PIT[q.pt.type].spin * d / 60); QB.ball(c, 0, 0, r); c.restore(); }
+    else if (q.st === "wait" || q.st === "res" && q.pt && !q.cut) { const [x, y] = zone(q.pt.x, q.pt.y); if (!(q.ev && q.ev.k === "foul")) trace(q, q.st === "wait" ? 1 : clamp((q.dur - d) / 350, 0, 1)); if (q.ev && q.ev.k === "foul") { const s = q.ev.play && q.ev.play.ball.slice(-1)[0][1] < 0 ? -1 : 1, u = Math.min(1, d / 700); QB.ball(c, x + s * u * W * .5, y - Math.sin(u * 2.2) * 260, 11 - 6 * u); } else QB.ball(c, x, y, 11); }
+    else if (q.st === "hit") { const [x, y] = zone(q.pt.x, q.pt.y), e = q.play.ball[Math.min(q.play.ball.length - 1, 5)], p = near(e[1], Math.max(4, e[2])), u = d / 330, r = 26 + u * 40; c.strokeStyle = "#fff"; c.lineWidth = 5 * (1 - u); c.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; c.moveTo(x + Math.cos(a) * r * .5, y + Math.sin(a) * r * .5); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.stroke(); QB.ball(c, x + (p.x - x) * u, y + (p.y - e[3] * p.m * .8 - y) * u, 11 - 6 * u); }
+    if (q.st === "fly" && q.pt && d < q.fly || q.st === "res" && q.pt && !q.cut) { const f = QC.PIT[q.pt.type]; text(f.n + " " + q.pt.km + " km/h", W / 2 + 172, 300, 19, f.col); }
+  }
+  const lerpK = (k, t) => { if (t <= k[0][0]) return k[0].slice(1); for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const a = k[i - 1], b = k[i], u = (t - a[0]) / (b[0] - a[0] || 1); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * u); } return k[k.length - 1].slice(1); };
+  // 全景的跑者位置。w 誰、[a, b] 從哪個壘包到哪個壘包;經過壘包時會繞出弧線,打者跑過一壘後再走回來
+  const HOLD = { ...QB.POSE.field, glove: 0 }, AIR = ["fo", "lo", "pop", "foulout"], lead0 = (q, i) => q.going === i ? Math.min(.5, (q.fly + 330) / 1900) : 0;
+  function runAt(q, m, sec) {
+    const p = q.play, u0 = m.a > 0 && m.t0 === 0 && m.b > m.a ? lead0(q, m.a - 1) : 0, u = clamp((sec - m.t0) / (m.t1 - m.t0), 0, 1); let i, e;
+    if (m.b === m.a) { i = m.a; e = Math.max(lead0(q, i - 1), .12) * (sec < m.t0 ? Math.min(1, .5 + sec) : 1 - u); } else { const f = m.a + u0 + (m.b - m.a - u0) * u; i = Math.min(m.b - 1, Math.floor(f)); e = f - i; }
+    const A = QC.BP[i], B = QC.BP[Math.min(4, i + 1)]; let x = A[0] + (B[0] - A[0]) * e, y = A[1] + (B[1] - A[1]) * e; const cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2 - 19.4, n = Math.hypot(cx, cy) || 1;
+    if (i + 1 < m.b) { const o = 2.6 * Math.sin(Math.PI * Math.pow(e, 2.4)); x += cx / n * o; y += cy / n * o; }
+    let back = false, over = false; if (m.a === 0 && m.b === 1 && u >= 1) { const z = clamp((sec - m.t1) / Math.max(.4, p.T - m.t1), 0, 1), o = 3 * Math.sin(Math.PI * z), of = ["LF", "CF", "RF"].includes(p.by); over = z > 0 && z < 1; back = z > .5; x += o * (of ? -.45 : .72); y += o * (of ? .7 : .69); }
+    return { x, y, u, run: (u > 0 && u < 1) || over, left: back !== (m.b === m.a ? B[0] > A[0] : over ? ["LF", "CF", "RF"].includes(p.by) : B[0] < A[0]) };
+  }
+  // 沒有推進的跑者:高飛球先離壘觀望再退回來(深遠的就踩著壘包準備起跑),兩出局則球一打出去就跑
+  function holdAt(q, i, sec) {
+    const p = q.play, u0 = lead0(q, i), z = p.tf || 1; let e; if (AIR.includes(p.kind)) { const deep = p.by && p.by.length === 2 && "LFCFRF".includes(p.by) && p.dist > 60 && i > 0; if (q.pre.o === 2) e = u0 + Math.min(.95 - u0, sec / 3.9); else { const top = deep ? 0 : Math.min(.3, z * .08); e = sec < z ? u0 + (top - u0) * ease(Math.min(1, sec / (z * .8))) : top * (1 - ease(clamp((sec - z) / (p.T - z - .05), 0, 1))); } }
+    else { const h = .1; e = sec < 1.2 ? u0 + (h - u0) * ease(sec / 1.2) : h * (1 - ease(clamp((sec - z) / Math.max(.6, p.T - z - .1), 0, 1))); } const A = QC.BP[i + 1], B = QC.BP[i + 2]; return { x: A[0] + (B[0] - A[0]) * e, y: A[1] + (B[1] - A[1]) * e, e, left: B[0] < A[0] };
+  }
+  function drawWide(t) {
+    const q = S.cur, p = q.play, live = q.st === "wide", sec = live ? (t - q.t0) / 1000 * 1.3 : p.T, fs = live ? sec : p.T + (t - q.t0) / 1000 * 1.3, sd = q.sd, def = 1 - sd; layer("wide", bgWide);
+    const D = M.sides[def], O = M.sides[sd], list = [], end = sec >= p.T - .01, pc = q.pc, tf = p.tf || 0, [bx, bY, bz] = lerpK(p.ball, sec), air = AIR.includes(p.kind), jog = k => ({ ...QB.POSE.run, fx: null, y: -Math.abs(Math.sin(t / 60)) * 4 });
+    [...D.bats.filter(b => b.pos !== "DH"), { ...pc, pos: "P" }].forEach(b => {
+      const k = p.f[b.pos] || [[0, ...QC.FP[b.pos]]], [x, y] = lerpK(k, fs), nx = lerpK(k, fs + .06), dx = nx[0] - x, dy = nx[1] - y, mv = Math.hypot(dx, dy) > .1, w = wide(x, y), here = p.by === b.pos, bad = p.e === b.pos && sec > tf && sec < tf + 1.4;
+      const th = p.thr.find(z => z.by === b.pos && fs > z.t0 - .32 && fs < z.t0 + .28), rc = p.thr.find(z => z.rc === b.pos && fs > z.te - .4 && fs < z.te + .25), done = p.outs && fs > (p.thr.length ? p.thr[p.thr.length - 1].te : tf) + .1, got = here || p.thr.some(z => z.rc === b.pos) || (p.step && p.step.by === b.pos);
+      let P = QB.POSE.field, flip = bx < x, back = false, fc = p.kind === "hr" && sec > 1.5 ? "sad" : bad ? "shock" : done && got ? "joy" : "focus";
+      if (th) { const g = lerpK(p.ball, th.te); flip = g[0] < x; back = g[1] > y + 14 && Math.abs(g[0] - x) < 9; P = { ...(fs < th.t0 ? QB.mix("windup", "throw", ease(clamp((fs - th.t0 + .32) / .32, 0, 1))) : QB.POSE.throw), turn: .7, ball: null, ...(fs < th.t0 ? {} : { hands: [[-6, -22], [27, -27]], lean: 14 }) }; }
+      else if (rc) { const g = lerpK(p.ball, rc.t0); flip = g[0] < x; P = { ...QB.POSE.stand, turn: .6, lean: 9, hip: [3, -14], feet: [[-14, 0], [17, 0]], hands: [[-19, -20], [35, -46]], glove: 1, ballIn: fs >= rc.te ? 1 : 0 }; }
+      else if (here && air && p.nice && sec > tf - .16 && sec < tf + .35) P = QB.POSE.jump;
+      else if (here && air && sec > tf - .35 && sec < tf + .5) P = { ...QB.POSE.stand, hands: [[-13, -76], [13, -80]], bend: [-9, 9], z: [0, 0], glove: 1 };
+      else if (mv) { P = jog(); flip = dx < 0; back = dy > 0 && dy > Math.abs(dx) * 1.6; }
+      list.push([y, () => by(who(b, def, { P, flip, back, hat: b.pos === "C" ? "catcher" : "cap", face: fc }), w.x, w.y, w.s)]);
+    });
+    const bases = q.pre.bases, moved = new Set(), hop = () => ({ ...QB.POSE.run, y: -Math.abs(Math.sin(t / 55)) * 5 }), put = (w, a, o, al) => { const z = wide(a.x, a.y); list.push([a.y - .4, () => { c.globalAlpha = al; by(who(O.bats[w], sd, { hat: "helmet", ...o }), z.x, z.y, z.s); c.globalAlpha = 1; }]); };
+    p.moves.forEach(m => {
+      moved.add(m.w); const a = runAt(q, m, p.kind === "hr" ? fs : sec), u = a.u; let al = u >= 1 && (m.x || m.b === 4) ? clamp(1 - (sec - m.t1) / .5, 0, 1) : 1; if (end && (m.x || m.b === 4)) al = p.kind === "hr" && u < 1 ? clamp(1 - (fs - p.T) / .5, 0, 1) : 0; if (al <= 0) return;
+      const tight = (m.b > 1 || m.a > 1) && p.thr.some(z => z.b === m.b && Math.abs(z.te - m.t1) < .8), sl = tight && sec > m.t1 - .32 && sec < m.t1 + .22;   // 球和人差不多時間到:滑壘
+      put(m.w, a, { P: sl ? QB.POSE.slide : a.run ? hop() : m.x && u >= 1 ? QB.POSE.down : u > 0 ? QB.POSE.stand : HOLD, flip: (a.run || sl) && a.left, face: u >= 1 ? (m.x ? "sad" : "joy") : "focus" }, al);
+    });
+    bases.forEach((w, i) => { if (w == null || moved.has(w)) return; const a = holdAt(q, i, sec), b = holdAt(q, i, Math.min(p.T, sec + .05)), mv = Math.abs(b.e - a.e) > .002; put(w, a, { P: mv ? hop() : a.e > .02 ? HOLD : QB.POSE.stand, flip: mv && (b.e > a.e ? a.left : !a.left), face: "normal" }, 1); });
+    if (!moved.has(q.pre.idx) && sec < p.T) { const e = Math.min(.9, sec / 4.1), al = air || p.outs ? clamp(1 - (sec - tf - .3) / .5, 0, 1) : 1; if (al > 0) put(q.pre.idx, { x: 19.4 * e, y: 19.4 * e }, { P: hop(), face: sec > tf && air ? "sad" : "focus" }, al); }
+    list.sort((a, b) => b[0] - a[0]).forEach(l => l[1]());
+    const w = wide(bx, bY); c.fillStyle = "rgba(20,40,20,.3)"; c.beginPath(); c.ellipse(w.x, w.y, 6 * w.s + 2, 2.4, 0, 0, 7); c.fill(); if (!(p.kind === "hr" && end)) QB.ball(c, w.x, w.y - bz * w.m - 3, 5.5 + Math.min(5, bz * .12));
+    if (p.dist > 55 && !["foulout"].includes(p.kind) && sec > 1) text(p.dist + " 公尺", W - 74, 84, 20, "#fff");
+  }
+  function drawCut(q, d) {                                            // 表情特寫
+    const k = clamp(d / 180, 0, 1), o = clamp((q.dur - d) / 160, 0, 1), sh = (1 - ease(Math.min(k, o))) * W * .6; const half = (pts, col, li, o2, x, y, dx) => { c.save(); c.translate(dx, 0); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fillStyle = col; c.fill(); c.save(); c.clip(); c.fillStyle = li; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 900, y + Math.sin(a) * 900); c.lineTo(x + Math.cos(a + .15) * 900, y + Math.sin(a + .15) * 900); c.fill(); } QB.face(c, x, y + Math.sin(d / 60) * 3, 4, o2); c.restore(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); c.restore(); };
+    half([[-10, 60], [W * .56, 60], [W * .44, 480], [-10, 480]], "#ffc93c", "#ffe08a", q.cut.l, W * .25, 285, -sh); half([[W * .57, 60], [W + 10, 60], [W + 10, 480], [W * .45, 480]], "#5b8fd9", "#7fabe8", { ...q.cut.r, turn: 0 }, W * .76, 285, sh);
+    if (k >= 1) { c.save(); c.translate(W / 2, 420); c.rotate(-.05); text(q.cut.t, 0, 0, 74, "#e8483f", INK, 20); c.strokeStyle = "#fff"; c.lineWidth = 9; c.strokeText(q.cut.t, 0, 0); c.fillStyle = "#e8483f"; c.fillText(q.cut.t, 0, 0); if (q.cut.sub) text(q.cut.sub, 0, 56, 26, "#fff"); c.restore(); }
+  }
+  function hud() {
+    const q = S.cur, bar = (x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+    bar(12, 10, 326, 46, 13, INK); [0, 1].forEach(i => { const s = M.sides[i], T = QB.TEAM[kit(i)], x = 20 + i * 82; bar(x, 17, 76, 32, 8, T.main); QB.logo(c, x + 18, 33, 1.1, QC.TEAMS[s.team].k); text(String(s.score), x + 54, 34, 23, T.ink || "#fff", INK, 0); });
+    text(M.inn + " 局" + (M.half ? "下" : "上"), 214, 33, 16, "#fff", INK, 0); [["#8fe3a0", M.b, 3], ["#ffd84d", M.s, 2], ["#ff7a5c", M.o, 2]].forEach(([k, n, z], r) => { for (let i = 0; i < z; i++) { c.fillStyle = i < n ? k : "#5a5063"; c.beginPath(); c.arc(252 + i * 13, 21 + r * 12, 4.4, 0, 7); c.fill(); } });
+    [[0, 322, 37], [1, 309, 24], [2, 296, 37]].forEach(([i, x, y]) => poly([[x, y - 8], [x + 8, y], [x, y + 8], [x - 8, y]], M.bases[i] != null ? "#ffd84d" : "#5a5063"));
+    if (["intro", "over", "change"].includes(q.st) || q.r) return;
+    const card = (x, y, cd, sd, pit) => { const p = QC.P(cd), o = pit ? QC.pitStat(M) : QC.batStat(M), T = QB.TEAM[kit(sd)]; bar(x, y, 214, 58, 12, "rgba(43,34,48,.86)"); bar(x, y, 8, 58, 4, T.main); text(p.name, x + 18, y + 18, 18, "#fff", INK, 0, "left"); text((pit ? (M.sides[sd].pit === "sp" ? "先發" : "後援") : "第 " + (M.sides[sd].idx + 1) + " 棒") + " 狀態" + QC.COND[cd.c].n, x + 206, y + 18, 15, cd.c === 2 ? "#8fe3a0" : cd.c ? "#fff" : "#ff9a88", INK, 0, "right");
+      (pit ? [["球速", o.vel], ["準確", o.ctl]] : [["力量", o.pow], ["技巧", o.con], ["跑速", o.spd]]).forEach(([n, v], i) => text(n + " " + Math.round(v), x + 18 + i * 65, y + 42, 15.5, "#ffe9b0", INK, 0, "left")); if (pit) { const e = M.sides[sd].en / 100; bar(x + 150, y + 37, 56, 10, 5, "#5a5063"); bar(x + 150, y + 37, Math.max(8, 56 * e), 10, 5, e > .45 ? "#8fe3a0" : e > .2 ? "#ffd84d" : "#ff7a5c"); } };
+    card(W - 226, 62, QC.pitcher(M), 1 - M.half, true); card(12, 62, QC.batter(M), M.half, false);
+  }
+  function paint() {
+    const t = now(), q = S.cur, d = t - q.t0; c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); c.globalAlpha = 1;
+    const w = q.st === "wide" || (q.st === "res" && q.play); if (w) drawWide(t); else drawNear(t); hud();
+    if (q.cut && q.st === "res") drawCut(q, d);
+    else if (q.res && (q.st === "res" || q.st === "ready")) { const k = Math.min(1, d / 130), y = w ? 130 : 108; text(q.res.a, W / 2, y, 44 + (1 - k) * 20, q.res.c); if (q.res.b) text(q.res.b, W / 2, y + 38, 22, "#fff"); }
+    if (q.st === "intro") { c.fillStyle = "rgba(43,34,48,.55)"; c.fillRect(0, 0, W, H); [0, 1].forEach(i => { const s = M.sides[i], x = W * (i ? .74 : .26) + (i ? 1 : -1) * Math.max(0, 1 - d / 350) * 400, l = [...s.bats].sort((a, b) => QC.power(b) - QC.power(a)); by(who(l[1], i, { pose: "stand", face: "focus", flip: !!i }), x - 74, 372, 1.7); by(who(l[2], i, { pose: "stand", face: "smirk" }), x + 74, 372, 1.7); by(who(l[0], i, { pose: "cheer", face: "fire" }), x, 400, 2.3); text(s.name, x, 446, 28, "#fff"); text(i ? "後攻" : "先攻", x, 484, 18, "#ffd84d"); }); text("VS", W / 2, 270, 76, "#ffd84d"); if (S.title) text(S.title, W / 2, 104, 24, "#fff"); }
+    if (q.st === "change") { c.fillStyle = "rgba(43,34,48,.6)"; c.fillRect(0, 170, W, 190); text(M.inn + " 局" + (M.half ? "下" : "上") + " " + (meBat() ? "換你打擊" : "換你投球"), W / 2, 238, 46, "#ffd84d"); text(M.sides[0].name + " " + M.sides[0].score + " : " + M.sides[1].score + " " + M.sides[1].name, W / 2, 306, 28, "#fff"); }
+    if (q.st === "over") { c.fillStyle = "rgba(43,34,48,.6)"; c.fillRect(0, 0, W, H); const a = M.sides[S.me].score, b = M.sides[1 - S.me].score; text(a > b ? "勝利!" : a < b ? "輸了…" : "平手", W / 2, H / 2, 90, a > b ? "#ffd84d" : "#fff"); }
+    if (S.pause) { c.fillStyle = "rgba(43,34,48,.55)"; c.fillRect(0, 0, W, H); text("暫停中", W / 2, H / 2, 54, "#fff"); }
+  }
+
+  // ---------- 操作 ----------
+  const btn = (t, cls, f) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = t; b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); f(e); }); b.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); e.stopPropagation(); f(e); } }); return b; };
+  function buildUi(box) {
+    const u = S.u = {}; u.hit = btn("巧打", "mb mb-hit", () => swing(0)); u.pow = btn("強打", "mb mb-pow", () => swing(1)); u.steal = btn("盜壘", "mb mb-st", () => { const q = S.cur; if (q.st === "ready") { q.want = !q.want; q.lead = QC.canSteal(M); q.lon = q.want; q.lt = now(); snd("tap"); ui(); } });
+    u.thr = btn("投球", "mb mb-hit", doPitch); u.sub = btn("換投手", "mb mb-st", () => { if (S.cur.st === "ready" && QC.subPitcher(M, S.me)) { if (S.net) S.net.send({ t: "sub" }); snd("tap"); newPitch(); } }); u.pick = document.createElement("div"); u.pick.className = "mpick"; u.types = document.createElement("div"); u.types.className = "mtypes"; u.tip = document.createElement("div"); u.tip.className = "mtip"; box.append(u.hit, u.pow, u.steal, u.thr, u.sub, u.types, u.pick, u.tip);
+  }
+  function ui() {
+    const u = S.u, q = S.cur, live = ["ready", "wind", "fly", "wait"].includes(q.st), bat = live && meBat(), pit = live && !meBat(); u.hit.hidden = u.pow.hidden = !bat; u.steal.hidden = !(bat && q.st === "ready" && QC.canSteal(M) >= 0); u.steal.classList.toggle("on", !!q.want); u.steal.textContent = q.want ? "盜壘 ✓" : "盜壘";
+    u.thr.hidden = u.types.hidden = !(pit && q.st === "ready"); u.sub.hidden = !(pit && q.st === "ready" && M.sides[S.me].pit === "sp"); if (!u.types.hidden) u.types.replaceChildren(...QC.P(QC.pitcher(M)).types.map(k => { const b = btn(QC.PIT[k].n, "mt" + (S.type === k ? " on" : ""), () => { S.type = k; snd("tap"); ui(); }); b.setAttribute("aria-pressed", S.type === k); return b; }));
+    u.pick.hidden = !(pit && q.st === "ready" && S.pk && S.pk.n < MAXPICK && M.bases.some(b => b != null)); if (!u.pick.hidden) u.pick.replaceChildren(...[0, 1, 2].filter(i => M.bases[i] != null).map(i => btn("牽制" + "一二三"[i] + "壘", "mt", () => doPick(i))));
+    u.tip.textContent = bat ? (S.net && q.st === "ready" ? "等對手投球" : S.mouse ? "移動滑鼠瞄準,左鍵巧打、右鍵強打" : "拖曳移動準心,球到時按巧打或強打") : pit && q.st === "ready" ? "選球種,點一下選落點,再按投球" : "";
+  }
+  function swing(big) { const q = S.cur; if (!S || !meBat() || q.st !== "fly" || q.sw) return; q.sw = { cx: S.cx, cy: S.cy, bx: q.pt.x, by: q.pt.y, big: !!big, dt: now() + SWING - (q.t0 + q.fly) }; }
+  function doPitch() { const q = S.cur; if (meBat() || q.st !== "ready") return; const pt = QC.makePitch(M, S.type, S.ax, S.ay, R); if (S.net) S.net.send({ t: "p", p: pt }); throwPitch(pt); }
+  function bind() {
+    let drag = null; const lim = 1.55, move = (dx, dy) => { const k = meBat() ? ["cx", "cy"] : ["ax", "ay"]; S[k[0]] = clamp(S[k[0]] + dx / ZX, -lim, lim); S[k[1]] = clamp(S[k[1]] + dy / ZY, -lim, lim); }, abs = e => { const k = meBat() ? ["cx", "cy"] : ["ax", "ay"]; S[k[0]] = clamp((e.offsetX - W / 2) / ZX, -lim, lim); S[k[1]] = clamp((e.offsetY - ZCY) / ZY, -lim, lim); };
+    const dn = e => { if (!S) return; if (e.pointerType === "mouse") { if (meBat()) { abs(e); swing(e.button === 2); } else if (e.button === 0) { abs(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} } return; } e.preventDefault(); drag = [e.pointerId, e.offsetX, e.offsetY]; try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (!meBat() && Math.abs(e.offsetX - W / 2) < ZX * 2 && Math.abs(e.offsetY - ZCY) < ZY * 1.8) abs(e); };
+    const mv = e => { if (!S) return; if (e.pointerType === "mouse") { if (meBat() || e.buttons & 1) abs(e); return; }   /* 投球:點一下就固定落點,按住才會移動,這樣滑鼠才能去按「投球」 */ if (drag && drag[0] === e.pointerId) { move((e.offsetX - drag[1]) * 1.25, (e.offsetY - drag[2]) * 1.25); drag[1] = e.offsetX; drag[2] = e.offsetY; } }, up = e => { if (drag && drag[0] === e.pointerId) drag = null; }, ctx = e => e.preventDefault();
+    const key = e => { if (!S || S.pause || /INPUT|BUTTON/.test(e.target.tagName) || document.querySelector("dialog[open],.modal:not([hidden])")) return; const k = e.key.toLowerCase(), a = { arrowleft: [-14, 0], arrowright: [14, 0], arrowup: [0, -14], arrowdown: [0, 14] }[k]; if (a) { move(...a); e.preventDefault(); } else if (k === " " || k === "z") { e.preventDefault(); if (!e.repeat) meBat() ? swing(0) : doPitch(); } else if (k === "x" && !e.repeat) swing(1); else if ("123".includes(k) && !e.repeat) doPick(k - 1); };
+    const vis = () => { if (S && !S.net) pause(document.hidden || S.held); }; cv.addEventListener("pointerdown", dn); cv.addEventListener("pointermove", mv); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("contextmenu", ctx); addEventListener("keydown", key); document.addEventListener("visibilitychange", vis);
+    S.unbind = () => { cv.removeEventListener("pointerdown", dn); cv.removeEventListener("pointermove", mv); cv.removeEventListener("pointerup", up); cv.removeEventListener("pointercancel", up); cv.removeEventListener("contextmenu", ctx); removeEventListener("keydown", key); document.removeEventListener("visibilitychange", vis); };
+  }
+  function pause(on) { if (!S || S.net) return; if (on && !S.pause) S.pause = now(); else if (!on && S.pause) { S.off = performance.now() - S.pause; S.pause = 0; } }
+  function hold(on) { if (S) { S.held = on; pause(on || document.hidden); } }
+
+  return { start, stop, resize, hold, snd, live: () => !!S, setMute(v) { mute = v; try { localStorage.setItem("qbMute", v ? "1" : "0"); } catch (_) {} }, muted: () => mute, W: () => W,
+    dbg: { fresh: () => newPitch(), S: () => S, M: () => M, step: (ms, quiet) => { S.off -= ms; step(); if (S && !quiet) paint(); }, swing, doPitch, doPick, crowd, wide, setCtx(x, w) { c = x; W = w; }, bgNear, bgWide, ballAt, trace } };
+})();

@@ -236,6 +236,34 @@ service cloud.firestore {
         && request.resource.data.favs.size() <= 30
         && request.resource.data.updatedAt == request.time;
     }
+    // Q 版棒球(qball.html)的存檔:只有自己讀寫得到
+    match /qballSave/{u} {
+      allow read, delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['d', 'rev', 'at'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 200000
+        && request.resource.data.rev is int
+        && request.resource.data.at == request.time;
+    }
+    // Q 版棒球的排行榜:每一季一個集合,大家都看得到,只能寫自己的那一筆
+    match /qballSeasons/{season}/players/{u} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
+        && season.matches('^[0-9]{4}$');
+    }
+    function validQball(d) {
+      return d.keys().hasOnly(['name', 'team', 'pts', 'w', 'l', 'd', 'avg', 'err', 'era', 'hr', 'sb', 'line', 'at'])
+        && validName(d.name, 8)
+        && d.team is int && d.team >= 0 && d.team <= 5
+        && d.w is int && d.w >= 0 && d.l is int && d.l >= 0 && d.d is int && d.d >= 0
+        && d.pts is int && d.pts >= 0 && d.pts <= 1200 + d.w * 35 + d.d * 5
+        && d.avg is number && d.avg >= 0 && d.avg <= 1 && d.err is number && d.err >= 0 && d.err <= 1
+        && d.era is number && d.era >= 0 && d.era < 1000
+        && d.hr is int && d.hr >= 0 && d.sb is int && d.sb >= 0
+        && d.line is string && d.line.size() < 2000
+        && d.at == request.time;
+    }
     match /stats/{u} {
       allow read: if signedIn() && request.auth.uid == u;
       allow create, update: if signedIn() && request.auth.uid == u && validStats(request.resource.data);
@@ -244,7 +272,7 @@ service cloud.firestore {
     // 房間只用來交換一次連線資訊(SDP);連上後兩台裝置直接傳資料,房主會刪掉這份文件。
     // 房間 5 分鐘到期(expireAt):到期後不能加入,任何人都可以刪掉;另外在 Firestore「TTL」設定 expireAt,
     // 讓伺服器自動清掉房主沒刪到的房間。
-    // game:哪一款遊戲(duel 動物射擊對決、baseball 小小棒球王),隨機配對只配同一款
+    // game:哪一款遊戲(duel 動物射擊對決、baseball 小小棒球王、qball 職棒背號王),隨機配對只配同一款
     // pub = true 是隨機配對用的公開房間:只能查詢公開房間,私人房間要知道代碼才讀得到。
     match /duelRooms/{code} {
       allow get: if signedIn();
@@ -252,7 +280,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && code.matches('^([0-9]{3}|[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6})$')   // 3 碼數字;6 碼是舊版網頁還在快取時用的
         && request.resource.data.keys().hasOnly(['host', 'offer', 'answer', 'guest', 'pub', 'game', 'createdAt', 'alive', 'expireAt'])
-        && (!('game' in request.resource.data) || request.resource.data.game in ['duel', 'baseball'])
+        && (!('game' in request.resource.data) || request.resource.data.game in ['duel', 'baseball', 'qball'])
         && request.resource.data.host == request.auth.uid
         && request.resource.data.offer is string && request.resource.data.offer.size() < 20000
         && request.resource.data.answer == null
