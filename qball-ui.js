@@ -75,7 +75,7 @@
     return l.length > 0 && giftBox(l[0][1] === QC.REGTK ? "註冊成功!" : "推薦禮到了!", "謝謝你加入職棒背號王,這些抽卡次數送給你:", l, after);
   }
   async function collectRun() {                                      // 有朋友透過我的連結註冊:一筆一筆標成已領,標成功才加次數,兩台裝置同時開也不會重複
-    if (!giftOk()) return false; const x = fbx(), F = x.F, s = sv; let n = 0;
+    if (!giftOk() || !gUser()) return false; const x = fbx(), F = x.F, s = sv; let n = 0;
     const q = await limit(F.getDocs(F.query(F.collection(x.db, "qballInvites"), F.where("from", "==", x.uid), F.where("paid", "==", false), F.limit(50))), 6000), l = []; q.forEach(d => l.push(d.ref));
     for (const d of l) { if (sv !== s) break; try { await limit(F.updateDoc(d, { paid: true }), 6000); s.tk.e += QC.REFTK; n++; save(); } catch (_) {} }
     return n > 0 && giftBox("推薦成功!", `有 ${n} 位朋友透過你的連結註冊了,謝謝你!`, [["推薦獎勵", n * QC.REFTK]]);
@@ -285,16 +285,18 @@
     m.shut = () => { clearInterval(id); m.remove(); g.setAttribute("aria-expanded", "false"); removeEventListener("pointerdown", out, true); removeEventListener("keydown", esc); }; addEventListener("pointerdown", out, true); addEventListener("keydown", esc); g.setAttribute("aria-expanded", "true"); $("screen").append(m);
   }
   const giftIcon = c => { c.beginPath(); c.roundRect(5, 14, 20, 12, 2); ink(c, "#e0503f", 2.2); c.beginPath(); c.roundRect(3, 9, 24, 6, 2); ink(c, "#f0705c", 2.2); c.beginPath(); c.rect(13, 9, 4, 17); c.fillStyle = "#ffd84d"; c.fill(); c.beginPath(); c.ellipse(10.5, 6, 4, 2.6, .5, 0, 7); ink(c, "#ffd84d", 2); c.beginPath(); c.ellipse(19.5, 6, 4, 2.6, -.5, 0, 7); ink(c, "#ffd84d", 2); };
+  // 推薦要先用 Google 註冊;訪客點開只會看到註冊提示。
   // 推薦:往上展開自己的推薦連結,可以複製或叫出手機的分享。openExternalBrowser 讓 LINE 用外部瀏覽器打開,LINE 裡面不能登入 Google
   function recMenu() {
     const old = document.querySelector(".rec"), g = document.querySelector(".foot .recb"); if (old) return old.shut(); if (!g) return; collect();
-    const url = () => { const x = fbx(); return x ? REFURL + "?r=" + x.uid + "&openExternalBrowser=1" : ""; }, box = h("input", { type: "text", readonly: "", "aria-label": "推薦連結", onfocus: () => box.select() });
+    const url = () => { const x = gUser() && fbx(); return x ? REFURL + "?r=" + x.uid + "&openExternalBrowser=1" : ""; }, box = h("input", { type: "text", readonly: "", "aria-label": "推薦連結", onfocus: () => box.select() });
     const copy = async () => { try { await navigator.clipboard.writeText(url()); toast("已複製推薦連結"); } catch (_) { box.focus(); box.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} toast(ok ? "已複製推薦連結" : "沒有複製成功,請長按連結選取"); } };
     const cp = B("複製", copy), sh = B("分享", async () => { if (!navigator.share) return copy(); try { await navigator.share({ title: "職棒背號王", text: `一起來玩職棒背號王!用這個連結進來,完成 Google 註冊,我們都會得到 ${QC.REFTK} 個菁英池抽獎。`, url: url() }); } catch (e) { if (e && e.name !== "AbortError") copy(); } }, "go");
-    const m = h("div", { cls: "rec", role: "dialog", "aria-label": "推薦給朋友" }, h("strong", {}, "推薦給朋友"), h("p", {}, "朋友用這個連結進來,完成 Google 註冊,", h("b", {}, `你和朋友都會得到 ${QC.REFTK} 個菁英池抽獎`), "。"), box, h("div", { cls: "row" }, cp, sh));
+    const m = guest() ? h("div", { cls: "rec", role: "dialog", "aria-label": "推薦給朋友" }, h("strong", {}, "註冊後才能推薦朋友"), h("p", {}, "先用 Google 註冊,就會有自己的推薦連結。朋友用連結進來註冊,", h("b", {}, `你和朋友都會得到 ${QC.REFTK} 個菁英池抽獎`), "。"), h("div", { cls: "row" }, B([glogo(), h("span", {}, "用 Google 註冊", h("small", {}, giftText()))], () => { m.shut(); signUp(); }, "reg")))
+      : h("div", { cls: "rec", role: "dialog", "aria-label": "推薦給朋友" }, h("strong", {}, "推薦給朋友"), h("p", {}, "朋友用這個連結進來,完成 Google 註冊,", h("b", {}, `你和朋友都會得到 ${QC.REFTK} 個菁英池抽獎`), "。"), box, h("div", { cls: "row" }, cp, sh));
     const sync = () => { const u = url(); if (box.value !== u) box.value = u; box.placeholder = "連上網路後才會顯示"; cp.disabled = sh.disabled = !u; }, id = setInterval(() => m.isConnected ? sync() : m.shut(), 500); sync();
     const out = e => { if (!m.contains(e.target) && !g.contains(e.target)) m.shut(); }, esc = e => { if (e.key === "Escape") { m.shut(); g.focus(); } };
-    m.shut = () => { clearInterval(id); m.remove(); g.setAttribute("aria-expanded", "false"); removeEventListener("pointerdown", out, true); removeEventListener("keydown", esc); }; addEventListener("pointerdown", out, true); addEventListener("keydown", esc); g.setAttribute("aria-expanded", "true"); $("screen").append(m); sh.focus({ preventScroll: true });
+    m.shut = () => { clearInterval(id); m.remove(); g.setAttribute("aria-expanded", "false"); removeEventListener("pointerdown", out, true); removeEventListener("keydown", esc); }; addEventListener("pointerdown", out, true); addEventListener("keydown", esc); g.setAttribute("aria-expanded", "true"); $("screen").append(m); (m.querySelector(".reg") || sh).focus({ preventScroll: true });
   }
   // 主畫面右下角的齒輪:點了往上展開,點別的地方或按 Esc 就收起來
   function gearMenu() {
