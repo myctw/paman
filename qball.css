@@ -297,3 +297,4 @@ textarea { display: block; width: 100%; height: 170px; resize: none; border: 3px
 .pick .tt { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .pick .tt strong { font-size: 19px; }
 .pick .pf { display: flex; gap: 16px; justify-content: center; } .pick .pf .next { flex: 0 1 460px; }
 .b.adv { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 62px; border-width: 4px; border-radius: 20px; padding: 6px 12px; background: #ffe79a; font-size: 20px; font-weight: 700; text-align: left; } .b.adv[hidden] { display: none; } .adv small { display: block; font-size: 16px; font-weight: 400; margin-top: 2px; }
+.box.turn { width: 690px; display: flex; align-items: center; gap: 22px; } .box.turn > :first-child { flex: none; } .box.turn svg { display: block; } .box.turn ol { margin: 0 0 8px; padding-left: 26px; font-size: 20px; line-height: 1.6; } .box.turn .row { justify-content: flex-start; }

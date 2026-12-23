@@ -542,10 +542,20 @@
     modal(h("div", { cls: "box", style: "width:820px" }, h("h2", {}, String(r.name).slice(0, 8) + " 的隊伍"), h("p", {}, `${+r.pts || 0} 分,${r.w | 0} 勝 ${r.l | 0} 敗,打擊率 ${QC.fmtAvg(+r.avg || 0)},全壘打 ${r.hr | 0},盜壘 ${r.sb | 0}。${QC.TEAMS[t].n} ${cnt[t]} 人,能力 +${((QC.synergy(cnt[t]) - 1) * 100).toFixed(1)}%`), h("div", { cls: "cards", style: "grid-template-columns:repeat(6,104px);margin-top:12px;gap:10px" }, all.map((c, i) => cardEl(c, 104, () => { cardBox(c); $("modal").querySelector(".go").addEventListener("click", () => watch(r)); }, { tag: i < 9 ? `${i + 1} 棒 ${SHORT[c.pos]}` : SHORT[c.pos] }))), h("div", { cls: "row" }, B("關閉", close, "go"))));
   }
 
+  // 系統還是直向時(多半開著直向鎖定),只有遊戲畫面自己轉橫,回主畫面之類的系統手勢還在短邊,網頁改不了。
+  // 開啟遊戲時提示一次,按「知道了」或真的轉橫之後就不再出現
+  const TURN = "qbTurn"; function turnTip() {
+    try { if (localStorage.getItem(TURN)) return; } catch (_) { return; } if (!turned() || !$("modal").hidden || QM.live()) return;
+    const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent), done = () => { removeEventListener("resize", chk); try { localStorage.setItem(TURN, "1"); } catch (_) {} if (box.isConnected) close(); }, chk = () => { if (!box.isConnected) removeEventListener("resize", chk); else if (!turned()) done(); };
+    const box = h("div", { cls: "box turn", "aria-label": "把手機轉橫" }, h("div", { html: '<svg viewBox="0 0 190 170" width="190" height="170" aria-hidden="true" fill="none" stroke="#2b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="18" width="62" height="112" rx="13" fill="#eadfc6" stroke-dasharray="9 9" stroke-width="4"/><rect x="58" y="88" width="122" height="66" rx="14" fill="#fff"/><rect x="69" y="98" width="100" height="46" rx="6" fill="#7cc254" stroke-width="3"/><path d="M119 136l17-15-17-13-17 13z" fill="#dd9b62" stroke="#fff" stroke-width="3"/><path d="M96 24c30-2 52 14 56 44M138 56l14 14 12-16" stroke="#d8372f" stroke-width="6"/></svg>' }),
+      h("div", {}, h("h2", {}, "把手機轉橫,操作更順"), h("ol", {}, (ios ? ["從螢幕右上角往下滑,打開控制中心", "關閉「直向鎖定」", "把手機轉橫"] : ["從螢幕上緣往下滑,打開快速設定", "開啟「自動旋轉」", "把手機轉橫"]).map(t => h("li", {}, t))), h("p", { cls: "note" }, "不轉也能玩,只是系統手勢還是照直拿的方向,例如往上滑回主畫面要從短邊滑。"), h("div", { cls: "row" }, B("知道了", done, "go"))));
+    modal(box); addEventListener("resize", chk);
+  }
+
   // ---------- 開始 ----------
   // 手機鍵盤彈出來也會觸發 resize:打字時先不要重排畫面,打完再排
   const typing = () => document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && matchMedia("(pointer: coarse)").matches; addEventListener("resize", () => { if (!typing()) fit(); }); addEventListener("focusout", () => setTimeout(() => { if (!typing()) fit(); }, 250)); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); }); setInterval(tick, 15000); addEventListener("pagehide", leaveNet);
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
-  fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); if (sv.live) forfeit(); tick(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit();
+  fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); if (sv.live) forfeit(); tick(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit(); turnTip();
   window.__qb = { sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal };
 })();
