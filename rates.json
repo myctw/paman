@@ -8,7 +8,7 @@
     "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
     "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
   },
-  "updatedAt": "2026-12-22T18:42:00.000Z",
+  "updatedAt": "2026-12-22T23:31:00.000Z",
   "rates": {
     "USD": {
       "cashBuy": 32.725,
@@ -29,16 +29,16 @@
       "spotSell": 42.715
     },
     "AUD": {
-      "cashBuy": 21.14,
-      "spotBuy": 21.355,
-      "cashSell": 21.92,
-      "spotSell": 21.7
+      "cashBuy": 21.16,
+      "spotBuy": 21.375,
+      "cashSell": 21.94,
+      "spotSell": 21.72
     },
     "CAD": {
-      "cashBuy": 22.6,
-      "spotBuy": 22.93,
-      "cashSell": 23.51,
-      "spotSell": 23.26
+      "cashBuy": 22.61,
+      "spotBuy": 22.94,
+      "cashSell": 23.52,
+      "spotSell": 23.27
     },
     "SGD": {
       "cashBuy": 24.89,
@@ -53,16 +53,16 @@
       "spotSell": 38.49
     },
     "JPY": {
-      "cashBuy": 0.1957,
-      "spotBuy": 0.2025,
-      "cashSell": 0.2085,
-      "spotSell": 0.2075
+      "cashBuy": 0.1958,
+      "spotBuy": 0.2026,
+      "cashSell": 0.2086,
+      "spotSell": 0.2076
     },
     "ZAR": {
       "cashBuy": null,
-      "spotBuy": 1.814,
+      "spotBuy": 1.816,
       "cashSell": null,
-      "spotSell": 1.904
+      "spotSell": 1.906
     },
     "SEK": {
       "cashBuy": null,
@@ -71,10 +71,10 @@
       "spotSell": 3.22
     },
     "NZD": {
-      "cashBuy": 17.33,
-      "spotBuy": 17.66,
-      "cashSell": 18.18,
-      "spotSell": 17.96
+      "cashBuy": 17.37,
+      "spotBuy": 17.7,
+      "cashSell": 18.22,
+      "spotSell": 18
     },
     "THB": {
       "cashBuy": 0.8441,
@@ -83,9 +83,9 @@
       "spotSell": 1.0005
     },
     "PHP": {
-      "cashBuy": 0.4498,
+      "cashBuy": 0.4507,
       "spotBuy": null,
-      "cashSell": 0.5818,
+      "cashSell": 0.5827,
       "spotSell": null
     },
     "IDR": {
@@ -101,9 +101,9 @@
       "spotSell": 35.755
     },
     "KRW": {
-      "cashBuy": 0.02303,
+      "cashBuy": 0.02304,
       "spotBuy": null,
-      "cashSell": 0.02693,
+      "cashSell": 0.02694,
       "spotSell": null
     },
     "VND": {
@@ -119,10 +119,10 @@
       "spotSell": null
     },
     "CNY": {
-      "cashBuy": 4.84,
-      "spotBuy": 4.907,
-      "cashSell": 5.002,
-      "spotSell": 4.967
+      "cashBuy": 4.841,
+      "spotBuy": 4.908,
+      "cashSell": 5.003,
+      "spotSell": 4.968
     }
   }
 }
