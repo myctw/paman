@@ -37,7 +37,7 @@
   // ---------- 雲端:存檔和排行榜(跟網站其他頁共用同一個帳號) ----------
   const fbx = () => { const r = A && A.raw(); return r && r.fb && r.user ? { ...r, F: r.fb.fs, db: r.fb.db, uid: r.user.uid } : null; };
   async function cloudInit(test) {                                   // test:檢查用的假帳號
-    try { A = test || (await import("./account.js?v=20261220b")).default; await A.start(); } catch (_) { return; }
+    try { A = test || (await import("./account.js?v=20261224")).default; await A.start(); } catch (_) { return; }
     let last = ""; A.onChange(() => { const x = fbx(); if (x && x.uid !== last) { last = x.uid; cloudLoad().then(() => gifts()).then(collect); } nag(); });
   }
   // 主畫面的註冊提醒:還沒用 Google 登入才出現,按 ✕ 後三天內不再顯示,只在「帳號」按鈕留紅點
@@ -46,9 +46,32 @@
   const nagBox = (t, s) => { const e = h("div", { cls: "nag" }, h("button", { type: "button", cls: "nag-go", onclick: () => { QM.snd("tap"); signUp(); } }, glogo(), h("span", {}, h("strong", {}, t), s))); e.hidden = true; setTimeout(nag); return e; };
   const glogo = () => h("i", { cls: "glogo", html: '<svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>' });
   // 註冊和登入是同一個 Google 視窗。成功回傳 true;有雲端存檔時 cloudLoad 會直接換成那一份
-  let joining = false; async function signUp() {
-    if (joining) return false; if (!guest()) { toast("現在連不上,可以先用訪客玩,之後再註冊"); return false; } joining = true; let ok = false;
-    try { const r = await A.linkGoogle(); if (r) { ok = true; close(); toast(r.switched ? "登入完成" : "註冊完成"); if (sv) { sv.due = 1; save(); } await cloudLoad(); if (sv) { bgHome(); if (screen === "home" && !QM.live()) go("home", true); gifts(); } } } catch (_) { toast("登入沒有成功,請再試一次"); } joining = false; nag(); return ok;
+  // 手機和加到主畫面的 App:整頁跳去 Google 再跳回來(goGoogle → finishAuth)。開新視窗的話,手機常常收不到登入結果。
+  // 電腦:開登入視窗;沒收到結果就告訴玩家,也可以改用整頁登入
+  const AUTH = "qbAuth", HOME = "https://tools.myctw.cc/qball.html", CLIENT = "779822352322-1j50hgoi0e8svi16knb1hqt6p41av4tg.apps.googleusercontent.com", canGo = location.href.startsWith(HOME.replace("/qball.html", "/"));
+  const phone = () => matchMedia("(pointer: coarse)").matches || matchMedia("(display-mode: standalone)").matches || !!navigator.standalone, inApp = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|MicroMessenger|; wv\)/i.test(navigator.userAgent);
+  const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, "0")).join("");
+  // p:還沒開始遊戲的人已經選好的球隊和暱稱 { t, name },回來後直接開始
+  function goGoogle(p) {
+    const q = { state: rnd(), nonce: rnd(), at: Date.now(), ...p }; try { localStorage.setItem(AUTH, JSON.stringify(q)); if (!localStorage.getItem(AUTH)) throw 0; } catch (_) { return say("不能登入", "瀏覽器不讓遊戲存資料。如果開著無痕模式,請改用一般視窗。"); }
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: CLIENT, redirect_uri: HOME, response_type: "id_token", scope: "openid email profile", prompt: "select_account", state: q.state, nonce: q.nonce }));
+  }
+  let ret = (() => {                                                 // 從 Google 回來:網址 # 後面帶著結果,先拿掉再處理
+    const g = new URLSearchParams(location.hash.slice(1)), id = g.get("id_token"), err = g.get("error"); if (!g.get("state") || (!id && !err)) return null; try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+    let q = null; try { q = JSON.parse(localStorage.getItem(AUTH)); localStorage.removeItem(AUTH); } catch (_) {} if (err) return { err }; try { const c = JSON.parse(atob(id.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); if (!q || q.state !== g.get("state") || q.nonce !== c.nonce || c.aud !== CLIENT || Date.now() - q.at > 9e5) throw 0; return { id, t: q.t, name: q.name }; } catch (_) { return { bad: 1 }; }
+  })();
+  async function finishAuth() {
+    if (!ret) return; const q = ret; ret = null; if (q.err) return toast("登入已取消"); const no = () => say("登入沒有完成", "沒有收到 Google 的登入結果,請再試一次。", [B("關閉", close), B([glogo(), h("span", {}, "再試一次")], () => goGoogle({ t: q.t, name: q.name }), "login")]); if (q.bad) return no();
+    say("登入中…", "正在完成 Google 登入,請稍候。", []); try { for (let i = 0; i < 40 && !fbx(); i++) await new Promise(f => setTimeout(f, 250)); if (!fbx()) throw 0; if (!guest()) { close(); return toast("已經登入了"); } const r = await limit(A.linkGoogle(q.id), 20000); if (!r) throw 0; close(); await joined(r); } catch (_) { return no(); }
+    if (!sv) { if (q.t != null && cloudReady) begin(q.t, q.name, true); else noSave(); }
+  }
+  const noSave = () => toast(cloudReady ? "登入成功,選一隊開始吧" : "登入了,但雲端存檔暫時讀不到,請晚點再試");
+  async function joined(r) { toast(r.switched ? "登入完成" : "註冊完成"); if (sv) { sv.due = 1; save(); } await cloudLoad(); if (sv) { bgHome(); if (screen === "home" && !QM.live()) go("home", true); gifts(); } nag(); }
+  let tries = 0; async function signUp(p) {
+    if (inApp) { const u = HOME + (refBy() ? "?r=" + refBy() : ""), line = /\bLine\//i.test(navigator.userAgent); say("請用瀏覽器打開", ["這個 App 裡面的瀏覽器不能用 Google 登入,請改用 Safari 或 Chrome 打開遊戲。"], [B("關閉", close), line ? B("用瀏覽器打開", () => { location.href = u + (u.includes("?") ? "&" : "?") + "openExternalBrowser=1"; }, "go") : B("複製網址", async () => { try { await navigator.clipboard.writeText(u); toast("已複製,貼到瀏覽器打開"); } catch (_) { toast("沒有複製成功,請手動輸入 tools.myctw.cc"); } }, "go")]); return false; }
+    if (!guest()) { toast("現在連不上,可以先用訪客玩,之後再註冊"); return false; } if (canGo && phone()) { goGoogle(p); return false; }
+    const n = ++tries; let r = null; try { r = await A.linkGoogle(); } catch (_) {} if (r) { close(); await joined(r); return true; }
+    if (n === tries && guest()) say("登入沒有完成", "沒有收到 Google 的登入結果。如果不是你自己關掉視窗的,可以改用整頁登入。", [B("關閉", close), canGo ? B([glogo(), h("span", {}, "改用整頁登入")], () => goGoogle(p), "login") : null]); return false;
   }
   async function cloudLoad() {
     const x = fbx(); if (!x) return; cloudReady = false;
@@ -160,20 +183,21 @@
   const NICK = [["熱血", "爆氣", "閃電", "無敵", "飯糰", "珍奶", "鹹酥雞", "滷肉飯", "大頭", "全壘打"], ["教頭", "大王", "隊長", "老闆", "特攻隊", "戰隊"]], nick = () => NICK.map(l => l[Math.floor(R() * l.length)]).join(""), gUser = () => { const u = A && A.state().user; return u && u.google ? u : null; };
   SC.pick = () => {
     const teams = QC.TEAMS.map((t, i) => { const T = QB.TEAM[t.k]; return h("button", { type: "button", style: `--c:${T.main};--i:${T.ink}`, "aria-pressed": String(st.t === i), onclick: () => { st.t = i; QM.snd("tap"); teams.forEach((x, k) => x.setAttribute("aria-pressed", String(k === i))); el.sync(); } }, canvas(134, 236, c => { QB.logo(c, 67, 54, 4.2, t.k); const p = ace(i, 3); QB.draw(c, 67, 230, 1.32, { ...p.look, face: "smirk", team: t.k, num: p.num }); }), h("span", {}, t.n, h("small", {}, t.city))); });
-    const sign = async () => { if (await signUp() && !sv) toast(cloudReady ? "這個帳號還沒有存檔,選一隊開始吧" : "登入了,但雲端存檔暫時讀不到,請晚點再試"); },
+    const sign = async () => { if (await signUp() && !sv) noSave(); },
       adv = B([glogo(), h("span", {}, "強烈建議用 Google 登入", h("small", {}, `註冊送菁英池 ${QC.REGTK} 抽,老玩家也按這裡`))], sign, "adv"), who = h("span", { cls: "who" }), next = B("", () => nameBox(st.t), "next");
     const el = h("div", { cls: "pick" }, h("div", { cls: "hd" }, h("div", {}, h("div", { cls: "tt" }, h("h1", {}, "職棒背號王"), h("strong", {}, "長時間養成的棒球遊戲,沒有課金機制"), who, newsBtn(false)), h("p", {}, "選球隊", h("b", {}, "只影響一開始手上的球員"), "。之後抽卡", h("b", {}, "六隊球員都抽得到"), ",出賽也", h("b", {}, "可以混合不同隊"), "。"))), h("div", { cls: "teams" }, teams), h("div", { cls: "pf" }, adv, next));
     el.sync = () => { const g = gUser(), t = QC.TEAMS[st.t]; adv.hidden = !!g; who.hidden = !g; who.textContent = g ? "已登入:" + g.name : ""; next.disabled = !t; next.textContent = t ? `選${t.n},下一步` : "先點一支球隊"; next.style.cssText = t ? `--c:${QB.TEAM[t.k].main};--i:${QB.TEAM[t.k].ink}` : ""; }; el.sync(); return el;
   };
+  function begin(i, name, reg) { if (sv) return; const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, Date.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
   function nameBox(i) {
     const t = QC.TEAMS[i], T = QB.TEAM[t.k], g = gUser(), nm = h("input", { maxlength: 8, value: st.name || (st.name = nick()), "aria-label": "暱稱", autocomplete: "off", enterkeyhint: "done", oninput: () => { st.name = nm.value; } });
-    const start = reg => { if (sv) return; const n = QC.cleanName(st.name); close(); sv = QC.newSave(n || "新球隊", i, Date.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); };
+    const start = reg => begin(i, st.name, reg);
     const way = (icon, a, b, f, cls) => B([icon, h("span", {}, a, h("small", {}, b))], f, "way " + cls), dice = canvas(30, 30, c => { c.beginPath(); c.roundRect(3, 3, 24, 24, 6); ink(c, "#fff", 2.5); c.fillStyle = QB.INK; [[9, 9], [21, 9], [15, 15], [9, 21], [21, 21]].forEach(q => { c.beginPath(); c.arc(q[0], q[1], 2.3, 0, 7); c.fill(); }); });
     const pic = canvas(200, 300, c => { QB.logo(c, 100, 62, 4.6, t.k); const p = ace(i, 3); QB.draw(c, 100, 286, 1.75, { ...p.look, face: "joy", team: t.k, num: p.num }); });
     modal(h("div", { cls: "box start", style: `--c:${T.main};--i:${T.ink}` }, h("div", { cls: "who-t" }, pic), h("form", { onsubmit: e => { e.preventDefault(); nm.blur(); } },
       h("div", { cls: "st-h" }, h("h2", {}, t.n), B("重選球隊", close, "sm")), h("label", {}, "你的暱稱", h("small", {}, "最多 8 個字")), h("div", { cls: "nm" }, nm, B(dice, () => { nm.value = st.name = nick(); }, "dice", { "aria-label": "隨機換一個暱稱" })),
       // 註冊:帳號裡已經有存檔的話,signUp 會載入那一份,不會開新的
-      g ? way("", "開始遊戲", "已登入:" + g.name, () => start(true), "go") : [way(glogo(), "用 Google 註冊並開始", giftText() + ",換手機也能接著玩", async () => { if (await signUp() && !sv) start(true); }, "reg go"), way("", "先用訪客玩", "進度只存在這台裝置,之後可以再註冊", () => start(false), "")])));
+      g ? way("", "開始遊戲", "已登入:" + g.name, () => start(true), "go") : [way(glogo(), "用 Google 註冊並開始", giftText() + ",換手機也能接著玩", async () => { if (await signUp({ t: i, name: st.name }) && !sv) start(true); }, "reg go"), way("", "先用訪客玩", "進度只存在這台裝置,之後可以再註冊", () => start(false), "")])));
   }
 
   // 主畫面
@@ -338,7 +362,7 @@
     const box = say("帳號", [row("玩家名稱", h("strong", {}, sv.name), wait, chg),
       row("帳號 ID", h("code", {}, x ? x.uid : "連上網路後才會顯示"), x && B("複製", async () => { try { await navigator.clipboard.writeText(x.uid); toast("已複製帳號 ID"); } catch (_) { toast("沒有複製成功,請長按 ID 選取"); } }, "sm")),
       row("登入", h("strong", {}, g ? "Google:" + s.user.name : "訪客")),
-      h("p", { cls: "note" }, (g ? "" : "現在的進度只跟著這台裝置。用 Google 註冊後,換手機也能接著玩。") + (cloudReady ? "雲端存檔已連上。" : "雲端存檔目前連不上,進度先存在這台裝置。"))], [!g && A && B([glogo(), h("span", {}, "用 Google 註冊或登入")], signUp, "login"), B("登出", logout), B("關閉", close, "go")]);
+      h("p", { cls: "note" }, (g ? "" : "現在的進度只跟著這台裝置。用 Google 註冊後,換手機也能接著玩。") + (cloudReady ? "雲端存檔已連上。" : "雲端存檔目前連不上,進度先存在這台裝置。"))], [!g && A && B([glogo(), h("span", {}, "用 Google 註冊或登入")], () => signUp(), "login"), B("登出", logout), B("關閉", close, "go")]);
     box.style.width = "620px"; sync(); const id = setInterval(() => box.isConnected && sv ? sync() : clearInterval(id), 500);
   }
   function renameBox() {
@@ -625,6 +649,6 @@
   // 手機鍵盤彈出來也會觸發 resize:打字時先不要重排畫面,打完再排
   const typing = () => document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && matchMedia("(pointer: coarse)").matches; addEventListener("resize", () => { if (!typing()) fit(); }); addEventListener("focusout", () => setTimeout(() => { if (!typing()) fit(); }, 250)); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); }); setInterval(tick, 15000); addEventListener("pagehide", leaveNet);
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
-  fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); if (sv.live) forfeit(); tick(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit(); turnTip();
-  window.__qb = { sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit };
+  fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); if (sv.live) forfeit(); tick(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit().then(finishAuth); if (!ret) turnTip();
+  window.__qb = { sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); } };
 })();

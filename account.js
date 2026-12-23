@@ -136,17 +136,18 @@ const API = {
   },
   // 用 Google 登入:把現在的快取帳號升級成 Google 帳號,戰績保留。
   // 這個 Google 帳號以前在別台裝置用過的話,改成登入那個帳號,並把這台的戰績加過去。
-  async linkGoogle() {
+  // idToken:職棒背號王整頁跳去 Google 登入後帶回來的憑證;沒給就開登入視窗
+  async linkGoogle(idToken) {
     await start();
     if (!fb || !user) throw new Error("offline");
-    const am = fb.am, provider = new am.GoogleAuthProvider();
+    const am = fb.am, provider = new am.GoogleAuthProvider(), given = idToken ? am.GoogleAuthProvider.credential(idToken) : null;
     try {
-      await am.linkWithPopup(user, provider);
+      if (given) await am.linkWithCredential(user, given); else await am.linkWithPopup(user, provider);
       user = fb.auth.currentUser; emit();
       return { switched: false };
     } catch (e) {
       if (e.code === "auth/credential-already-in-use" || e.code === "auth/email-already-in-use") {
-        const cred = am.GoogleAuthProvider.credentialFromError(e);
+        const cred = am.GoogleAuthProvider.credentialFromError(e) || given;
         const carry = {}; KEYS.forEach(k => { if (local[k]) carry[k] = local[k]; });   // 這台的全部戰績搬過去
         pending = carry; save(LP, pending);
         await am.signInWithCredential(fb.auth, cred);
