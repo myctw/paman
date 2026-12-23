@@ -217,7 +217,7 @@ const QC = (() => {
   // 把球員放到第 i 個位置;他原本就在台上的話,兩個人互換
   function setCast(s, i, p) { const l = cast(s), who = q => P({ p: q }).who, j = l.findIndex(q => who(q) === who(p)); if (j === i) return false; if (j >= 0) l[j] = l[i]; l[i] = p; s.show = l; return true; }
   // 打完一場積分賽送一般池:贏 3 次,輸球、和局 2 次(中途離開沒有);升上新的聯盟送菁英池 10 次(跟升聯盟經驗一樣,同一季每個聯盟只送一次)
-  const PLAYTK = { w: 3, l: 2, d: 2 }, UPTK = 10;
+  const PLAYTK = { w: 3, l: 2, d: 2 }, UPTK = 10, REGTK = 5, REFTK = 1;   // REGTK:Google 註冊送的菁英池次數;REFTK:推薦成功,雙方各得到的菁英池次數
   function addResult(s, m, me) {                                     // 積分賽打完:加減積分、累計個人成績
     const a = m.sides[me].score, b = m.sides[1 - me].score, lg = LEAGUE[leagueOf(s.pts)], w = a > b ? "w" : a < b ? "l" : "d", before = s.pts;
     s.rec[w]++; s.rec.rs += a; s.rec.ra += b; s.pts = Math.max(0, s.pts + (w === "w" ? lg.win + Math.min(5, a - b) : w === "l" ? -lg.lose : 5));
@@ -595,7 +595,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, cast, setCast, QXP, QUEST, QNET, WEEK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, WEEK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, lineCards, mates, canPlay, posFit, side, cleanSide, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();

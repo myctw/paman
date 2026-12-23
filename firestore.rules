@@ -245,6 +245,21 @@ service cloud.firestore {
         && request.resource.data.rev is int
         && request.resource.data.at == request.time;
     }
+    // Q 版棒球的推薦紀錄:文件 ID 是被推薦的人,一個 Google 帳號只能被推薦一次,不能改、不能刪。
+    // from 是推薦人;推薦人只能查自己的,領獎時把 paid 從 false 改成 true(只能改一次)。
+    match /qballInvites/{u} {
+      allow get: if signedIn() && (request.auth.uid == u || resource.data.from == request.auth.uid);
+      allow list: if signedIn() && resource.data.from == request.auth.uid;
+      allow create: if signedIn() && request.auth.uid == u && hasGoogle()
+        && request.resource.data.keys().hasOnly(['from', 'paid', 'at'])
+        && request.resource.data.from is string && request.resource.data.from.matches('^[A-Za-z0-9]{20,64}$')
+        && request.resource.data.from != u
+        && request.resource.data.paid == false
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && resource.data.from == request.auth.uid
+        && resource.data.paid == false && request.resource.data.paid == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid']);
+    }
     // Q 版棒球的排行榜:每一季一個集合,大家都看得到,只能寫自己的那一筆
     match /qballSeasons/{season}/players/{u} {
       allow read: if signedIn();
