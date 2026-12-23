@@ -12,6 +12,9 @@ for (let i = 0; i < N; i++) {
   if (![p.T, p.tf, ...p.ball.flat(), ...Object.values(p.f).flat(2)].every(Number.isFinite)) fail("有不是數字的座標"); if (p.T > 14) fail("動畫太長", p.T.toFixed(1)); p.ball.forEach((q, j) => { if (j && q[0] < p.ball[j - 1][0] - 1e-6) fail("球的時間倒退", JSON.stringify([p.ball[j - 1], q])); });
   ks.forEach(k => { const l = p.f[k]; if (!l) return fail("有人沒有事做", k); l.forEach((q, j) => { if (!j) return; const dt = q[0] - l[j - 1][0], d = D(q.slice(1), l[j - 1].slice(1)); if (dt < -1e-6) fail("守備員時間倒退", k + JSON.stringify(l)); else if (d > .4 && d / Math.max(dt, 1e-6) > 8.8) fail("守備員跑太快", k + " " + (d / dt).toFixed(1)); }); });
   if (p.kind === "hr") continue;
+  // 拿球的紀錄:時間不能重疊,拿到球的那一刻球和人要在一起;滾地球要先落地再彈過去
+  if (!p.hold.length) fail("沒有人拿到球"); p.hold.forEach((q, j) => { if (q[2] < q[1] - 1e-9 || (j && q[1] < p.hold[j - 1][2] - 1e-9)) fail("拿球時間不對", JSON.stringify(p.hold)); if (D(lerp(p.f[q[0]], q[1]), ball(q[1])) > 1.3) fail("拿到球的時候人不在球那裡", q[0] + D(lerp(p.f[q[0]], q[1]), ball(q[1])).toFixed(1)); });
+  if (!p.land) { if (!p.hops.length || p.hops[0][0] > p.tf) fail("滾地球沒有落地"); } p.hops.forEach(q => { if (ball(q[0])[2] > .2 || D(ball(q[0]), q.slice(1)) > .3) fail("彈跳點不在地上", JSON.stringify(q) + ball(q[0])); });
   if (D(lerp(p.f[p.by], p.tf), ball(p.tf)) > 1) fail("接球的人不在球那裡", p.by + D(lerp(p.f[p.by], p.tf), ball(p.tf)).toFixed(1));
   // 畫面要和結果一致:接殺的球在手套的高度;安打真的落地,落地和飛過時不能疊在守備員身上(允許少數強襲球)
   if (["fo", "lo", "pop", "foulout"].includes(p.kind) && ball(p.tf)[2] < .9) fail("接殺的球畫在地上", ball(p.tf)[2]);
