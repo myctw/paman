@@ -3,7 +3,7 @@
 // 座標:腳底中央是 (0,0),往上是負的;一個人大約 92 單位高,頭佔一半以上。
 const QB = (() => {
   const INK = "#2b2230", OL = 2.6;
-  const SKIN = ["#ffdcb8", "#f3c08f", "#c98a5a"], HAIR = ["#2f2630", "#7a4a2a", "#d9a441", "#8d8d98"];
+  const SKIN = ["#ffdcb8", "#f3c08f", "#c98a5a", "#e2a874", "#74492f", "#ffe4d3", "#9c6645"], HAIR = ["#2f2630", "#7a4a2a", "#d9a441", "#8d8d98", "#a85f30"];
   const TEAM = {
     Y: { main: "#f8c81e", dark: "#c78f00", light: "#ffe88a", pants: "#fffaf0", shade: "#e6dccb", ch: "Y", ink: "#2b2230" },
     R: { main: "#ea4335", dark: "#b52a22", light: "#ff8f80", pants: "#fffaf0", shade: "#e6dccb", ch: "R", ink: "#fff" },
@@ -28,6 +28,9 @@ const QB = (() => {
     sad:     { n: "失望",   b: [0, -6, 0, 9],    m: "frown",  e: [2.5, 3.2] },
     cry:     { n: "大哭",   b: [-1, -7, 0, 10],  m: "wail",   e: [2.5, 3], tears: 1, blush: 1 },
     tired:   { n: "累了",   b: [1, -3, 0, 9],    m: "tongue", e: [3.4, 1.3], sweat: 1 },
+    calm:    { n: "沉著",   b: [.8, 2, .3, 9.5], m: "flat",  e: [2.7, 3.6] },
+    glad:    { n: "親切",   b: [-1.5, -.5, 2, 9.5], m: "soft", e: [2.7, 3.7] },
+    star:    { n: "明星",   b: [.5, 2.5, 0, 10], m: "smirk", e: [2.8, 3.8], tint: "#ffb45c", ta: .22, fire: 1 },
     fire:    { n: "燃燒",   b: [2, 8, 0, 13],    m: "shout",  e: [2.9, 3.8], tint: "#ff8a3c", fire: 1 }
   };
 
@@ -45,11 +48,12 @@ const QB = (() => {
     return q;
   }
   // 麻糬頭:比圓形方一點、下面寬一點
+  let jaw = 0;                                                             // 下巴:正 = 尖、長一點,負 = 方、寬一點(每次畫頭時設定)
   function headPath(g = 0) {
     c.beginPath();
     for (let i = 0; i <= 48; i++) {
       const a = i / 48 * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), n = 2 / 2.5;
-      const x = Math.sign(C) * Math.abs(C) ** n * (31 + g) * (1 + .05 * S), y = Math.sign(S) * Math.abs(S) ** n * (26 + g);
+      const x = Math.sign(C) * Math.abs(C) ** n * (31 + g) * (1 + .05 * S - (S > 0 ? jaw * S : 0)), y = Math.sign(S) * Math.abs(S) ** n * (26 + g) * (S > 0 ? 1 + jaw * .55 : 1);
       i ? c.lineTo(x, y) : c.moveTo(x, y);
     }
     c.closePath();
@@ -65,6 +69,12 @@ const QB = (() => {
     else if (k === "flat") { P([-7, 0], [7, 0]); c.stroke(); }
     else if (k === "smirk") { c.moveTo(x - 6, y + 1); c.quadraticCurveTo(x + 3, y + 4, x + 9, y - 4); c.stroke(); }
     else if (k === "smile") { c.moveTo(x - 8, y - 2); c.quadraticCurveTo(x, y + 7, x + 8, y - 2); c.stroke(); }
+    else if (k === "soft") { c.moveTo(x - 7, y - 1.5); c.quadraticCurveTo(x, y + 4.5, x + 7, y - 1.5); c.stroke(); }
+    else if (k === "small") { P([-4, 0], [4, 0]); c.stroke(); }
+    else if (k === "down") { c.moveTo(x - 6.5, y + 1.3); c.quadraticCurveTo(x, y - 1.5, x + 6.5, y + 1.3); c.stroke(); }
+    else if (k === "lips") { c.moveTo(x - 6.8, y); c.quadraticCurveTo(x - 3, y - 4, x, y - 2.5); c.quadraticCurveTo(x + 3, y - 4, x + 6.8, y); c.quadraticCurveTo(x, y + 6.2, x - 6.8, y); c.closePath(); c.fillStyle = "rgba(168,82,64,.42)"; c.fill(); c.beginPath(); c.lineWidth = 2.2; P([-6.8, 0], [6.8, 0]); c.stroke(); }
+    else if (k === "kiss") { oval(x, y, 4.6, 3.8, "#e58a8a", 2.2); c.beginPath(); c.lineWidth = 1.6; P([-1.8, 0], [1.8, 0]); c.stroke(); }
+    else if (k === "tooth") { c.beginPath(); c.moveTo(x - 9.5, y - 4); c.quadraticCurveTo(x, y - 1.6, x + 9.5, y - 4); c.quadraticCurveTo(x + 8, y + 5.6, x, y + 5.6); c.quadraticCurveTo(x - 8, y + 5.6, x - 9.5, y - 4); c.closePath(); fs("#fff", 2.4); }
     else if (k === "frown") { c.moveTo(x - 7, y + 3); c.quadraticCurveTo(x, y - 5, x + 7, y + 3); c.stroke(); }
     else if (k === "wave") { c.moveTo(x - 9, y); c.bezierCurveTo(x - 6, y - 5, x - 4, y + 5, x - 1, y); c.bezierCurveTo(x + 2, y - 5, x + 4, y + 5, x + 8, y); c.stroke(); }
     else if (k === "o") oval(x, y + 1, 4, 5.5, RED, 2.4);
@@ -92,24 +102,57 @@ const QB = (() => {
     if (k === "mochi") { c.beginPath(); c.moveTo(x - 9, y + 4); c.bezierCurveTo(x - 10, y - 8, x + 10, y - 8, x + 9, y + 4); c.quadraticCurveTo(x, y + 8, x - 9, y + 4); fs("#fff", 0); oval(x - 3.2, y + .4, 1.1, 1.4, INK); oval(x + 3.2, y + .4, 1.1, 1.4, INK); c.fillStyle = INK; c.fillRect(x - 1.8, y + 3, 3.6, 1.1); }
     if (k === "onigiri") { c.beginPath(); c.moveTo(x - 2, y - 6); c.quadraticCurveTo(x, y - 8, x + 2, y - 6); c.lineTo(x + 9, y + 4); c.quadraticCurveTo(x + 9, y + 7, x + 6, y + 7); c.lineTo(x - 6, y + 7); c.quadraticCurveTo(x - 9, y + 7, x - 9, y + 4); c.closePath(); fs("#fff", 0); c.fillStyle = INK; c.fillRect(x - 3.4, y + 1.2, 6.8, 5.8); }
   }
-  // 頭:原點在頭的中心。turn:-1(往左看)~ 1(往右看);back:背面
+  // 帽子下面、頭後面露出來的長髮
+  function mane(k, x0, col, col2) {
+    if (k === "dread") return [-1, 1].forEach(s => [[20, 27, 36], [25, 32, 39], [29, 37, 37], [32, 41, 31]].forEach(([a, b, y], i) => {
+      const line = (st, w, d) => { c.beginPath(); c.moveTo(x0 + s * a, -8); c.quadraticCurveTo(x0 + s * (b + 2), 8, x0 + s * b, y); c.strokeStyle = st; c.lineWidth = w; c.lineCap = d ? "butt" : "round"; c.setLineDash(d || []); c.lineDashOffset = i * 2.5; c.stroke(); c.setLineDash([]); };
+      line(INK, 7.4); line(col, 4.2); line(col2 || "rgba(255,255,255,.28)", col2 ? 4.2 : 2.6, col2 ? [3.6, 3.6] : [1.2, 3.4]);
+    }));
+    [-1, 1].forEach(s => {
+      const P = (x, y) => [x0 + s * x, y]; c.beginPath(); c.moveTo(...P(20, -10));
+      if (k === "side") { c.quadraticCurveTo(...P(42, -12), ...P(38, 3)); c.lineTo(...P(24, 6)); }
+      if (k === "tail") { c.lineTo(...P(33, 6)); c.quadraticCurveTo(...P(35, 18), ...P(31, 26)); c.lineTo(...P(27, 22)); c.lineTo(...P(22, 26)); c.lineTo(...P(18, 16)); }
+      if (k === "long") { c.lineTo(...P(34, -2)); c.quadraticCurveTo(...P(40, 16), ...P(36, 36)); c.lineTo(...P(31, 31)); c.lineTo(...P(26, 36)); c.lineTo(...P(18, 22)); }
+      if (k === "spike") { c.lineTo(...P(34, 0)); c.quadraticCurveTo(...P(35, 12), ...P(42, 18)); c.lineTo(...P(35, 19)); c.quadraticCurveTo(...P(36, 25), ...P(41, 29)); c.quadraticCurveTo(...P(30, 32), ...P(18, 20)); }
+      if (k === "curl") { c.lineTo(...P(34, -4)); [[42, 4, 37, 10], [46, 14, 39, 20], [45, 29, 35, 30], [31, 39, 25, 30], [18, 32, 18, 20]].forEach(q => c.quadraticCurveTo(...P(q[0], q[1]), ...P(q[2], q[3]))); }
+      c.closePath(); c.lineJoin = "round"; fs(col, OL);
+    });
+  }
+  // 鬍子(畫在嘴巴之前)
+  function whiskers(k, x, l, r, col) {
+    const soft = (a, f) => { c.save(); c.globalAlpha *= a; f(); c.restore(); };
+    if (k === "big") { l = Math.max(l, -31); r = Math.min(r, 32); c.beginPath(); c.moveTo(l + 3, 9); c.quadraticCurveTo(l + 1, 30, x - 11, 36); c.quadraticCurveTo(x, 40.5, x + 11, 36); c.quadraticCurveTo(r - 1, 32, r - 3, 9); c.quadraticCurveTo(r - 6, 20, x + 12, 20); c.lineTo(x - 12, 20); c.quadraticCurveTo(l + 6, 20, l + 3, 9); c.closePath(); fs(col, OL); }
+    if (k === "full" || k === "big") { c.save(); headPath(-.6); c.clip(); c.beginPath(); c.moveTo(-44, -2); c.lineTo(l + 4, -2); c.quadraticCurveTo(l + 6, 15.5, x - 12, 13.5); c.quadraticCurveTo(x, 7, x + 12, 13.5); c.quadraticCurveTo(r - 6, 15.5, r - 4, -2); c.lineTo(44, -2); c.lineTo(44, 44); c.lineTo(-44, 44); c.closePath(); c.fillStyle = col; c.fill(); c.restore(); }
+    if (k === "fade") soft(.55, () => { headPath(-.6); c.clip(); c.beginPath(); c.moveTo(-44, 3); c.lineTo(l + 5, 3); c.quadraticCurveTo(l + 8, 14, x - 13, 13.5); c.quadraticCurveTo(x, 8, x + 13, 13.5); c.quadraticCurveTo(r - 8, 14, r - 5, 3); c.lineTo(44, 3); c.lineTo(44, 44); c.lineTo(-44, 44); c.closePath(); c.fillStyle = col; c.fill(); });
+    if (k === "strap") { c.save(); headPath(-.6); c.clip(); c.beginPath(); c.moveTo(-44, 0); c.lineTo(l + 4, 0); c.quadraticCurveTo(l + 6, 17, x - 10, 21.5); c.quadraticCurveTo(x, 23, x + 10, 21.5); c.quadraticCurveTo(r - 6, 17, r - 4, 0); c.lineTo(44, 0); c.lineTo(44, 44); c.lineTo(-44, 44); c.closePath(); c.fillStyle = col; c.fill(); c.restore(); }
+    if (k === "mus") { c.beginPath(); c.moveTo(x, 9.4); c.quadraticCurveTo(x + 6, 7.6, x + 10.5, 13); c.quadraticCurveTo(x + 11.5, 15.4, x + 9.6, 16); c.quadraticCurveTo(x + 5, 12.6, x, 13.4); c.quadraticCurveTo(x - 5, 12.6, x - 9.6, 16); c.quadraticCurveTo(x - 11.5, 15.4, x - 10.5, 13); c.quadraticCurveTo(x - 6, 7.6, x, 9.4); c.closePath(); c.fillStyle = col; c.fill(); }
+    if (k === "goat" || k === "ring") { c.beginPath(); c.moveTo(x - 7.5, 22.5); c.quadraticCurveTo(x - 8.5, 32, x, 32.5); c.quadraticCurveTo(x + 8.5, 32, x + 7.5, 22.5); c.quadraticCurveTo(x, 24.5, x - 7.5, 22.5); c.closePath(); c.fillStyle = col; c.fill(); }
+    if (k === "ring") { c.strokeStyle = col; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(x - 8, 24); c.quadraticCurveTo(x - 15, 17, x - 9, 11); c.quadraticCurveTo(x, 8, x + 9, 11); c.quadraticCurveTo(x + 15, 17, x + 8, 24); c.stroke(); }
+    if (k === "tuft") soft(.85, () => oval(x, 24.2, 3.4, 2, col));
+    if (k === "tash") soft(.7, () => { c.strokeStyle = col; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(x - 6.5, 12.6); c.quadraticCurveTo(x - 3, 10.8, x, 11.6); c.quadraticCurveTo(x + 3, 10.8, x + 6.5, 12.6); c.stroke(); });
+    if (k === "stub") { soft(.17, () => { headPath(-.6); c.clip(); c.beginPath(); c.moveTo(-44, 12); c.lineTo(l + 6, 12); c.quadraticCurveTo(x - 17, 18, x - 11, 12); c.quadraticCurveTo(x, 8, x + 11, 12); c.quadraticCurveTo(x + 17, 18, r - 6, 12); c.lineTo(44, 12); c.lineTo(44, 44); c.lineTo(-44, 44); c.closePath(); c.fillStyle = col; c.fill(); }); soft(.5, () => [[-13, 20], [-9, 22.4], [9, 22.4], [13, 20], [-4, 24], [4, 24]].forEach(p => oval(x + p[0], p[1], .8, .8, col))); }
+  }
+  // 頭:原點在頭的中心。o.like:照球員特徵畫的細節(qball-looks.js)。turn:-1(往左看)~ 1(往右看);back:背面
   function head(o) {
     const f = FACE[o.face] || FACE.normal, T = TEAM[o.team] || TEAM.red, skin = SKIN[o.skin || 0], hair = HAIR[o.hair || 0], turn = o.turn || 0, at = Math.abs(turn), sg = turn < 0 ? -1 : 1, fx = turn * 15;
-    const hat = o.hat || "cap";
+    const hat = o.hat || "cap", K = o.like || {}, es = K.x || 1, pale = (o.hair || 0) > 3;
+    jaw = K.j || 0; if (K.w) c.scale(K.w, 1); if (K.mane) mane(K.mane, -fx * .45, K.g != null && K.mane !== "dread" ? HAIR[K.g] : hair, K.g != null ? HAIR[K.g] : null);
     if (f.fire && !o.back) [[-21, -34, 11], [0, -43, 14], [21, -34, 11]].forEach(([x, y, r]) => { c.beginPath(); c.moveTo(x - r, y + r); c.quadraticCurveTo(x - r, y - r * .3, x + r * .1, y - r * 1.1); c.quadraticCurveTo(x + r * 1.1, y - r * .1, x + r, y + r); c.closePath(); fs("#ff9d2e", 2.2); });
-    const ear = x => { oval(x, 5, 6.5, 7.5, skin, OL); c.beginPath(); c.arc(x, 5, 3, -1.2, 1.9); c.strokeStyle = "rgba(160,80,50,.55)"; c.lineWidth = 1.6; c.stroke(); };
+    const ear = x => { oval(x + Math.sign(x) * (es - 1) * 8, 5, 6.5 * es, 7.5 * es, skin, OL); c.beginPath(); c.arc(x + Math.sign(x) * (es - 1) * 8, 5, 3 * es, -1.2, 1.9); c.strokeStyle = "rgba(160,80,50,.55)"; c.lineWidth = 1.6; c.stroke(); };
     if (at < .3 || o.back) { ear(-32); ear(32); }
     headPath(); fs(skin, OL);
     c.save(); headPath(-.6); c.clip();
-    if (f.tint && !o.back) { const g = c.createLinearGradient(0, f.lines ? -22 : 24, 0, f.lines ? 20 : -20); g.addColorStop(0, f.tint); g.addColorStop(1, f.tint + "22"); c.globalAlpha = .55; c.fillStyle = g; c.fillRect(-40, -40, 80, 80); c.globalAlpha = 1; }
+    if (f.tint && !o.back) { const g = c.createLinearGradient(0, f.lines ? -22 : 24, 0, f.lines ? 20 : -20); g.addColorStop(0, f.tint); g.addColorStop(1, f.tint + "22"); c.globalAlpha = f.ta || .55; c.fillStyle = g; c.fillRect(-40, -40, 80, 80); c.globalAlpha = 1; }
     c.fillStyle = "rgba(150,70,40,.13)"; c.beginPath(); c.rect(-40, -40, 80, 80); c.moveTo(-sg * 2.5 + 32, -4); c.ellipse(-sg * 2.5, -4, 32, 27, 0, 0, Math.PI * 2); c.fill("evenodd");   // 下巴邊緣的陰影
     // 頭髮:帽子下面露出來的部分
     c.fillStyle = hair;
-    if (o.back) { c.beginPath(); c.moveTo(-40, -30); c.lineTo(40, -30); c.lineTo(40, 6); c.quadraticCurveTo(0, 22, -40, 6); c.fill(); }
+    if (o.back) { c.beginPath(); c.moveTo(-40, -30); c.lineTo(40, -30); c.lineTo(40, 6); c.quadraticCurveTo(0, 22, -40, 6); c.fill(); if (K.mane && K.mane !== "side") { c.beginPath(); c.moveTo(-40, 0); c.lineTo(40, 0); c.lineTo(40, 40); if (K.mane === "tail") c.lineTo(22, 16); [14, 7, 0, -7, -14].forEach((x, i) => c.lineTo(x, i % 2 ? 20 : 27)); if (K.mane === "tail") c.lineTo(-22, 16); c.lineTo(-40, 40); c.fill(); } }
     else {
       const l = -31 + fx * .9, r = 31 + fx * .9;                              // 鬢角跟著臉轉
-      c.beginPath(); c.moveTo(-40, -30); c.lineTo(l + 5, -30); c.lineTo(l + 6, 2); c.lineTo(l + 1, 9); c.lineTo(-40, 9); c.fill();
-      c.beginPath(); c.moveTo(40, -30); c.lineTo(r - 5, -30); c.lineTo(r - 6, 2); c.lineTo(r - 1, 9); c.lineTo(40, 9); c.fill();
+      c.beginPath(); c.moveTo(-40, -30); c.lineTo(l + 5, -30); c.lineTo(l + 6, K.trim ? -6 : 2); c.lineTo(l + 1, K.trim ? 0 : 9); c.lineTo(-40, K.trim ? 0 : 9); c.fill();
+      c.beginPath(); c.moveTo(40, -30); c.lineTo(r - 5, -30); c.lineTo(r - 6, K.trim ? -6 : 2); c.lineTo(r - 1, K.trim ? 0 : 9); c.lineTo(40, K.trim ? 0 : 9); c.fill();
+      if (K.bang && hat !== "none") { c.beginPath(); c.moveTo(fx - 27, -26); c.lineTo(fx - 26, -9); [[-20, -5], [-17, -10], [-11, -4.5], [-7, -10], [-1, -5], [3, -11], [9, -5.5], [13, -11], [19, -7], [25, -12]].forEach(p => c.lineTo(fx + p[0], p[1])); c.lineTo(fx + 27, -26); c.fill(); }
+      if (K.band && hat !== "none") { c.fillStyle = "#26304d"; c.beginPath(); c.moveTo(-40, -26); c.lineTo(-40, -7); c.quadraticCurveTo(fx, -15.5, 40, -7); c.lineTo(40, -26); c.fill(); c.fillStyle = hair; }
       if (hat === "none") { c.beginPath(); c.moveTo(-40, -40); c.lineTo(40, -40); c.lineTo(36, -8); [22, 10, 0, -12, -24].forEach((x, i) => c.lineTo(x + fx * .6, i % 2 ? -16 : -8)); c.lineTo(-38, -6); c.fill(); }
     }
     c.restore();
@@ -131,19 +174,27 @@ const QB = (() => {
       if (hat === "catcher" && !o.back) { c.beginPath(); c.roundRect(fx - 19, -48, 38, 17, 8); fs("#c9ced8", OL); c.beginPath(); [-7, 0, 7].forEach(i => { c.moveTo(fx + i, -47); c.lineTo(fx + i, -32); }); c.moveTo(fx - 18, -39.5); c.lineTo(fx + 18, -39.5); c.strokeStyle = INK; c.lineWidth = 1.8; c.stroke(); }
       c.restore();
     }
+    if (K.braid) { c.strokeStyle = hair; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); (o.back ? [[-20, 12, -21, 24], [-8, 14, -8, 27], [6, 14, 6, 27], [19, 12, 20, 24]] : [[fx - 1, -16, fx + 1, -7], [30, -8, 35, 2], [31, -2, 36, 9], [-30, -8, -35, 1]]).forEach(q => { c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); }); c.stroke(); }
     if (o.back) return;
     // 臉:兩個點、一條線、兩道眉毛
     const ex = 11 * (1 - at * .18), ey = 6.5, near = 1, far = 1 - at * .12;
-    if (f.blush || o.blush) { oval(fx - 19 * (1 - at * .2), 12, 5, 3, "rgba(255,110,100,.5)"); oval(fx + 19 * (1 - at * .2), 12, 5, 3, "rgba(255,110,100,.5)"); }
+    if (f.blush || o.blush || K.blush) { oval(fx - 19 * (1 - at * .2), 12, 5, 3, "rgba(255,110,100,.5)"); oval(fx + 19 * (1 - at * .2), 12, 5, 3, "rgba(255,110,100,.5)"); }
     if (f.lines) { c.strokeStyle = "rgba(60,80,150,.55)"; c.lineWidth = 1.7; c.beginPath(); [0, 4, 8].forEach(i => { c.moveTo(fx + 15 + i, -5); c.lineTo(fx + 15 + i, 4 + (8 - i) * .6); }); c.stroke(); }
     [-1, 1].forEach(s => {
       const k = s === sg ? far : near, x = fx + s * ex;
-      oval(x, ey, f.e[0] * k, f.e[1], INK);
-      const br = o.brow || 3.6, h = -4 + f.b[0] - (f.uneven && s === sg ? f.uneven : 0), L = f.b[3] * k / 2, sl = f.b[1] / 2;       // 眉毛:內側低 = 生氣,內側高 = 難過
+      oval(x, ey, f.e[0] * k * (K.e || 1) * (K.narrow ? 1.28 : 1), f.e[1] * (K.e || 1) * (K.narrow ? .66 : 1), INK); if (K.light) oval(x, ey, f.e[0] * k * .62, f.e[1] * .62, "#6fa3c4");
+      const br = o.brow || 3.6, h = -4 + f.b[0] - (f.uneven && s === sg ? f.uneven : 0), L = f.b[3] * k * (K.l || 1) / 2, sl = (f.b[1] + (K.tilt || 0)) / 2;       // 眉毛:內側低 = 生氣,內側高 = 難過
       c.beginPath(); c.moveTo(x - s * L, h + sl); c.quadraticCurveTo(x, h - f.b[2], x + s * L, h - sl);
-      c.strokeStyle = o.hair === 2 || o.hair === 3 ? "#5d4632" : hair; c.lineWidth = br; c.lineCap = "round"; c.stroke();
+      c.strokeStyle = o.hair === 2 || o.hair === 3 ? "#5d4632" : pale ? "#8a4d27" : hair; c.lineWidth = br; c.lineCap = "round"; c.stroke();
     });
-    mouth(f.m, fx * 1.06, 17);
+    (K.fz || []).forEach(k => whiskers(k, fx * 1.06, -31 + fx * .9, 31 + fx * .9, K.f != null ? HAIR[K.f] : hair));
+    if (K.lines) { c.save(); c.globalAlpha *= .34; c.strokeStyle = "#8a4a34"; c.lineWidth = 1.3; c.lineCap = "round"; [-1, 1].forEach(s => { const q = fx * 1.06 + s * 9.5; c.beginPath(); c.moveTo(q, 9.5); c.quadraticCurveTo(q + s * 3.4, 12, q + s * 3.6, 15.5); c.stroke(); }); c.restore(); }
+    const own = K.m && (f === FACE.normal || f === FACE.happy || f === FACE.focus || f === FACE.smirk || f === FACE.star || f === FACE.calm || f === FACE.glad) ? K.m : f.m;
+    if (K.fz && /full|big/.test(K.fz) && /soft|flat|line|smirk|smile|small|lips|down/.test(own)) oval(fx * 1.06, 17.4, 9, 3.6, skin);
+    mouth(own, fx * 1.06, 17);
+    if (K.mole) oval(fx + K.mole[0], K.mole[1], 1.35, 1.35, "#4a3038");
+    if (K.glass || K.rim) { c.strokeStyle = K.rim ? "#6d6a78" : "#40506a"; c.lineWidth = K.rim ? 1.4 : 2.4; [-1, 1].forEach(s => { c.beginPath(); K.rim ? c.ellipse(fx + s * ex, ey + .5, 9.4, 8.4, 0, 0, 7) : c.roundRect(fx + s * ex - 9, ey - 7, 18, 14, 5); c.fillStyle = "rgba(255,255,255,.22)"; c.fill(); c.stroke(); }); c.beginPath(); c.moveTo(fx - ex + 9, ey - 1); c.quadraticCurveTo(fx, ey - 3, fx + ex - 9, ey - 1); [-1, 1].forEach(s => { c.moveTo(fx + s * (ex + 9), ey - 2); c.lineTo(fx + s * (ex + 9) + s * 8, ey - 3); }); c.stroke(); }
+    if (K.visor) { const g = c.createLinearGradient(fx - 24, 0, fx + 24, 0); g.addColorStop(0, "rgba(255,190,170,.42)"); g.addColorStop(.45, "rgba(150,140,255,.5)"); g.addColorStop(1, "rgba(190,235,255,.42)"); c.beginPath(); c.moveTo(fx - 25, -2); c.quadraticCurveTo(fx, -5, fx + 25, -2); c.quadraticCurveTo(fx + 25, 14, fx + 11, 14); c.quadraticCurveTo(fx + 4, 13, fx, 6.5); c.quadraticCurveTo(fx - 4, 13, fx - 11, 14); c.quadraticCurveTo(fx - 25, 14, fx - 25, -2); c.closePath(); c.fillStyle = g; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.7; c.stroke(); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(fx - 19, 1); c.lineTo(fx - 14, 9); c.stroke(); }
     if (o.mark === "tape") { c.save(); c.translate(fx, 6); c.rotate(-.1); c.beginPath(); c.roundRect(-5, -2, 10, 4, 1.5); fs("#fff", 1.4); c.restore(); }
     if (o.mark === "freckle") [[-3, 0], [0, 2], [3, 0]].forEach(p => [-1, 1].forEach(s => oval(fx + s * 17 + p[0], 11 + p[1], 1, 1, "#b5713f")));
     if (o.mark === "beard") [[-13, 15], [-9, 19], [-14, 20], [-4, 23], [1, 23.5], [6, 23], [10, 19], [14, 15], [14, 20]].forEach(p => oval(fx + p[0], p[1], .95, .95, "rgba(50,40,60,.75)"));

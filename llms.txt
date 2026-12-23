@@ -3,7 +3,7 @@
 > 免費、免安裝的網頁小工具和小遊戲,作者 Paman(臺灣)。Free browser-based tools and games: currency conversion, bill splitting, unit price comparison, unit conversion, countdowns, baseball and a shooting duel.
 
 - 全部免費,用手機或電腦的瀏覽器打開就能用,不用註冊。All free, no sign-up needed.
-- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決只有繁體中文)。在網址加上 `?lang=en`、`?lang=ja`、`?lang=ko`、`?lang=zh-Hans`、`?lang=zh-Hant` 可指定語言。
+- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決、職棒背號王只有繁體中文)。在網址加上 `?lang=en`、`?lang=ja`、`?lang=ko`、`?lang=zh-Hans`、`?lang=zh-Hant` 可指定語言。
 - 完整功能說明與常見問題 / Full descriptions and FAQ: https://tools.myctw.cc/llms-full.txt
 
 ## 工具 (Tools)
@@ -18,6 +18,7 @@
 ## 遊戲 (Games)
 
 - [小小棒球王 (Little Baseball Star)](https://tools.myctw.cc/baseball.html): 免費網頁棒球遊戲:主審視角打擊、投手視角投球,五種難度,可選三局、六局或完整九局。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線對戰,免安裝。 A casual baseball game that runs in the browser on a phone or computer, free and with nothing to install. You bat from the umpire's view and pitch from the mound, aiming at a nine-square strike zone.
+- [職棒背號王 (Jersey Number King)](https://tools.myctw.cc/qball.html): Q 版棒球養成遊戲:六隊 430 位球員,每天免費抽卡,組隊打三局積分賽,也能用房間編號和朋友對戰。不用課金。 A chibi-style baseball team-building game that runs in the browser on a phone or computer, free, with nothing to install and nothing to buy. Draw player cards, build a lineup, then bat and pitch yourself. The game's text is in Traditional Chinese.
 - [動物射擊對決 (Animal Shootout)](https://tools.myctw.cc/duel.html): 免費網頁對戰遊戲:兔子對熊貓,在棋盤上移動、射擊、打開木箱拿炸彈和機關,先把對手的三顆心打光就贏。可以單人對電腦,也能用 3 碼代碼、連結或 QR Code 和朋友連線,免安裝。 A pixel-art one-on-one duel between a rabbit and a panda. It runs in the browser on a phone or computer, free and with nothing to install. The game's text is in Traditional Chinese.
 
 ## 教學 (Guides)

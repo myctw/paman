@@ -5,12 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>職棒背號王|Q 版棒球養成遊戲,免費抽卡組隊,打積分賽和朋友對戰</title>
 <meta name="description" content="Q 版棒球養成遊戲:六隊 430 位球員,每天免費抽卡,組隊打三局積分賽,也能用房間編號和朋友對戰。不用課金。">
+<!-- seo:head(由 scripts/seo/build.js 產生,請改 scripts/seo/content.js) -->
 <link rel="canonical" href="https://tools.myctw.cc/qball.html">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="author" content="Paman">
+<link rel="alternate" type="text/plain" href="https://tools.myctw.cc/llms.txt" title="llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PAMAN 小工具">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="職棒背號王|Q 版棒球養成遊戲,免費抽卡組隊,打積分賽和朋友對戰">
+<meta property="og:description" content="Q 版棒球養成遊戲:六隊 430 位球員,每天免費抽卡,組隊打三局積分賽,也能用房間編號和朋友對戰。不用課金。">
+<meta property="og:url" content="https://tools.myctw.cc/qball.html">
+<meta property="og:image" content="https://tools.myctw.cc/icons/qball-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="職棒背號王">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="職棒背號王|Q 版棒球養成遊戲,免費抽卡組隊,打積分賽和朋友對戰">
+<meta name="twitter:description" content="Q 版棒球養成遊戲:六隊 430 位球員,每天免費抽卡,組隊打三局積分賽,也能用房間編號和朋友對戰。不用課金。">
+<meta name="twitter:image" content="https://tools.myctw.cc/icons/qball-og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://tools.myctw.cc/#website","url":"https://tools.myctw.cc/","name":"PAMAN 小工具","alternateName":"PAMAN Tools","description":"免費、免安裝的網頁小工具和小遊戲:匯率換算、分帳、單價比較、單位換算、倒數計時、棒球和射擊遊戲。","inLanguage":["zh-Hant","zh-Hans","en","ja","ko"],"publisher":{"@id":"https://tools.myctw.cc/#author"}},{"@type":"Person","@id":"https://tools.myctw.cc/#author","name":"Paman","url":"https://tools.myctw.cc/"},{"@type":["VideoGame","WebApplication"],"@id":"https://tools.myctw.cc/qball.html#app","name":"職棒背號王","alternateName":"Jersey Number King","url":"https://tools.myctw.cc/qball.html","description":"Q 版棒球養成遊戲:六隊 430 位球員,每天免費抽卡,組隊打三局積分賽,也能用房間編號和朋友對戰。不用課金。","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"需要支援 JavaScript 的瀏覽器","inLanguage":["zh-Hant"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"featureList":["六支球隊、430 位球員,可以跨隊組隊","每天免費抽卡:一般池 10 次、菁英池 2 次","積分賽打三局,分五個聯盟,每三個月結算一次","投打都自己操作:巧打、強打、短打,投球可以選球種和落點,還能牽制和換投手","球員可以升級,同稀有度、同星數的卡三張合成升一星","用三碼房間編號和朋友連線對戰"],"image":"https://tools.myctw.cc/icons/qball-og.png","author":{"@id":"https://tools.myctw.cc/#author"},"publisher":{"@id":"https://tools.myctw.cc/#author"},"isPartOf":{"@id":"https://tools.myctw.cc/#website"},"genre":"Sports","gamePlatform":["Web browser","iOS","Android","Windows","macOS"],"playMode":["SinglePlayer","MultiPlayer"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"PAMAN 小工具","item":"https://tools.myctw.cc/"},{"@type":"ListItem","position":2,"name":"職棒背號王","item":"https://tools.myctw.cc/qball.html"}]}]}</script>
+<!-- /seo:head -->
 <meta name="theme-color" content="#2b2230">
-<link rel="icon" href="icons/baseball-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/qball-favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/qball-192.png">
+<link rel="apple-touch-icon" href="icons/qball-apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="職棒背號王">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="qball.css?v=64">
+<link rel="stylesheet" href="qball.css?v=120">
 </head>
 <body>
 <div id="stage">
@@ -19,13 +42,16 @@
   <div id="modal" class="modal" hidden></div>
   <div id="toast" role="status"></div>
 </div>
-<script src="qball-art.js?v=64"></script>
-<script src="qball-bg.js?v=64"></script>
-<script src="qball-anim.js?v=64"></script>
-<script src="qball-scene.js?v=64"></script>
-<script src="qball-players.js?v=64"></script>
-<script src="qball-core.js?v=64"></script>
-<script src="qball-match.js?v=64"></script>
-<script src="qball-ui.js?v=64"></script>
+<script src="qball-art.js?v=120"></script>
+<script src="qball-bg.js?v=120"></script>
+<script src="qball-anim.js?v=120"></script>
+<script src="qball-scene.js?v=120"></script>
+<script src="qball-players.js?v=120"></script>
+<script src="qball-looks.js?v=120"></script>
+<script src="qball-core.js?v=120"></script>
+<script src="qball-sound.js?v=120"></script>
+<script src="qball-match.js?v=120"></script>
+<script src="qball-news.js?v=120"></script>
+<script src="qball-ui.js?v=120"></script>
 </body>
 </html>

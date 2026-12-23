@@ -30,7 +30,7 @@ function graph(p, g) {
     { "@type": "WebSite", "@id": SITE + "#website", url: SITE, name: BRAND, alternateName: "PAMAN Tools", description: "免費、免安裝的網頁小工具和小遊戲:匯率換算、分帳、單價比較、單位換算、倒數計時、棒球和射擊遊戲。", inLanguage: LANGS, publisher: author },
     { "@type": "Person", "@id": SITE + "#author", name: "Paman", url: SITE }
   ];
-  const langs = p.id === "duel" ? ["zh-Hant"] : LANGS;
+  const langs = p.zhOnly ? ["zh-Hant"] : LANGS;
   if (p.about) {
     const a = p.about["zh-Hant"], app = {
       "@type": p.type === "VideoGame" ? ["VideoGame", "WebApplication"] : p.type, "@id": u + "#app", name: p.name, alternateName: p.en, url: u, description: p.desc,
@@ -44,7 +44,7 @@ function graph(p, g) {
     out.push({ "@type": "HowTo", "@id": u + "#howto", name: p.name, description: p.desc, url: u, inLanguage: langs, author, isPartOf: site,
       step: g.steps.map(([n, t], i) => ({ "@type": "HowToStep", position: i + 1, name: n, text: t })) });
   } else out.push({ "@type": p.type, "@id": u + "#page", name: p.name, description: p.desc, url: u, inLanguage: langs, isPartOf: site });
-  const faq = p.about ? p.about["zh-Hant"].q : g && g.faq;
+  const faq = p.fullscreen ? null : p.about ? p.about["zh-Hant"].q : g && g.faq;   // 常見問題要頁面上看得到才能標
   if (faq) out.push({ "@type": "FAQPage", "@id": u + "#faq", url: u, inLanguage: "zh-Hant", isPartOf: site, mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
   if (p.id === "index") out.push({ "@type": "ItemList", "@id": SITE + "#tools", name: BRAND, itemListElement: APPS.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, url: url(x) })) });
   else out.push({ "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: BRAND, item: SITE }, { "@type": "ListItem", position: 2, name: p.name, item: u }] });
@@ -93,7 +93,7 @@ for (const p of PAGES) {
        .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(p.desc)}">`);
   if (!s.includes("<!-- seo:head")) s = s.replace(/<meta (?:property="og:|name="twitter:)[^>]*>\n/g, "");   // 舊的 og 標籤改由這裡統一產生
   s = setBlock(s, "head", head(p, g), (t, b) => must(t, '<meta name="description"').replace(/(<meta name="description"[^>]*>)/, (m) => m + "\n" + b));
-  if (p.about) {
+  if (p.about && !p.fullscreen) {
     const cls = p.id === "baseball" ? "how about" : p.id === "duel" ? "howto about" : "card about";
     const block = `<!-- seo:about -->\n<details class="${cls}" data-i18n-block="about">${inner(p.about["zh-Hant"])}</details>\n<!-- /seo:about -->`;
     s = setBlock(s, "about", block, (t, b) => {
@@ -101,7 +101,7 @@ for (const p of PAGES) {
       if (at) { if (!at.test(t)) throw new Error("找不到「怎麼玩」"); return t.replace(at, m => m + "\n" + b); }
       return must(t, "  <footer>").replace("  <footer>", () => b + "\n  <footer>");
     });
-    const tr = LANGS.slice(1).filter(l => p.about[l] && p.id !== "duel");
+    const tr = LANGS.slice(1).filter(l => p.about[l] && !p.zhOnly);
     if (tr.length) {
       const f = `i18n/about-${p.id}.js`, js = `// 由 scripts/seo/build.js 產生,請改 scripts/seo/content.js\nI18N.add(${JSON.stringify(Object.fromEntries(tr.map(l => [l, { about: inner(p.about[l]) }])), null, 1)});\n`;
       write(f, js);
@@ -135,7 +135,7 @@ const intro = `# PAMAN 小工具 (PAMAN Tools)
 > 免費、免安裝的網頁小工具和小遊戲,作者 Paman(臺灣)。Free browser-based tools and games: currency conversion, bill splitting, unit price comparison, unit conversion, countdowns, baseball and a shooting duel.
 
 - 全部免費,用手機或電腦的瀏覽器打開就能用,不用註冊。All free, no sign-up needed.
-- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決只有繁體中文)。在網址加上 \`?lang=en\`、\`?lang=ja\`、\`?lang=ko\`、\`?lang=zh-Hans\`、\`?lang=zh-Hant\` 可指定語言。
+- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決、職棒背號王只有繁體中文)。在網址加上 \`?lang=en\`、\`?lang=ja\`、\`?lang=ko\`、\`?lang=zh-Hans\`、\`?lang=zh-Hant\` 可指定語言。
 `;
 write("llms.txt", `${intro}- 完整功能說明與常見問題 / Full descriptions and FAQ: ${SITE}llms-full.txt
 
