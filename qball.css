@@ -20,14 +20,15 @@ button:disabled { opacity: .45; cursor: default; }
 .b.on { background: var(--ink); color: #fff; }
 
 /* 上方列 */
-.top { position: absolute; inset: 0 0 auto 0; height: 58px; padding: 0 16px; display: flex; align-items: center; gap: 12px; background: var(--ink); color: #fff; }
-.top h1 { font-size: 23px; }
+.top { position: absolute; inset: 0 0 auto 0; height: 70px; padding: 0 16px; display: flex; align-items: center; gap: 12px; background: var(--ink); color: #fff; }
+.top h1 { font-size: 26px; white-space: nowrap; }
 .top .sp { flex: 1; }
-.top .b { background: #fff; }
+.top .b { background: #fff; min-height: 54px; padding: 6px 18px; font-size: 20px; font-weight: 700; border-radius: 14px; white-space: nowrap; }
 .top .b.on { background: var(--gold); color: var(--ink); }
+.top .sp ~ .b { padding: 6px 11px; }
 .tk { font-size: 17px; white-space: nowrap; }
 .tk b { font-size: 20px; color: var(--gold); margin-left: 4px; }
-.body { position: absolute; inset: 58px 0 0 0; padding: 14px 16px; }
+.body { position: absolute; inset: 70px 0 0 0; padding: 12px 16px; }
 
 /* 主畫面 */
 #homeCv { position: absolute; inset: 0; }
@@ -185,6 +186,10 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .mt { border: 3px solid var(--ink); border-radius: 13px; background: #fff; min-height: 46px; padding: 0; font-size: 18px; }
 .mt.on { background: var(--gold); }
 .mtip { position: absolute; left: 14px; bottom: 12px; color: #fff; background: rgba(43,34,48,.78); border-radius: 10px; padding: 5px 13px; font-size: 17px; pointer-events: none; }
+.mpad { position: absolute; left: 22px; bottom: 62px; width: 168px; height: 168px; border: 4px solid rgba(255,255,255,.75); border-radius: 50%; background: rgba(43,34,48,.3); touch-action: none; cursor: grab; }
+.mpad[hidden] { display: none; } .mpad svg { position: absolute; inset: -4px; width: 168px; height: 168px; fill: rgba(255,255,255,.85); pointer-events: none; }
+.mpad i { position: absolute; left: 50%; top: 50%; width: 66px; height: 66px; margin: -33px 0 0 -33px; border: 4px solid rgba(43,34,48,.55); border-radius: 50%; background: rgba(255,255,255,.6); pointer-events: none; transition: transform .15s; }
+.mpad.on { background: rgba(43,34,48,.42); cursor: grabbing; } .mpad.on i { background: rgba(255,216,77,.85); transition: none; }
 .mpick { position: absolute; left: 14px; bottom: 58px; display: grid; gap: 8px; }
 .mpick .mt { padding: 0 16px; min-height: 48px; }
 .mpick[hidden] { display: none; }
@@ -266,12 +271,12 @@ textarea { display: block; width: 100%; height: 170px; resize: none; border: 3px
 /* 出戰:左邊任務、右邊積分賽,主要按鈕在右下角 */
 .ply .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.32fr 1fr; gap: 12px; } .ply .side { gap: 11px; } .ply h2 { font-size: 21px; } .ply h2 small { font-size: 16px; font-weight: 400; color: var(--mute); margin-left: 8px; }
 .quest { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 9px; background: var(--gold); border: 4px solid var(--ink); border-radius: 22px; box-shadow: inset 0 -6px 0 rgba(43,34,48,.13); }
-.quest section { background: var(--card); border: 3px solid var(--ink); border-radius: 14px; padding: 0 12px 9px; display: flex; flex-direction: column; gap: 7px; min-width: 0; overflow: hidden; }
+.quest section { background: var(--card); border: 3px solid var(--ink); border-radius: 14px; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 5px; min-width: 0; overflow: hidden; }
 .quest h2 { margin: 0 -12px 2px; padding: 5px 12px; background: #2f7d5b; color: #fff; display: flex; justify-content: space-between; align-items: center; } .quest .wk h2 { background: #6a3fb0; } .quest h2 { white-space: nowrap; } .quest h2 small { color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .quest .q { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 17px; line-height: 1.3; } .quest .q b { white-space: nowrap; font-variant-numeric: tabular-nums; } .quest .q i { grid-column: 1/-1; height: 8px; border-radius: 6px; background: #eadfc6; overflow: hidden; } .quest .q i::before { content: ""; display: block; height: 100%; width: var(--v); background: #2f9e52; border-radius: 6px; } .quest .q.ok { color: #1f7a3d; }
 .quest .gift { margin: auto 0 0; font-size: 16px; text-align: center; } .quest .gift.big { background: #efe4ff; border: 2px dashed #6a3fb0; border-radius: 11px; padding: 6px; font-size: 17px; line-height: 1.3; } .quest .gift.big b { font-size: 25px; color: #6a3fb0; } .quest .gift.big small { font-size: 16px; margin-left: 6px; color: var(--mute); } .quest .gift.big.ok { background: #e5f2dc; border: 2px solid #2f9e52; } .quest .gift.big.ok b { color: #1f7a3d; }
 .ply .rnd { padding: 8px 14px 11px; } .ply .rnd > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 5px; } .ply .rnd .b { min-height: 44px; padding: 3px; white-space: nowrap; }
-.ply .rk { flex: 1; padding: 9px 14px; gap: 5px; } .ply .rk p { line-height: 1.35; } .ply .rk .nums { gap: 4px 6px; margin-top: auto; } .ply .rk .nums dd { line-height: 1.25; }
+.ply .rk { flex: 1; padding: 9px 14px; gap: 5px; } .ply .rk p { line-height: 1.35; } .ply .rk .goal { font-size: 21px; font-weight: 700; margin-top: auto; } .ply .rk .goal b { font-size: 34px; color: var(--tmd); } .upb { height: 16px; border: 3px solid var(--ink); border-radius: 10px; background: #eadfc6; overflow: hidden; } .upb::before { content: ""; display: block; height: 100%; width: var(--v); background: var(--gold); } .ply .rk .nums { grid-template-columns: repeat(3, 1fr); gap: 4px 6px; margin: auto 0; } .ply .rk .nums dd { line-height: 1.25; font-size: 25px; } .nums.team { grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 8px; }
 .ply .start { position: relative; overflow: hidden; flex: none; height: 118px; border-width: 4px; border-radius: 20px; font-size: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink); } .ply .start .art { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; object-position: 50% 80%; } .ply .start span, .ply .start small { position: relative; z-index: 1; paint-order: stroke fill; -webkit-text-stroke: 6px #fffaf0; font-weight: 700; } .ply .start small { font-size: 18px; -webkit-text-stroke-width: 5px; }
 /* 沙漏的說明 */
 .stip { position: absolute; right: 368px; top: 161px; z-index: 6; width: 292px; background: #fffaf0; border: 4px solid var(--ink); border-radius: 18px; padding: 10px 14px; font-size: 18px; } .stip::before { content: ""; position: absolute; right: 70px; top: -12px; width: 16px; height: 16px; background: #fffaf0; border: solid var(--ink); border-width: 4px 0 0 4px; transform: rotate(45deg); }
