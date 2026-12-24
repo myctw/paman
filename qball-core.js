@@ -188,10 +188,10 @@ const QC = (() => {
   }
 
   // ---------- 積分賽 ----------
-  // lv:電腦球員的水準;eye/tim/aim:電腦打者選球、時機、瞄準的好壞
+  // ez:玩家擊球判定(準心和時機)放寬幾倍,日本聯盟以下比較好打,畫面上看不出來(電腦打者、連線對戰沒有);lv:電腦球員的水準;eye/tim/aim:電腦打者選球、時機、瞄準的好壞
   const LEAGUE = [
-    { n: "城市棒球聯盟", at: 0, lv: 34, eye: .35, tim: 84, aim: .58, win: 30, lose: 10 }, { n: "職棒聯盟", at: 300, lv: 48, eye: .5, tim: 77, aim: .54, win: 28, lose: 14 },
-    { n: "日本聯盟", at: 700, lv: 58, eye: .62, tim: 71, aim: .5, win: 26, lose: 17 }, { n: "高階聯盟", at: 1200, lv: 69, eye: .74, tim: 66, aim: .46, win: 25, lose: 20 }, { n: "大聯盟", at: 1800, lv: 81, eye: .84, tim: 61, aim: .42, win: 25, lose: 22 }];
+    { n: "城市棒球聯盟", at: 0, lv: 34, ez: 1.3, eye: .35, tim: 84, aim: .58, win: 30, lose: 10 }, { n: "職棒聯盟", at: 300, lv: 48, ez: 1.2, eye: .5, tim: 77, aim: .54, win: 28, lose: 14 },
+    { n: "日本聯盟", at: 700, lv: 58, ez: 1, eye: .62, tim: 71, aim: .5, win: 26, lose: 17 }, { n: "高階聯盟", at: 1200, lv: 69, ez: 1, eye: .74, tim: 66, aim: .46, win: 25, lose: 20 }, { n: "大聯盟", at: 1800, lv: 81, ez: 1, eye: .84, tim: 61, aim: .42, win: 25, lose: 22 }];
   const WINXP = [60, 80, 100, 130, 160], UPXP = [0, 150, 250, 350, 500];   // 贏一場、每季第一次升上這個聯盟,拿到的球隊經驗
   const leagueOf = pts => { let i = 0; LEAGUE.forEach((l, k) => { if (pts >= l.at) i = k; }); return i; };
   const NPCN = ["夜市", "巷口", "河濱", "港口", "山頂", "車站", "校門", "榕樹下", "菜市場", "燈塔"];
@@ -283,12 +283,12 @@ const QC = (() => {
   // 記下整個比賽狀態、還原(挑戰次數不還原)
   const SNAP = ["inn", "half", "o", "b", "s", "bases", "over", "box", "own", "eo", "inf", "hb"], SIDE = ["score", "line", "idx", "pit", "en", "pn", "ip", "li"], copy = v => v === undefined ? v : JSON.parse(JSON.stringify(v)), pickK = (o, l) => Object.fromEntries(l.map(k => [k, copy(o[k])]));
   const snap = m => ({ m: pickK(m, SNAP), s: m.sides.map(d => pickK(d, SIDE)) }), back = (m, z) => { Object.assign(m, pickK(z.m, SNAP)); m.sides.forEach((d, i) => Object.assign(d, pickK(z.s[i], SIDE))); };
-  const cursorR = (con, big) => (.5 + .5 * con / 99) * (big ? .68 : 1);
+  const cursorR = (con, big, ez) => (.5 + .5 * con / 99) * (big ? .68 : 1) * (ez || 1);
 
   // 揮棒:dt 揮棒時間差(毫秒,負 = 太早),cx,cy 準心,bx,by 球的位置。回傳 null(揮空)或 { ev, la, dir }
   function contact(h, bat, rnd) {
     if (h.bunt) return buntHit(h, bat, rnd);
-    const r = cursorR(bat.con, h.big), W = 118 + 34 * bat.con / 99, d = hyp(h.cx - h.bx, h.cy - h.by) / r, t = h.dt / W, q0 = 1 - Math.sqrt(d * d * .8 + t * t), q = q0 > .6 ? .6 + (q0 - .6) * .35 : q0, g = bat.L ? -1 : 1; if (q0 <= 0) return null;
+    const r = cursorR(bat.con, h.big, h.ez), W = (118 + 34 * bat.con / 99) * (h.ez || 1), d = hyp(h.cx - h.bx, h.cy - h.by) / r, t = h.dt / W, q0 = 1 - Math.sqrt(d * d * .8 + t * t), q = q0 > .6 ? .6 + (q0 - .6) * .35 : q0, g = bat.L ? -1 : 1; if (q0 <= 0) return null;
     // 沒有打正就容易擦成界外球;打得越準、技巧越好,越能打進場內
     if (rnd() < clamp(FOUL[0] - FOUL[1] * q0, .06, .85) * (1.15 - .3 * bat.con / 99)) return { q, ev: 15 + rnd() * 24, la: -10 + rnd() * rnd() * 95, dir: ((t * g < 0) === (rnd() < .7) ? -1 : 1) * (48 + 115 * rnd()) };
     const loose = 1.25 - .75 * clamp(bat.con / 99, 0, 1.1);          // 打擊技巧低:方向、仰角比較散(界外球、滾地球多)
@@ -298,7 +298,7 @@ const QC = (() => {
   const AIM = .87, FOUL = [.8, .74];
   // 短打:只要準心對到球就會碰到。準心偏左、偏右決定往哪一邊滾,準心太低會點成小飛球
   function buntHit(h, bat, rnd) {
-    const r = .62 + .42 * bat.con / 99, x = (h.cx - h.bx) / r, y = (h.cy - h.by) / r, d = hyp(x, y); if (d > 1) return null;
+    const r = (.62 + .42 * bat.con / 99) * (h.ez || 1), x = (h.cx - h.bx) / r, y = (h.cy - h.by) / r, d = hyp(x, y); if (d > 1) return null;
     if (rnd() < (.12 + .45 * d) * (1.25 - .4 * bat.con / 99)) return { bunt: 1, q: .2, ev: 12 + rnd() * 5, la: 20, dir: (x < 0 ? -1 : 1) * (52 + 50 * rnd()) };
     if (y > .3 && rnd() < y * .75) return { bunt: 1, pop: 1, q: .2, ev: 9.5 + rnd() * 3, la: 57 + rnd() * 14, dir: x * 30 + gauss(rnd) * 14 };
     return { bunt: 1, q: .5, ev: 10.4 + rnd() * 3 + d * 3.4, la: -12, dir: clamp((Math.abs(x) < .1 ? (rnd() < .5 ? -24 : 24) : x * 60) + gauss(rnd) * 9, -43, 43) };
