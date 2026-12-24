@@ -107,7 +107,7 @@
   }
   function giftBox(t, p, l, after) {
     if (screen === "home" && !QM.live()) go("home", true); const n = l.reduce((a, q) => a + q[1], 0); if (QM.live() || !$("modal").hidden) { toast(`${l.map(q => q[0]).join("、")}:菁英池 +${n} 次`); return false; }
-    QM.snd("good"); say(t, [p, h("div", { cls: "gift" }, l.map(q => h("p", {}, h("span", {}, q[0]), h("b", {}, `菁英池 +${q[1]} 次`)))), h("p", { cls: "note" }, `現在有菁英池 ${sv.tk.e} 次,可以到選秀會使用。`)], [B("去選秀會", () => { close(); go("draft"); }), B("好", () => { close(); if (after) after(); }, "go")]); return true;
+    QM.snd("good"); say(t, [p, h("div", { cls: "gbox" }, l.map(q => h("p", {}, h("span", {}, q[0]), h("b", {}, `菁英池 +${q[1]} 次`)))), h("p", { cls: "note" }, `現在有菁英池 ${sv.tk.e} 次,可以到選秀會使用。`)], [B("去選秀會", () => { close(); go("draft"); }), B("好", () => { close(); if (after) after(); }, "go")]); return true;
   }
   // 登出:回到選隊畫面重來。Google 帳號先把進度存上雲端;訪客的進度會刪掉,記下存檔編號,免得雲端那份又被讀回來
   const gone = () => { try { return localStorage.getItem(LS + "Gone"); } catch (_) { return null; } }, limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
