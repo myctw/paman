@@ -91,17 +91,17 @@ const QC = (() => {
 
   // ---------- 每日任務、每週任務 ----------
   // 每日四個:贏一場、兩個輪流換的(這三個只算積分賽)、跟朋友連線打完一場。每週三個
-  // 每日每完成一個送一般池 DAYTK.one 抽,完成三個再送菁英池 DAYTK.all 抽;每週每完成一個送菁英池 WEEKTK.one 抽,三個都完成再送菁英池 WEEKTK.all 抽
-  const QUEST = [["w", 1, "贏 1 場"], ["g", 3, "打完 3 場"], ["h", 10, "打出 10 支安打"], ["hr", 2, "打出 2 支全壘打"], ["r", 10, "得到 10 分"], ["pso", 8, "投出 8 次三振"], ["sb", 1, "盜壘成功 1 次"], ["w", 3, "贏 3 場"]].map(([k, n, t]) => ({ k, n, t }));
+  // 每日每完成一個給球隊經驗 QXP、送一般池 DAYTK.one 抽,完成三個再送菁英池 DAYTK.all 抽;每週每完成一個送菁英池 WEEKTK.one 抽,三個都完成再送菁英池 WEEKTK.all 抽
+  const QXP = 80, QUEST = [["w", 1, "贏 1 場"], ["g", 3, "打完 3 場"], ["h", 10, "打出 10 支安打"], ["hr", 2, "打出 2 支全壘打"], ["r", 10, "得到 10 分"], ["pso", 8, "投出 8 次三振"], ["sb", 1, "盜壘成功 1 次"], ["w", 3, "贏 3 場"]].map(([k, n, t]) => ({ k, n, t }));
   const QNET = { k: "net", n: 1, t: "連線對戰 1 場" }, DAYTK = { one: 1, all: 1 }, WEEKTK = { one: 2, all: 5 }, QALL = 3, WEEK = [["g", 12, "打完 12 場"], ["w", 6, "贏 6 場"], ["q", 10, "每日任務 10 個"]].map(([k, n, t]) => ({ k, n, t }));
   const newDay = d => ({ d, v: {}, ok: [0, 0, 0, 0], all: 0 }), newWeek = k => ({ k, v: {}, ok: [0, 0, 0], all: 0 });
   // 打完一場後累計任務。o 是這場的數字;回傳這場拿到的抽卡次數 [[說明, 池, 次數, 是不是加碼], ...]
   function tally(s, o) {
     const v = s.td.v, w = s.tw.v, out = [], give = (t, k, n, more) => { s.tk[k] += n; out.push([t, k, n, !!more]); }, full = x => !x.all && x.ok.filter(Boolean).length >= QALL && (x.all = 1); Object.entries(o).forEach(([k, n]) => { v[k] = (v[k] || 0) + n; if (k === "g" || k === "w") w[k] = (w[k] || 0) + n; });
-    quests(s.td.d).forEach((q, i) => { if (!s.td.ok[i] && (v[q.k] || 0) >= q.n) { s.td.ok[i] = 1; w.q = (w.q || 0) + 1; give(q.t, "g", DAYTK.one); } }); if (full(s.td)) give(`每日完成 ${QALL} 個`, "e", DAYTK.all, 1);
+    quests(s.td.d).forEach((q, i) => { if (!s.td.ok[i] && (v[q.k] || 0) >= q.n) { s.td.ok[i] = 1; w.q = (w.q || 0) + 1; s.xp += QXP; give(q.t, "g", DAYTK.one); } }); if (full(s.td)) give(`每日完成 ${QALL} 個`, "e", DAYTK.all, 1);
     WEEK.forEach((q, i) => { if (!s.tw.ok[i] && (w[q.k] || 0) >= q.n) { s.tw.ok[i] = 1; give("每週:" + q.t, "e", WEEKTK.one); } }); if (full(s.tw)) give("每週全部完成", "e", WEEKTK.all, 1); return out;
   }
-  function addNet(s) { return { qs: tally(s, { net: 1 }) }; }   // 連線對戰打完一場
+  function addNet(s) { const x0 = s.xp, qs = tally(s, { net: 1 }); return { qs, xp: s.xp - x0 }; }   // 連線對戰打完一場
   function quests(d) { const n = QUEST.length - 1, a = d % n, b = (a + 1 + Math.floor(d / n) % (n - 1)) % n; return [QUEST[0], QUEST[1 + a], QUEST[1 + b], QNET]; }
   const newRec = () => ({ w: 0, l: 0, d: 0, rs: 0, ra: 0, p: {} });  // 積分賽統計;p[球員] = 個人成績
   function daily(s, now, rnd) {                                      // 換日:補抽卡次數、重擲狀態、休假的人回來。回傳是否換日
@@ -223,7 +223,7 @@ const QC = (() => {
     const a = m.sides[me].score, b = m.sides[1 - me].score, lg = LEAGUE[leagueOf(s.pts)], w = a > b ? "w" : a < b ? "l" : "d", before = s.pts;
     s.rec[w]++; s.rec.rs += a; s.rec.ra += b; s.pts = Math.max(0, s.pts + (w === "w" ? lg.win + Math.min(5, a - b) : w === "l" ? -lg.lose : 5));
     Object.entries(m.box[me]).forEach(([p, o]) => { const q = s.rec.p[p] = s.rec.p[p] || {}; Object.keys(o).forEach(k => { q[k] = (q[k] || 0) + o[k]; }); });
-    // 經驗:上場的球員每人 GAMEXP(後援投手有上場投球才算);贏球、升聯盟給球隊經驗
+    // 經驗:上場的球員每人 GAMEXP(後援投手有上場投球才算);贏球、升聯盟、完成每日任務給球隊經驗
     const now = leagueOf(s.pts), xp0 = s.xp, lv = [], add = (t, n) => { s.xp += n; gets.push([t, n]); }, gets = [], tk = { g: PLAYTK[w], e: 0 };
     if (w === "w") add("贏球", WINXP[leagueOf(before)]); for (; s.up < now; s.up++) add("升上" + LEAGUE[s.up + 1].n, UPXP[s.up + 1]), tk.e += UPTK; s.tk.g += tk.g; s.tk.e += tk.e;
     lineCards(s).forEach((c, i) => { if (!c || (SLOTS[i] === "RP" && !m.box[me][c.p])) return; const n = gain(s, c, GAMEXP); if (n) lv.push(c); });
@@ -596,7 +596,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, lineCards, mates, canPlay, posFit, side, cleanSide, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
