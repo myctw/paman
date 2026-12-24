@@ -25,10 +25,10 @@ function watch(w, q) {
   if (a.done && !q.w.end) { q.w.end = 1; if (M.sides[a.sd].abs !== q.w.left - (a.ok ? 0 : 1)) fail("挑戰次數"); if (!(a.ok && a.last) && sig(M) !== sig(q.w.want)) fail("挑戰後的比賽狀態不對", (a.ok ? "改判" : "維持") + sig(M).slice(0, 90) + sig(q.w.want).slice(0, 90)); if (a.ok && a.last) w.after = { q, want: sig(q.w.want), sig }; }
 }
 function act(w, skill) {                                              // 假玩家
-  const S = w.S(), q = S.cur; if (!q) return; if (S.last && !q.absTry && (q.st === "res" || q.st === "ready") && (w.rnd || (w.rnd = w.run("Math.random")))() < .02 && (q.absTry = 1) && w.run("D.canAbs(D.S().me)") && (w.run("QC.wrong(D.S().last.q.pt, D.S().last.ev)") || w.rnd() < .12)) { w.run("D.challenge(D.S().me)"); return; }
+  const S = w.S(), q = S.cur; if (!q) return; if (S.co && !w.run("D.act()")) return; if (S.last && !q.absTry && (q.st === "res" || q.st === "ready") && (w.rnd || (w.rnd = w.run("Math.random")))() < .02 && (q.absTry = 1) && w.run("D.canAbs(D.S().me)") && (w.run("QC.wrong(D.S().last.q.pt, D.S().last.ev)") || w.rnd() < .12)) { w.run("D.challenge(D.S().me)"); return; }
   if (q.st === "abs") { watch(w, q); return; } const mine = w.M().half === S.me, r = w.rnd || (w.rnd = w.run("Math.random"));
   if (mine && w.rig && q.st === "ready" && !q.rig) { q.rig = 1; if (r() < .35) { const M = w.M(), i = M.sides[M.half].idx, z = k => (i + 9 - k) % 9; M.bases = [[null, z(2), z(3)], [z(1), z(2), null], [z(1), null, z(3)]][Math.floor(r() * 3)]; w.run("D.step(0)"); } }
-  if (q.st === "ready" && !q.hbTry) { q.hbTry = 1; if (S.net ? false : r() < .02) { w.M().hb = 1 + Math.floor(r() * 2); q.rigHb = 1; } }   // 偶爾排一次連續觸身球
+  if (q.st === "ready" && !q.hbTry) { q.hbTry = 1; if (S.net || S.co || w.co ? false : r() < .02) { w.M().hb = 1 + Math.floor(r() * 2); q.rigHb = 1; } }   // 偶爾排一次連續觸身球
   if (q.rigHb && q.pt && q.st === "wind" && !q.sw) { q.pt.x = q.L ? 1.9 : -1.9; q.pt.y = .2; q.pt.hb = 1; q.skip = 1; q.bunt = false; }
   if (q.st === "brawl" && !q.bw) { q.bw = 1; kinds.衝突 = (kinds.衝突 || 0) + 1; } if (q.hb === 2 && !q.b2) { q.b2 = 1; kinds.摔棒 = (kinds.摔棒 || 0) + 1; }   // 多排幾次強迫取分、雙盜壘、一三壘有人的局面
   if (mine) { if (q.st === "ready" && !q.want && r() < .02) { w.run("D.steal()"); } if (q.st === "ready" && !q.btry) { q.btry = 1; if (r() < .12) w.run("D.bunt()"); } if (q.bunt && q.st === "fly") { S.cx = q.pt.x + (r() - .5) * .6; S.cy = q.pt.y + (r() - .5) * .6; if (r() < .001) w.run("D.bunt()"); return; } if (q.st === "fly" && !q.sw && !q.skip) { if (q.plan == null) q.plan = r() < .75 ? q.fly - 110 + (r() - .5) * skill : 1e9; const d = w.now() - S.off - q.t0; if (d >= q.plan) { S.cx = q.pt.x + (r() - .5) * .8; S.cy = q.pt.y + (r() - .5) * .8; w.run("D.swing(" + (r() < .4) + ")"); } } }
@@ -64,6 +64,19 @@ for (let g = 0; g < 12; g++) { if (g % N !== PART) continue;                    
   let i = 0; while (i++ < 90000 && (a.S().cur.st !== "over" || b.S().cur.st !== "over")) { t[0] += 20; [a, b].forEach((w, k) => { q[k].sort((x, y) => x[0] - y[0]); while (q[k].length && q[k][0][0] <= t[0]) w.sb.net.onmessage(JSON.parse(q[k].shift()[1])); act(w, 200); if (w.S().cur.pt) speed(w.S().cur); easy(w); w.tick(20, i % 6);   /* 連線只比對結果,每六格畫一次就好 */ if (w.S().cur.st === "ready" && w.M().half !== w.S().me && w.M().sides[w.S().me].en < 40 && w.M().sides[w.S().me].pit === "sp" ) w.run("D.sub()"); }); }
   const sig = w => JSON.stringify(w.run("(m => [m.sides.map(s => [s.score, s.line, s.idx, s.pit, s.pn, s.abs]), m.inn, m.half, m.box])(D.M())")); if (sig(a) !== sig(b)) fail("兩邊比賽結果不同", g + "\n" + sig(a).slice(0, 300) + "\n" + sig(b).slice(0, 300)); if (i >= 90000) fail("連線比賽卡住", g + a.S().cur.st + "/" + b.S().cur.st); nets++;
 }
+// 搭檔賽:兩個世界同一隊、輪流一個人次。每四場有一場中途斷線,兩邊都要能自己打完
+let cos = 0, cut = 0; const who = [0, 0];
+for (let g = 0; g < 16; g++) { if (g % N !== PART) continue;
+  const a = world(2500 + g), b = world(2900 + g), q = [[], []], W = [a, b], me = g % 2, lg = g % 5, off = g % 4 === 3 ? 60000 + g * 9000 : 1e12; let T = 0, down = false; a.sb.H = JSON.stringify([mk(a, g % 6, "主"), mk(b, (g * 2 + 1) % 6, "客")]);
+  const d = a.run(`(() => { const [h, v] = JSON.parse(H).map(QC.cleanSide); return JSON.stringify({ team: QC.coTeam(h, v, Math.random), npc: QC.npcSide(${lg}, 5, Math.random) }); })()`);
+  W.forEach((w, i) => { w.co = 1; w.sb.d = d; w.sb.net = { send: m => { if (!down) q[1 - i].push([w.sent = Math.max((w.sent || 0) + .01, T + 40 + (g * 37 + T) % 160), JSON.stringify(m)]); }, onmessage: null, close() {} }; w.run(`{ const x = JSON.parse(d), t = QC.cleanCo(x.team), n = QC.cleanCo(x.npc); QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, lg: ${lg}, match: ${me} ? QC.newMatch(n, t) : QC.newMatch(t, n), me: ${me}, co: { net, seat: ${i}, name: "友" }, onEnd() {} }); }`); });
+  const over = w => w.S().cur.st === "over", sig = w => JSON.stringify(w.run("(m => [m.sides.map(s => [s.score, s.line, s.idx, s.pit, s.pn, s.abs, s.pa, s.en]), m.inn, m.half, m.o, m.bases, m.box])(D.M())")); let i = 0, last = null;
+  while (i++ < 90000 && !(over(a) && over(b))) { T += 20; if (T > off && !down) { down = true; q[0].length = q[1].length = 0; W.forEach(w => w.run("QM.lost()")); cut++; }
+    W.forEach((w, k) => { while (q[k].length && q[k][0][0] <= T) w.sb.net.onmessage(JSON.parse(q[k].shift()[1])); act(w, 170); if (w.S().cur.pt) speed(w.S().cur); w.tick(20, i % 6); });
+    if (!down) { const x = [a, b].map(w => w.run("D.act()") && ["ready", "fly"].includes(w.S().cur.st)); if (x[0] && x[1]) fail("兩個人同時在操作", g); const z = a.S().cur; if (z.r && z !== last) { last = z; who[a.S().turn]++; } } }
+  if (i >= 90000) fail("搭檔賽卡住", g + JSON.stringify(W.map(w => [w.S().cur.st, w.S().cur.hold, w.run("D.act()"), w.S().inbox[0]]))); else if (!down && sig(a) !== sig(b)) fail("搭檔賽兩邊結果不同", g + "\n" + sig(a).slice(0, 400) + "\n" + sig(b).slice(0, 400)); cos++;
+}
+kinds.搭檔賽 = cos; kinds.搭檔斷線 = cut; kinds.輪到房主 = who[0]; kinds.輪到隊友 = who[1];
 // 打擊練習:一直投、不會出局或換局,統計要跟每一球的結果相同,中途可以換聯盟和球種;不寫任何成績
 if (PART < 4) {
   const w = world(1300 + PART), r = w.run("Math.random"); w.sb.A = mk(w, PART, "練"); w.run(`{ const m = QC.newMatch(A, QC.npcSide(1, 5, Math.random)); m.sides[0].idx = ${PART * 2}; QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, match: m, me: 0, lg: 1, bp: 1 }); }`);

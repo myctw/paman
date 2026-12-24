@@ -224,7 +224,7 @@
   // ---------- 畫面切換 ----------
   const SC = {}; function go(k, keep) { cancelAnimationFrame(homeRaf); clearInterval(tmr); if (!keep) st = {}; screen = k; const s = $("screen"); s.className = k; s.replaceChildren(...[].concat(SC[k]())); }
   let st = {};
-  const topbar = (t, ...x) => h("div", { cls: "top" }, B("返回", () => { leaveNet(); go("home"); }, "sm"), h("h1", {}, t), h("span", { cls: "sp" }), ...x);
+  const topbar = (t, ...x) => h("div", { cls: "top" }, B("返回", () => { leaveNet(); go(screen === "co" ? "play" : "home"); }, "sm"), h("h1", {}, t), h("span", { cls: "sp" }), ...x);
   const tks = () => [h("span", { cls: "tk" }, "一般", h("b", {}, sv.tk.g)), h("span", { cls: "tk" }, "菁英", h("b", {}, sv.tk.e))];
 
   // 一隊裡能力第 n 高的打者(或投手),畫面上當代表
@@ -264,19 +264,24 @@
       c.save(); c.translate(w - 128, 32); c.strokeStyle = "#fff"; c.lineWidth = 4; c.lineCap = "round"; [[14, -6, 30], [16, 1, 36], [13, 8, 27]].forEach(q => { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[1] - 4); c.stroke(); }); c.beginPath(); c.arc(0, 0, 9, 0, 7); ink(c, "#fff"); c.restore();
     },
     duel(c, w, hh) {                                                 // 積分賽:自己的打者對上別隊投手,上面留給字
-      const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).find(x => P(x).pos !== "P"), p = b ? P(b) : QC.PLAYERS[0], foe = (sv.team + 3) % 6, pit = ace(foe, 3, true), m = w / 2;
+      const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).find(x => P(x).pos !== "P"), p = b ? P(b) : QC.PLAYERS[0], foe = (sv.team + 3) % 6, pit = ace(foe, 3, true), m = w / 2, q = Math.min(1, w / 236);
       c.fillStyle = T.light; c.fillRect(0, 0, w, hh); rays(c, m, 130, 14, T.main); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 50, w * .8, 118, 0, 0, 7); c.fill(); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 44, w * .64, 82, 0, 0, 7); c.fill();
-      QB.draw(c, m + 62, hh - 22, 1.3, { ...pit.look, team: kk(foe), num: pit.num, pose: "set", hat: "cap", face: "focus" }); QB.draw(c, m - 58, hh - 12, 1.42, { ...p.look, team: T.ch, num: p.num, pose: "ready", hat: "helmet", face: "fire" });
+      QB.draw(c, m + 58 * q, hh - 22, 1.2 * q, { ...pit.look, team: kk(foe), num: pit.num, pose: "set", hat: "cap", face: "focus" }); QB.draw(c, m - 52 * q, hh - 12, 1.3 * q, { ...p.look, team: T.ch, num: p.num, pose: "ready", hat: "helmet", face: "fire" });
     },
     bat(c, w, hh) {                                                  // 打擊練習:揮棒把球打出去
-      const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P")[1], p = b ? P(b) : QC.PLAYERS[0], m = w / 2;
-      c.fillStyle = "#bfe3f5"; c.fillRect(0, 0, w, hh); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 46, w * .8, 110, 0, 0, 7); c.fill();
-      c.strokeStyle = "#fff"; c.lineWidth = 5; c.lineCap = "round"; c.setLineDash([2, 11]); c.beginPath(); c.moveTo(m + 34, hh - 78); c.quadraticCurveTo(m + 62, hh - 128, m + 80, hh - 160); c.stroke(); c.setLineDash([]); QB.ball(c, m + 86, hh - 172, 14); QB.draw(c, m - 30, hh - 14, 1.5, { ...p.look, team: T.ch, num: p.num, pose: "swing", hat: "helmet", face: "joy", noShadow: true });
+      const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P")[1], p = b ? P(b) : QC.PLAYERS[0], q = Math.min(1, w / 236); c.fillStyle = "#bfe3f5"; c.fillRect(0, 0, w, hh); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(w / 2, hh + 46, w * .8, 110, 0, 0, 7); c.fill(); c.save(); c.translate(w / 2, hh); c.scale(q, q); c.translate(-w / 2, -hh); const m = w / 2;
+      
+      c.strokeStyle = "#fff"; c.lineWidth = 5; c.lineCap = "round"; c.setLineDash([2, 11]); c.beginPath(); c.moveTo(m + 34, hh - 78); c.quadraticCurveTo(m + 62, hh - 128, m + 80, hh - 160); c.stroke(); c.setLineDash([]); QB.ball(c, m + 86, hh - 172, 14); QB.draw(c, m - 30, hh - 14, 1.5, { ...p.look, team: T.ch, num: p.num, pose: "swing", hat: "helmet", face: "joy", noShadow: true }); c.restore();
     },
     spar(c, w, hh) {                                                 // 練習戰:跟別隊的球員面對面
-      const l = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P"), a = l[2] ? P(l[2]) : QC.PLAYERS[0], foe = (sv.team + 2) % 6, z = ace(foe, 2), m = w / 2;
+      const l = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P"), a = l[2] ? P(l[2]) : QC.PLAYERS[0], foe = (sv.team + 2) % 6, z = ace(foe, 2), m = w / 2, q = Math.min(1, w / 236);
       c.fillStyle = "#dff0cf"; c.fillRect(0, 0, w, hh); rays(c, m, 130, 12, "#c3e0ab"); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 46, w * .8, 104, 0, 0, 7); c.fill();
-      QB.draw(c, m - 60, hh - 14, 1.36, { ...a.look, team: col(sv.team).ch, num: a.num, pose: "stand", hat: "cap", face: "smirk", noShadow: true }); QB.draw(c, m + 60, hh - 14, 1.36, { ...z.look, team: kk(foe), num: z.num, pose: "stand", hat: "cap", face: "focus", flip: true, noShadow: true });
+      QB.draw(c, m - 52 * q, hh - 14, 1.26 * q, { ...a.look, team: col(sv.team).ch, num: a.num, pose: "stand", hat: "cap", face: "smirk", noShadow: true }); QB.draw(c, m + 52 * q, hh - 14, 1.26 * q, { ...z.look, team: kk(foe), num: z.num, pose: "stand", hat: "cap", face: "focus", flip: true, noShadow: true });
+    },
+    co(c, w, hh) {                                                   // 搭檔賽:自己的打者和另一隊的投手站在同一邊
+      const l = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P"), a = l[3] ? P(l[3]) : QC.PLAYERS[0], k = (sv.team + 1) % 6, z = ace(k, 3), m = w / 2, q = Math.min(1, w / 236);
+      c.fillStyle = "#ffd9c7"; c.fillRect(0, 0, w, hh); rays(c, m, 130, 12, "#ffc2a6"); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 46, w * .8, 110, 0, 0, 7); c.fill();
+      QB.draw(c, m + 50 * q, hh - 14, 1.36 * q, { ...z.look, team: kk(k), num: z.num, pose: "stand", hat: "cap", face: "joy", flip: true, noShadow: true }); QB.draw(c, m - 50 * q, hh - 14, 1.36 * q, { ...a.look, team: col(sv.team).ch, num: a.num, pose: "stand", hat: "cap", face: "joy", noShadow: true });
     },
     quest(c, ok) {                                                   // 任務板:四格是今天的四個任務,完成的打勾。60 × 101
       c.beginPath(); c.roundRect(4, 12, 52, 84, 8); ink(c, "#b98a5e", 3.5); c.beginPath(); c.roundRect(10, 20, 40, 70, 4); ink(c, "#fffaf0", 2.5); c.beginPath(); c.roundRect(19, 6, 22, 13, 5); ink(c, "#ffd84d", 3);
@@ -648,17 +653,17 @@
       h("section", {}, h("h2", {}, "每週任務", wt), QC.WEEK.map((q, i) => it(q, sv.tw.v[q.k] || 0, sv.tw.ok[i])), gifts2(gift("每個送", "e", QC.WEEKTK.one), gift("全部完成加送", "e", QC.WEEKTK.all, sv.tw.all)))), h("div", { cls: "row" }, B("關閉", close, "go"))));
     const z = setInterval(() => dt.isConnected ? tk() : clearInterval(z), 5000);
   }
-  // 上面:聯盟和積分賽的固定資訊,壓成兩列;下面:三種打法一樣大,積分賽在最右邊,跟主畫面的「出戰」同一側
+  // 上面:聯盟和積分賽的固定資訊,壓成兩列;下面:四種打法一樣大,積分賽在最右邊,跟主畫面的「出戰」同一側
   SC.play = () => {
     const lg = QC.leagueOf(sv.pts), L = QC.LEAGUE[lg], t = QC.teamStat(sv.rec), n = k => t[k] || 0, err = QC.lineError(sv), g = sv.rec.w + sv.rec.l + sv.rec.d, nx = QC.LEAGUE[lg + 1], D = (a, b) => h("div", {}, h("dt", {}, a), h("dd", {}, b));
     const lad = h("div", { cls: "lad" }, QC.LEAGUE.map((l, i) => h("div", { cls: i === lg ? "now" : i < lg ? "past" : "" }, h("b", {}, l.n.replace(/(.)棒球聯盟$/, "$1聯盟")), h("span", {}, i === lg ? sv.pts + " 分" : l.at))));
     // 同一季每個聯盟只送一次:掉下來再升回去不送,所以只在還沒領過時顯示
     const up = !nx ? h("p", { cls: "goal" }, "你已經在最高的聯盟") : [h("p", { cls: "goal" }, "再 ", h("b", {}, nx.at - sv.pts), ` 分升到${nx.n}`), h("i", { cls: "upb", style: `--v:${Math.max(0, Math.min(1, (sv.pts - L.at) / (nx.at - L.at))) * 100}%` }), sv.up > lg ? null : h("p", { cls: "gift e wide" }, h("small", {}, "升級送"), h("b", {}, `菁英 ${QC.UPTK} 抽`))];
-    const pw = Math.round((U() - 56) / 3) - 8, card = (k, f, dis, t, ...l) => B([scene(pw, 292, ART[k], .1, .06), h("span", {}, t), ...l.map(x => h("small", {}, x))], f, "pick3" + (k === "duel" ? " start" : ""), { disabled: dis });   // 圖照按鈕的實際寬度畫,才不會裁到人
+    const pw = Math.round((U() - 68) / 4) - 8, card = (k, f, dis, t, ...l) => B([scene(pw, 292, ART[k], .1, .06), h("span", {}, t), ...l.map(x => h("small", {}, x))], f, "pick3" + (k === "duel" ? " start" : ""), { disabled: dis });   // 圖照按鈕的實際寬度畫,才不會裁到人
     return [topbar("出戰", h("span", { cls: "tk" }, "賽季剩 " + left(QC.seasonEnd(sv.season)))), h("div", { cls: "body side ply" }, lad,
       h("div", { cls: "info" }, h("div", { cls: "togo" }, up), h("div", { cls: "row" }, h("dl", { cls: "mini" }, D("戰績", g ? `${sv.rec.w}-${sv.rec.l}-${sv.rec.d}` : "–"), D("打擊率", n("ab") ? QC.fmtAvg(n("avg")) : "–"), D("防禦率", n("out") ? n("era").toFixed(2) : "–")), h("span", { cls: "sp" }), g || sv.hist.length ? B("球員成績", () => recBox(!g), "sm") : null)),
-      h("div", { cls: "cards3" }, card("bat", askBat, !!err, "打擊練習", "練揮棒時機"), card("spar", askSolo, !!err, "練習戰", "自己選聯盟"),
-        err ? card("duel", () => go("team"), false, "補滿先發名單", err) : card("duel", () => solo(true), false, "積分賽", `贏 +${L.win} 分起・輸 -${L.lose} 分`, `贏送 ${QC.PLAYTK.w} 抽・輸送 ${QC.PLAYTK.l} 抽`)))];
+      h("div", { cls: "cards3" }, card("bat", askBat, !!err, "打擊練習", "練揮棒時機"), card("spar", askSolo, !!err, "練習戰", "自己選聯盟"), card("co", () => go("co"), !!err, "搭檔積分賽", "跟朋友輪流投打", "兩人都拿完整積分"),
+        err ? card("duel", () => go("team"), false, "補滿先發名單", err) : card("duel", () => solo(true), false, "積分賽", `贏 +${L.win}・輸 -${L.lose} 分`, `贏送 ${QC.PLAYTK.w} 抽・輸送 ${QC.PLAYTK.l} 抽`)))];
   };
   // 歷季成績:每一季結算時存下來的,最多 12 季,新的在上面
   function histBox() {
@@ -671,7 +676,7 @@
     const t = QC.teamStat(sv.rec), l = Object.entries(sv.rec.p).map(([p, q]) => ({ p: P({ p }), q, r: QC.rates(q) })), bt = l.filter(x => x.p.pos !== "P").sort((a, b) => b.r.avg - a.r.avg).slice(0, 9), pt = l.filter(x => x.p.pos === "P").slice(0, 3), n = (q, k) => q[k] || 0, td = a => h("tr", {}, a.map(x => h("td", {}, x))), th = a => h("tr", {}, a.map(x => h("th", {}, x)));
     modal(h("div", { cls: "box", style: "width:760px" }, head, h("dl", { cls: "nums team" }, [["全壘打", n(t, "hr")], ["上壘率", n(t, "ab") ? QC.fmtAvg(n(t, "obp")) : "–"], ["盜壘", `${n(t, "sb")}/${n(t, "sb") + n(t, "cs")}`], ["三振", n(t, "pso")], ["失誤率", n(t, "ch") ? (n(t, "err") * 100).toFixed(1) + "%" : "–"]].map(x => h("div", {}, h("dt", {}, "全隊" + x[0]), h("dd", {}, x[1])))), h("table", {}, th(["打者", "打擊率", "打數", "安打", "全壘打", "打點", "盜壘", "失誤率"]), bt.map(x => td([x.p.name, QC.fmtAvg(x.r.avg), n(x.q, "ab"), n(x.q, "h"), n(x.q, "hr"), n(x.q, "rbi"), n(x.q, "sb"), n(x.q, "ch") ? (x.r.err * 100).toFixed(1) + "%" : "–"]))), pt.length ? h("table", { style: "margin-top:10px" }, th(["投手", "防禦率", "局數", "三振", "保送", "被安打"]), pt.map(x => td([x.p.name, x.r.era.toFixed(2), Math.floor(n(x.q, "out") / 3) + "." + n(x.q, "out") % 3, n(x.q, "pso"), n(x.q, "pbb"), n(x.q, "ph")]))) : null, foot));
   }
-  function enter(o) { cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; $("pz").hidden = !!o.net; QS.music("match"); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...o }); }
+  function enter(o) { cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; $("pz").hidden = !!(o.net || o.co); QS.music("match"); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...o }); }
   function leave(k) { QM.stop(); QS.music("home"); $("match").hidden = true; $("screen").hidden = false; tick(); go(k); }
   function solo(rank, lv) {
     const lg = rank ? QC.leagueOf(sv.pts) : lv; let t; do t = Math.floor(R() * 6); while (t === sv.team); const my = QC.side(sv), npc = QC.npcSide(lg, t, R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); if (rank) { sv.live = 1; save(); }
@@ -688,33 +693,56 @@
     const lg = QC.leagueOf(sv.pts); let t; do t = Math.floor(R() * 6); while (t === sv.team); const m = QC.newMatch(QC.side(sv), QC.npcSide(lg, t, R)); m.sides[0].idx = i; ctx = { bp: 1 }; enter({ match: m, me: 0, lg, bp: 1 });
   }
   let ctx = {};
-  function result(M, me, r, again) {
+  function result(M, me, r, again, bye) {   // bye:搭檔賽按「回選單」時要離開連線
     const a = M.sides[me], b = M.sides[1 - me], box = Object.entries(M.box[me]).map(([p, q]) => ({ p: P({ p }), q })), sc = x => (x.q.h || 0) + (x.q.hr || 0) * 3 + (x.q.rbi || 0) * 2 + (x.q.sb || 0) + (x.q.pso || 0) * .8 + (x.q.out || 0) * .15 - (x.q.er || 0), best = box.sort((x, y) => sc(y) - sc(x))[0], w = a.score > b.score, row = s => h("tr", {}, h("td", {}, s.name), [0, 1, 2].map(i => h("td", {}, s.line[i] == null ? "–" : s.line[i])), h("td", {}, h("b", {}, s.score))), q = best.q;
     // 拿到的東西都用同一種格子,只寫總數;任務和升級只寫幾個,細節在出戰頁和隊伍頁看得到
     const tk = k => ((r && r.tk && r.tk[k]) || 0) + (r ? r.qs.reduce((t, x) => t + (x[1] === k ? x[2] : 0), 0) : 0), tiles = !r ? [] : [r.d != null && ["積分", r.d], tk("g") && ["一般抽卡", tk("g")], tk("e") && ["菁英抽卡", tk("e"), "e"], r.xp && ["球隊經驗", r.xp]].filter(Boolean);
     const done = r ? r.qs.filter(x => !x[3]).length : 0, extra = [done && `完成 ${done} 個任務`, r && r.lv && r.lv.length && `${r.lv.length} 位球員升級`, r && r.back && `${r.back} 位球員休假回來`].filter(Boolean).join("・");
     const bl = (best.p.pos === "P" ? [`${q.pso || 0} 三振`, `${q.er || 0} 失分`] : [`${q.ab || 0} 打數 ${q.h || 0} 安打`, q.hr && `${q.hr} 全壘打`]).filter(Boolean).join("・");
-    const cd = [...a.all].find(c => c.p === best.p.i); modal(h("div", { cls: "box", style: "width:700px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, h("div", {}, cardEl(cd, 170), h("p", { cls: "note", style: "text-align:center;margin-top:6px" }, "本場最佳球員", h("br"), h("b", {}, bl))), h("div", {}, h("h2", {}, w ? "贏了！" : a.score < b.score ? "輸了" : "平手"), h("table", {}, h("tr", {}, ["", "1", "2", "3", "總分"].map(x => h("th", {}, x))), M.sides.map(row)), r && r.up ? h("p", { cls: "upmsg" + (r.up < 0 ? " bad" : "") }, (r.up > 0 ? "升上" : "掉到") + QC.LEAGUE[QC.leagueOf(sv.pts)].n) : null, tiles.length ? h("dl", { cls: "gains" }, tiles.map(([t, n, k]) => h("div", { cls: k || "" }, h("dt", {}, t), h("dd", {}, (n < 0 ? "" : "+") + n)))) : null, extra ? h("p", { cls: "note", style: "text-align:center" }, extra) : null, h("div", { cls: "row" }, B("回選單", close), again && B("再打一場", () => { close(); again(); }, "go")))));
+    const cd = [...a.all].find(c => c.p === best.p.i); modal(h("div", { cls: "box", style: "width:700px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, h("div", {}, cardEl(cd, 170), h("p", { cls: "note", style: "text-align:center;margin-top:6px" }, "本場最佳球員", h("br"), h("b", {}, bl))), h("div", {}, h("h2", {}, w ? "贏了！" : a.score < b.score ? "輸了" : "平手"), h("table", {}, h("tr", {}, ["", "1", "2", "3", "總分"].map(x => h("th", {}, x))), M.sides.map(row)), r && r.up ? h("p", { cls: "upmsg" + (r.up < 0 ? " bad" : "") }, (r.up > 0 ? "升上" : "掉到") + QC.LEAGUE[QC.leagueOf(sv.pts)].n) : null, tiles.length ? h("dl", { cls: "gains" }, tiles.map(([t, n, k]) => h("div", { cls: k || "" }, h("dt", {}, t), h("dd", {}, (n < 0 ? "" : "+") + n)))) : null, extra ? h("p", { cls: "note", style: "text-align:center" }, extra) : null, h("div", { cls: "row" }, B("回選單", () => { close(); if (bye) bye(); }), again && B("再打一場", () => { close(); again(); }, "go")))));
   }
   $("pz").addEventListener("click", () => { if (ctx.net) return; QM.hold(true); say("暫停中", h("div", { cls: "vols" }, volBox()), B(ctx.bp ? "繼續練習" : "繼續比賽", () => { close(); QM.hold(false); }, "go")); });
-  $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); const net = ctx.net; say("離開比賽？", [ctx.rank ? "積分賽中途離開算輸。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net ? "vs" : "play"); })]); });
-  function forfeit() { delete sv.live; const l = QC.LEAGUE[QC.leagueOf(sv.pts)].lose; sv.pts = Math.max(0, sv.pts - l); sv.rec.l++; save(); toast(`中途離開算輸，積分 -${l}`); }
+  $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); const net = ctx.net; say("離開比賽？", [ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "積分賽中途離開算輸。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); })]); });
+  function forfeit() { const lz = sv.live > 1 ? Math.min(4, sv.live - 2) : QC.leagueOf(sv.pts); delete sv.live;   // live:1 是單人,搭檔賽是打的聯盟 + 2
+    const l = QC.LEAGUE[lz].lose; sv.pts = Math.max(0, sv.pts - l); sv.rec.l++; save(); toast(`中途離開算輸，積分 -${l}`); }
 
   // ---------- 對戰(沿用 duel/net.js:兩台裝置直接連線,伺服器只幫忙交換一次連線資訊) ----------
   function leaveNet() { gen++; if (netCancel) { netCancel(); netCancel = null; } }
   const NERR = { gone: "找不到這個房間，可能已經關閉", full: "這個房間已經有人了", fail: "連不上對方，請再試一次", nofb: "連線服務載入失敗，請檢查網路", perm: "連線服務還沒開通", err: "發生錯誤，請再試一次" };
-  SC.vs = () => {
-    st.code = st.code || ""; const err = QC.lineError(sv), v = sv.vs || (sv.vs = { w: 0, l: 0, d: 0 }), key = n => B(n, () => { st.code = n === "←" ? st.code.slice(0, -1) : (st.code + n).slice(0, 3); go("vs", true); }, "", { "aria-label": n === "←" ? "刪除" : n });
-    return [topbar("對戰", h("span", { cls: "tk" }, `對戰紀錄 ${v.w} 勝 ${v.l} 敗 ${v.d} 和`)), h("div", { cls: "body two", style: "grid-template-columns:1fr 1fr;height:auto" }, h("div", { cls: "panel side", style: "align-items:flex-start" }, h("h2", {}, "建立房間"), st.room ? [h("p", {}, "把這個編號告訴朋友："), h("div", { cls: "code" }, st.room), h("p", {}, st.msg), B("關閉房間", () => { leaveNet(); st = {}; go("vs", true); })] : [h("p", {}, "開一間房間，拿到三碼編號，請朋友輸入就能開打。房間會保留 5 分鐘。"), st.msg && st.who === "host" ? h("p", { cls: st.bad ? "bad" : "" }, st.msg) : null, B("建立房間", host, "go", { disabled: !!err || st.busy })], err && h("p", { cls: "bad" }, err)),
+  SC.vs = () => lobby(false); SC.co = () => lobby(true); const inLob = () => (screen === "vs" || screen === "co") && !QM.live();
+  function lobby(co) {
+    st.code = st.code || ""; const err = QC.lineError(sv), v = sv.vs || (sv.vs = { w: 0, l: 0, d: 0 }), key = n => B(n, () => { st.code = n === "←" ? st.code.slice(0, -1) : (st.code + n).slice(0, 3); go(screen, true); }, "", { "aria-label": n === "←" ? "刪除" : n });
+    return [co ? topbar("搭檔積分賽", h("span", { cls: "tk" }, "五人＋五人，一起打電腦")) : topbar("對戰", h("span", { cls: "tk" }, `對戰紀錄 ${v.w} 勝 ${v.l} 敗 ${v.d} 和`)), h("div", { cls: "body two", style: "grid-template-columns:1fr 1fr;height:auto" }, h("div", { cls: "panel side", style: "align-items:flex-start" }, h("h2", {}, "建立房間"), st.room ? [h("p", {}, "把這個編號告訴朋友："), h("div", { cls: "code" }, st.room), h("p", {}, st.msg), B("關閉房間", () => { leaveNet(); st = {}; go(screen, true); })] : [co ? h("ul", { cls: "corule" }, ["請朋友也從「搭檔積分賽」進來，輸入三碼編號。", "兩邊先發隨機各抽五人，棒次照舊、不重複。", "每個人次換一個人打擊或投球。", "照積分高的那位的聯盟打，兩人都拿完整積分。"].map(x => h("li", {}, x))) : h("p", {}, "開一間房間，拿到三碼編號，請朋友輸入就能開打。房間會保留 5 分鐘。"), st.msg && st.who === "host" ? h("p", { cls: st.bad ? "bad" : "" }, st.msg) : null, B("建立房間", host, "go", { disabled: !!err || st.busy })], err && h("p", { cls: "bad" }, err)),
       h("div", { cls: "panel", style: "display:grid;grid-template-columns:auto 1fr;gap:22px" }, h("div", { cls: "pad" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0"].map(key)), h("div", { cls: "side", style: "align-items:flex-start" }, h("h2", {}, "輸入編號"), h("div", { cls: "code" }, st.code.padEnd(3, "–")), st.msg && st.who === "join" ? h("p", { cls: st.bad ? "bad" : "" }, st.msg) : h("p", {}, "輸入朋友給你的三碼編號。"), B("加入", join, "go", { disabled: st.code.length !== 3 || !!err || st.busy }))))];
-  };
-  const vsSet = o => { Object.assign(st, o); if (screen === "vs" && !QM.live()) go("vs", true); };
+  }
+  const vsSet = o => { Object.assign(st, o); if (inLob()) go(screen, true); };
   function netGo(kind, fn) { leaveNet(); const g = gen; vsSet({ who: kind, busy: true, bad: false, msg: kind === "host" ? "正在建立房間…" : "正在加入…" }); import("./duel/net.js?v=20261221c").then(N => { if (g === gen) netCancel = fn(N, { open: c => { if (g === gen) hello(c); else c.close(); }, fail: k => { if (g === gen) { netCancel = null; vsSet({ busy: false, room: null, bad: true, msg: NERR[k] || NERR.err }); } } }); }).catch(() => { if (g === gen) vsSet({ busy: false, bad: true, msg: NERR.nofb }); }); }
   const host = () => netGo("host", (N, hh) => { const g = gen; return N.host({ ...hh, ready: c => { vsSet({ room: c, msg: "等朋友加入…" }); setTimeout(() => { if (g === gen && st.room === c && !QM.live()) { leaveNet(); vsSet({ room: null, busy: false, bad: true, msg: "5 分鐘沒有人加入，房間已關閉" }); } }, N.ROOM_MS); }, joined: () => vsSet({ msg: "朋友來了，連線中…" }) }, "qball"); });
   const join = () => netGo("join", (N, hh) => N.join(st.code, hh, "qball"));
+  // 搭檔賽:房主組隊、挑對手,傳給隊友後兩邊一起開打。打完連線不斷,兩個人都按「再打一場」就用最新的積分和名單重組一次
+  function coHello(conn, early, again) {
+    netCancel = () => { conn.onclose = null; conn.close(); }; const mine = QC.side(sv), host = conn.role === "host", hi = { t: "hi", v: 6, side: mine, pts: sv.pts }, pipe = { send: o => conn.send(o), close: () => conn.close(), onmessage: null }; let pal = null, next = null, on = false; const buf = [];
+    const bad = t => { netCancel = null; conn.close(); close(); vsSet({ room: null, busy: false, bad: true, msg: t }); };
+    conn.onclose = () => { if (QM.live() && ctx.net === conn) return QM.lost(); if (on) return; netCancel = null; close(); vsSet({ room: null, busy: false, msg: "" }); say("連線中斷", "隊友離線了，這場還沒開始，不影響積分。"); };
+    const open = d => {
+      const team = QC.cleanCo(d.team), npc = QC.cleanCo(d.npc), lg = Math.max(0, Math.min(4, d.lg | 0)), me = d.me ? 1 : 0, seat = host ? 0 : 1; if (!team || !npc) return bad("資料對不起來，請兩邊都重新整理");
+      on = true; netCancel = null; const M = me ? QC.newMatch(npc, team) : QC.newMatch(team, npc), all = [...team.bats, { ...team.sp, pos: "SP" }, { ...team.rp, pos: "RP" }], own = all.filter(c => c.o === seat).map(c => c.p); close(); st = {}; sv.live = lg + 2; save(); ctx = { rank: true, net: conn, co: 1 };
+      enter({ match: M, me, lg, co: { net: pipe, seat, name: pal.name }, title: "搭檔積分賽・" + QC.LEAGUE[lg].n, onEnd: (M, me) => { delete sv.live; const r = QC.addResult(sv, M, me, own, lg); save(); leave("play"); result(M, me, r, () => { const e = QC.lineError(sv); if (conn.closed || e) { conn.onclose = null; conn.close(); return toast(e || pal.name + " 已經離開了"); } st = {}; go("co"); vsSet({ who: "host", busy: true, msg: `等${pal.name}也按「再打一場」…` }); coHello(conn, next, true); }, () => { conn.onclose = null; conn.close(); }); } });
+      while (buf.length) pipe.onmessage(buf.shift());
+      // 開場的名單:誰的第幾棒
+      const box = h("div", { cls: "box", style: "width:820px" }, h("h2", {}, "這場的隊伍"), h("p", {}, "金框是你派的人。打擊和投球都是一個人次換一次人。"), h("div", { cls: "cards lvc tm coten", style: "grid-template-columns:repeat(6,104px);margin-top:12px;gap:10px" }, all.map((c, i) => { const e = cardEl(c, 104, null, { at: SHORT[c.pos].slice(0, 2), tag: i < 9 ? i + 1 + " 棒" : "" }); if (c.o === seat) e.classList.add("mine"); return e; }))); modal(box); setTimeout(() => { if (box.isConnected) close(); }, 4900);
+    };
+    const got = m => {
+      if (m.t === "hi") { if (on) { next = m; return; } if (m.v === 5) return bad("朋友開的是「對戰」的房間，請約在同一種玩法"); const f = m.v === 6 && QC.cleanSide(m.side); if (!f) return bad("朋友的版本不同，請兩邊都重新整理"); pal = f; if (!host) return;
+        const a = QC.cleanSide(mine), lg = Math.max(QC.leagueOf(sv.pts), QC.leagueOf(+m.pts || 0)); let t; do t = Math.floor(R() * 6); while (t === sv.team || t === f.team); const d = { t: "go", lg, me: R() < .5 ? 0 : 1, team: QC.coTeam(a, f, R), npc: QC.npcSide(lg, t, R) }; conn.send(d); open(JSON.parse(JSON.stringify(d))); }
+      else if (m.t === "go") { if (!host && !on && pal) open(m); } else if (on) { if (pipe.onmessage) pipe.onmessage(m); else buf.push(m); }
+    };
+    conn.onmessage = got; conn.send(hi); if (early) got(early); else if (!again) vsSet({ msg: "交換隊伍資料…" });
+  }
   function hello(conn) {
+    if (screen === "co") return coHello(conn);
     netCancel = null; const mine = QC.side(sv), me = conn.role === "host" ? 1 : 0; let on = false; conn.onclose = () => { if (QM.live()) leave("vs"); vsSet({ room: null, busy: false }); say("連線中斷", "對手離線了，這場不算。"); };
-    conn.onmessage = m => { if (m.t !== "hi" || on) return; const f = m.v === 5 && QC.cleanSide(m.side); if (!f) { conn.close(); return vsSet({ room: null, busy: false, bad: true, msg: "對手的版本不同，請兩邊都重新整理" }); } on = true; const my = QC.cleanSide(mine), M = me ? QC.newMatch(f, my) : QC.newMatch(my, f); ctx = { net: conn }; conn.send({ t: "hi", v: 5, side: mine }); close(); st = {}; enter({ match: M, me, net: conn, title: "對戰", onEnd: (M, me) => { conn.onclose = null; setTimeout(() => conn.close(), 800); const a = M.sides[me].score, b = M.sides[1 - me].score; sv.vs[a > b ? "w" : a < b ? "l" : "d"]++; const r = QC.addNet(sv); save(); leave("vs"); result(M, me, r); } }); };
+    conn.onmessage = m => { if (m.t !== "hi" || on) return; const f = m.v === 5 && QC.cleanSide(m.side); if (!f) { conn.close(); return vsSet({ room: null, busy: false, bad: true, msg: m.v === 6 ? "朋友開的是「搭檔積分賽」的房間，請約在同一種玩法" : "對手的版本不同，請兩邊都重新整理" }); } on = true; const my = QC.cleanSide(mine), M = me ? QC.newMatch(f, my) : QC.newMatch(my, f); ctx = { net: conn }; conn.send({ t: "hi", v: 5, side: mine }); close(); st = {}; enter({ match: M, me, net: conn, title: "對戰", onEnd: (M, me) => { conn.onclose = null; setTimeout(() => conn.close(), 800); const a = M.sides[me].score, b = M.sides[1 - me].score; sv.vs[a > b ? "w" : a < b ? "l" : "d"]++; const r = QC.addNet(sv); save(); leave("vs"); result(M, me, r); } }); };
     conn.send({ t: "hi", v: 5, side: mine }); vsSet({ msg: "交換隊伍資料…" });
   }
 
