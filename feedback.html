@@ -174,8 +174,9 @@ var WEB3FORMS_KEY = "128e9bcf-e037-42e3-b6e0-843f672eef92";
     try {
       if (indexedDB.databases && !(await indexedDB.databases()).some(function(d){ return d.name === "firebaseLocalStorageDb"; })) return;
       var V = "https://www.gstatic.com/firebasejs/13.4.0/";
-      var m = await Promise.all([import("./split-config.js?v=20261214"), import(V + "firebase-app.js"), import(V + "firebase-auth.js")]);
-      var auth = m[2].getAuth(m[1].initializeApp(m[0].firebaseConfig));
+      var m = await Promise.all([import("./split-config.js?v=20261214"), import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import("./app-check.js?v=20261224c")]);
+      var app = m[1].initializeApp(m[0].firebaseConfig); await m[3].guard(app);
+      var auth = m[2].getAuth(app);
       await auth.authStateReady();
       var u = auth.currentUser; if (!u || u.isAnonymous) return;
       var g = u.providerData.find(function(p){ return p.email; });

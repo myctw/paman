@@ -354,7 +354,7 @@ showTab(["records", "browse"].indexOf(location.hash.slice(1)) >= 0 ? location.ha
   try {
     var cfg = (await import("./split-config.js?v=20261216")).firebaseConfig;
     if (!cfg || !cfg.apiKey) throw new Error("no config");
-    var cloud = (await import("./up-store-cloud.js?v=20261216")).createCloudStore(cfg);
+    var cloud = await (await import("./up-store-cloud.js?v=20261224c")).createCloudStore(cfg);
     await Promise.race([
       cloud.start().then(function () { return cloud.probe(); }),
       new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 10000); })

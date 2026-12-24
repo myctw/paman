@@ -14,6 +14,7 @@ import {
   doc, collection, getDoc, getDocs, writeBatch, query, orderBy, limit, serverTimestamp, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { normName, normOpt } from "./up-calc.js?v=20261216";
+import { guard } from "./app-check.js?v=20261224c";
 
 function newId() {
   var a = new Uint8Array(10), s = "";
@@ -29,8 +30,9 @@ function cleanOpts(opts) {
   });
 }
 
-export function createCloudStore(config) {
+export async function createCloudStore(config) {
   var app = initializeApp(config);
+  await guard(app);
   var auth = getAuth(app);
   var db;
   try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }

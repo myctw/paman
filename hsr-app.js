@@ -422,7 +422,7 @@ function changedFavs() { S.dirty = true; save(); draw(); startAccount(); push();
 // 登入 Google 後,常用班次存到 Firestore 的 hsrPrefs/{uid};沒登入就只存在這台裝置
 async function startAccount() {
   if (acct) return acct;
-  return acct = import("./account.js?v=20261222").then(m => { const A = m.default; A.onChange(s => { const was = JSON.stringify(acctSt.user); acctSt = s; if (JSON.stringify(s.user) !== was) { if (s.user && s.user.google) pull(A); if (S.tab === "fav") draw(); } }); A.start(); return A; }).catch(() => { acct = null; return null; });
+  return acct = import("./account.js?v=20261224c").then(m => { const A = m.default; A.onChange(s => { const was = JSON.stringify(acctSt.user); acctSt = s; if (JSON.stringify(s.user) !== was) { if (s.user && s.user.google) pull(A); if (S.tab === "fav") draw(); } }); A.start(); return A; }).catch(() => { acct = null; return null; });
 }
 const favDoc = A => { const { fb, user } = A.raw(); return fb && user && !user.isAnonymous ? { fb, uid: user.uid, ref: fb.fs.doc(fb.db, "hsrPrefs", user.uid) } : null; };
 const okFav = f => f && (f.m === "go" || f.m === "arr") && ST[f.st] && /^\d{1,4}$/.test(f.no) && Number.isFinite(f.t);
