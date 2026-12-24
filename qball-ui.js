@@ -467,7 +467,7 @@
   function pager(list, per, draw) { st.pg = Math.min(st.pg || 0, Math.max(0, Math.ceil(list.length / per) - 1)); const n = Math.ceil(list.length / per), re = d => { st.pg += d; go(screen, true); }; return { items: list.slice(st.pg * per, st.pg * per + per).map(draw), nav: n > 1 ? [B("‹", () => re(-1), "sm", { disabled: !st.pg, "aria-label": "上一頁" }), h("span", {}, `${st.pg + 1} / ${n}`), B("›", () => re(1), "sm", { disabled: st.pg >= n - 1, "aria-label": "下一頁" })] : [] }; }
   SC.team = () => {
     st.tab = st.tab || "edit"; const tab = (k, t) => B(t, () => { st = { tab: k }; go("team", true); }, "sm" + (st.tab === k ? " on" : ""), { "aria-pressed": String(st.tab === k) });
-    return [topbar("隊伍管理", tab("edit", "守備陣容"), tab("bat", "打擊順序"), tab("lv", "升級"), tab("mix", "合成"), tab("rest", "休假"), h("span", { cls: "tk" }, "球隊經驗", h("b", {}, sv.xp))), h("div", { cls: "body" }, { edit, bat: batting, lv: grow, mix, rest }[st.tab]())];
+    return [topbar("隊伍管理", h("span", { cls: "tk" }, "球隊經驗", h("b", {}, sv.xp)), tab("edit", "守備陣容"), tab("bat", "打擊順序"), tab("lv", "升級"), tab("mix", "合成"), tab("rest", "休假")), h("div", { cls: "body" }, { edit, bat: batting, lv: grow, mix, rest }[st.tab]())];
   };
   // ---------- 編隊:左邊場上陣容、右邊球員清單 ----------
   // 換人的方法:1. 把球員拖到位置上(場上兩個位置也能互拖) 2. 點位置再點球員(先後都可以),比較完按「換上」
@@ -591,10 +591,10 @@
       h("p", { cls: "note" }, "排法參考：1、2 棒放技巧好、跑得快的；3 到 5 棒放力量大的，把前面的人打回來。"));
     drags(root, null, { can: () => true, ghost: d => { const c = L[QC.SLOTS.indexOf(sv.bat[+d.slice(2)])]; return c ? canvas(92, 129, x => paintCard(x, c, 92)) : h("div", { cls: "plus" }, "空"); }, start: () => QM.snd("tap"), end() {}, ok: () => true, drop: (a, b) => swap(+a.slice(2), +b.slice(2)) }); return root;
   }
-  // 升級、合成:左邊是排序和說明,右邊是可以往下滑的卡片。卡片很多,只畫看得到的,滑遠了就把圖收掉
-  const LEFTW = 270, ORDK = [["on", "先發"], ["r", "稀有"], ["pw", "能力"], ["lv", "等級"], ["s", "星數"]], ord = { k: "on", d: 1 }, ordM = { k: "on", d: 1 };   // ordM:選材料時的排序,on 是「建議」,最捨得用掉的在前面
+  // 升級、合成、休假:左邊是排序和說明,右邊是可以往下滑的卡片。卡片很多,只畫看得到的,滑遠了就把圖收掉
+  const LEFTW = 270, ORDK = [["on", "先發"], ["r", "稀有"], ["pw", "能力"], ["lv", "等級"], ["s", "星數"]], ord = { k: "on", d: 1 }, ordM = { k: "on", d: 1 }, ORDR = [["c", "狀態"], ["on", "先發"], ["pw", "能力"], ["lv", "等級"]], ordR = { k: "c", d: 1 };   // ordM:選材料時的排序,on 是「建議」,最捨得用掉的在前面
   function inOrd(l, o) {
-    if (o === ordM && o.k === "on") return l; sorted(l); const f = { on: c => QC.inLine(sv, c.id) ? 1 : 0, r: c => P(c).r, pw: QC.power, lv: QC.lvOf, s: QC.starOf }[o.k], v = new Map(l.map(c => [c.id, f(c)])); return l.sort((a, b) => (a.lk || 0) - (b.lk || 0) || (v.get(b.id) - v.get(a.id)) * o.d);   // 鎖定的卡不管怎麼排都在最後面
+    if (o === ordM && o.k === "on") return l; sorted(l); const f = { on: c => QC.inLine(sv, c.id) ? 1 : 0, r: c => P(c).r, pw: QC.power, lv: QC.lvOf, s: QC.starOf, c: c => 2 - c.c }[o.k], v = new Map(l.map(c => [c.id, f(c)])); return l.sort((a, b) => (o === ordR ? (a.r ? 1 : 0) - (b.r ? 1 : 0) : (a.lk || 0) - (b.lk || 0)) || (v.get(b.id) - v.get(a.id)) * o.d);   // 升級和合成:鎖定的卡不管怎麼排都在最後面;休假:已經在休假的放最後面
   }
   function ordBar(o, ks, re, first) {
     return h("div", { cls: "ords", role: "group", "aria-label": "排序" }, ks.map(([k, t]) => { const on = o.k === k, two = k !== "on"; return B((k === "on" && first || t) + (on && two ? (o.d > 0 ? " ▼" : " ▲") : ""), () => { if (on && !two) return; o.d = on ? -o.d : 1; o.k = k; st.top = 0; st.frz = null; re(); }, "sm chip" + (on ? " on" : ""), { "aria-pressed": String(on), title: two ? "再點一次反過來排" : null }); }));
@@ -629,15 +629,15 @@
       side = [h("div", { cls: "lvh" }, cardEl(up, 80), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `${k} 星 → ${k + 1} 星`), h("p", { cls: "note" }, `能力 ${QC.power(a)} → ${QC.power(up)}`))), h("div", { cls: "lvs" }, ks.map(q => h("div", {}, h("span", {}, QC.STATN[q]), h("b", {}, Math.round(o[q]), h("em", {}, ` +${Math.round(z[q] - o[q])}`))))),
         h("p", { cls: "note" }, `可用材料 ${can.length} 張${nl ? `（鎖定 ${nl}）` : ""}。`, h("br"), can.length < need ? `${k} 星的 ${QC.RAR[P(a).r]} 不夠，還差 ${need - can.length} 張。` : ms.length < need ? `再選 ${need - ms.length} 張材料。` : "材料會消失。" + (refund ? `退回經驗 +${refund}。` : "")),
         h("div", { cls: "row", style: "margin-top:auto" }, B("重選", back, "sm"), can.length >= need && ms.length < need ? B("自動選", () => { can.forEach(c => { if (ms.length < need && !ms.includes(c.id)) ms.push(c.id); }); ordM.k = "on"; ordM.d = 1; st.top = 0; re(); }, "sm") : null, B("合成", () => { const old = { ...a }, used = ms.map(cardOf), x = QC.starUp(sv, a.id, ms); if (x) { save(); st.ms = []; st.top = 0; re(); if (calm()) { QM.snd("good"); toast(`${P(x).name} 升到 ${QC.starOf(x)} 星`); } else fuseRun(old, x, used); } }, "go", { disabled: ms.length !== need }))];
-    } else side = [h("p", {}, h("b", {}, "先選要升星的主卡")), h("p", {}, `再選 ${need} 張同稀有度、同星數的卡當材料，哪一位球員都可以。`), h("p", {}, `最高 ${QC.MAXSTAR} 星，每多一星全部能力都會加：${QC.RAR.map((n, i) => n + " +" + QC.STARUP[i]).join("、")}。`), h("p", { cls: "note" }, "稀有度不會變，主卡的等級會留著。先發和鎖定的卡不會被當成材料。"), h("div", { cls: "row", style: "margin-top:auto" }, B("鎖定卡片", mode(true)))];
+    } else side = [h("p", {}, h("b", {}, "選一張要升星的卡")), h("p", { cls: "mixr" }, "合成只會升星，", h("br"), h("b", {}, "不會改變稀有度"), "。"), h("p", {}, "每升一星，全部能力："), h("div", { cls: "mixs" }, QC.RAR.map((n, i) => h("div", { style: `--c:${FR[i][2]}` }, h("span", {}, n), h("b", {}, "+" + QC.STARUP[i])))), h("div", { cls: "row", style: "margin-top:auto" }, B("鎖定卡片", mode(true)))];
     return leftSide(ordBar(a ? ordM : ord, a ? ORDK.filter(q => q[0] !== "r" && q[0] !== "s") : ORDK, re, a ? "建議" : ""), side, box);
   }
-  // 休假:點卡片多選,右下角一次送去休假
+  // 休假:點卡片多選,左下角一次送去休假
   function rest() {
-    const re = () => go("team", true), ms = st.ms = (st.ms || []).filter(id => { const c = cardOf(id); return c && !c.r; }), cols = Math.floor((U() - 24) / 110), list = sorted(sv.cards.slice()).sort((a, b) => (a.r ? 1 : 0) - (b.r ? 1 : 0) || a.c - b.c);
-    const pg = pager(list, cols * 2, c => cardEl(c, 104, () => { QM.snd("tap"); if (c.r) return toast(resting(c)); const i = ms.indexOf(c.id); if (i < 0) ms.push(c.id); else ms.splice(i, 1); re(); }, { sel: ms.includes(c.id), cond: true, cls: c.r ? "dim" : "", tag: c.r ? restTag(c) : slotOf(c.id) ? SHORT[slotOf(c.id)].slice(0, 2) : "" }));
-    return h("div", { cls: "side", style: "height:100%" }, h("div", { cls: "row" }, h("span", {}, `點選要休假的球員。休 ${QC.RESTG} 場積分賽，回來時狀態一定是「好」。`), h("span", { cls: "sp" }), pg.nav), h("div", { cls: "cards lvc", style: `grid-template-columns:repeat(${cols},104px)` }, pg.items),
-      h("div", { cls: "row restbar" }, h("span", {}, ms.length ? h("b", {}, `已選 ${ms.length} 位`) : "還沒選人"), h("span", { cls: "sp" }), ms.length ? B("清除", () => { st.ms = []; re(); }) : null, B(ms.length ? `休假（${ms.length}）` : "休假", () => askRest(ms.map(cardOf), () => { st.ms = []; close(); re(); }), "go", { disabled: !ms.length })));
+    const re = () => go("team", true), ms = st.ms = (st.ms || []).filter(id => { const c = cardOf(id); return c && !c.r; });
+    const box = cardList(inOrd(sv.cards.slice(), ordR), (c, w) => cardEl(c, w, () => { QM.snd("tap"); if (c.r) return toast(resting(c)); const i = ms.indexOf(c.id); if (i < 0) ms.push(c.id); else ms.splice(i, 1); re(); }, { lazy: true, sel: ms.includes(c.id), cond: true, cls: c.r ? "dim" : "", tag: c.r ? restTag(c) : slotOf(c.id) ? SHORT[slotOf(c.id)].slice(0, 2) : "" }));
+    return leftSide(ordBar(ordR, ORDR, re), [h("p", {}, h("b", {}, "點選要休假的球員")), h("p", { cls: "mixr" }, `休 ${QC.RESTG} 場積分賽，`, h("br"), "回來時狀態一定是", h("b", {}, "「好」"), "。"), h("p", {}, ms.length ? ["已選 ", h("b", {}, ms.length), " 位"] : "可以一次選很多位。"),
+      h("div", { cls: "row", style: "margin-top:auto" }, ms.length ? B("清除", () => { st.ms = []; re(); }) : null, B(ms.length ? `休假（${ms.length}）` : "休假", () => askRest(ms.map(cardOf), () => { st.ms = []; close(); re(); }), "go", { disabled: !ms.length }))], box);
   }
 
   // ---------- 選秀會 ----------
