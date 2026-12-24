@@ -17,6 +17,8 @@ service cloud.firestore {
     function isOpen(p) { return request.time < p.createdAt + duration.value(4, 'd'); }
     function sameDeleteAt(code) { return request.resource.data.deleteAt == getAfter(planPath(code)).data.deleteAt; }
     function validName(n, max) { return n is string && n.size() > 0 && n.size() <= max; }
+    // 成員和分帳項目的 ID 只能是網頁產生的格式(split-store-util.js 的 newId),不能塞進網頁程式碼
+    function validId(id) { return id.matches('^[0-9a-f]{20}$'); }
     function isPlanOwner(code) { return isMember(code) && myMember(code) == plan(code).owner; }
     // 建立計畫上限:綁定 Google 25 個,未綁定 5 個
     function hasGoogle() {
@@ -74,7 +76,7 @@ service cloud.firestore {
       // 成員名單:知道 code 的人都看得到暱稱(加入或認回身分時要選)
       match /members/{mid} {
         allow read: if signedIn();
-        allow create: if signedIn()
+        allow create: if signedIn() && validId(mid)
           && request.resource.data.keys().hasOnly(['name', 'joinedAt', 'deleteAt'])
           && validName(request.resource.data.name, 20)
           && request.resource.data.joinedAt == request.time
@@ -90,7 +92,7 @@ service cloud.firestore {
       // PIN 雜湊:誰都讀不到,只在建立成員時寫一次
       match /pins/{mid} {
         allow read: if false;
-        allow create: if signedIn()
+        allow create: if signedIn() && validId(mid)
           && request.resource.data.keys().hasOnly(['hash', 'deleteAt'])
           && request.resource.data.hash is string && request.resource.data.hash.size() == 64
           && sameDeleteAt(code)
@@ -126,7 +128,7 @@ service cloud.firestore {
       }
       match /items/{id} {
         allow read: if isMember(code) || (signedIn() && plan(code).public == true);
-        allow create: if isMember(code) && isOpen(plan(code))
+        allow create: if isMember(code) && isOpen(plan(code)) && validId(id)
           && request.resource.data.keys().hasOnly(['title', 'amount', 'payer', 'split', 'createdBy', 'createdAt', 'updatedAt', 'deleteAt'])
           && validItem()
           && request.resource.data.createdBy == myMember(code)
