@@ -1,6 +1,8 @@
 // Q 版棒球規則檢查:node scripts/test-qball.cjs
 const fs = require("fs"), path = require("path"), rd = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), QC = new Function(rd("qball-players.js") + rd("qball-looks.js") + rd("qball-core.js") + ";return QC;")();
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("✗ " + m); } }, R = QC.seeded(7), T0 = Date.UTC(2026, 11, 23, 5);
+// 同一個檔案裡最外層的函式不能重名:後面的會默默蓋掉前面的
+fs.readdirSync(path.join(__dirname, "..")).filter(f => /^qball-.*\.js$/.test(f)).forEach(f => { const l = [...rd(f).matchAll(/^  (?:async )?function (\w+)/gm)].map(m => m[1]); ok(new Set(l).size === l.length, f + " 函式重名 " + l.filter((x, i) => l.indexOf(x) !== i)); });
 // 時間
 const tp = (y, mo, d, h, mi) => Date.UTC(y, mo - 1, d, h - 8, mi || 0);
 ok(QC.dayKey(tp(2026, 12, 23, 8, 59)) + 1 === QC.dayKey(tp(2026, 12, 23, 9)), "09:00 換日"); ok(QC.nextReset(tp(2026, 12, 23, 8, 59)) === tp(2026, 12, 23, 9), "下次重置時間");

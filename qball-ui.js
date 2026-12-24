@@ -684,10 +684,10 @@
   function askSolo() { modal(h("div", { cls: "box", style: "width:560px" }, h("h2", {}, "練習戰"), h("p", { cls: "note" }, "選對手的聯盟。練習戰沒有獎勵，也不算積分。"), h("div", { cls: "lgs" }, QC.LEAGUE.map((l, i) => B(l.n, () => { close(); solo(false, i); }, i === QC.leagueOf(sv.pts) ? "go" : ""))), h("div", { cls: "row" }, B("取消", close)))); }
   // 打擊練習:先從先發名單選打者(預設第 4 棒),聯盟和球種進場後再換
   function askBat() {
-    const l = QC.side(sv).bats; let k = 3; const go2 = B("開始練習", () => { close(); batting(k); }, "go"), bs = l.map((b, i) => cardEl(b, 92, () => { k = i; mark(); })), mark = () => bs.forEach((b, i) => { b.classList.toggle("sel", i === k); b.setAttribute("aria-pressed", String(i === k)); }); mark();
-    modal(h("div", { cls: "box", style: "width:620px" }, h("h2", {}, "打擊練習"), h("p", { cls: "note" }, "選一位打者。電腦會一直投，隨時可以離開；沒有獎勵，也不算成績。"), h("div", { cls: "bats" }, bs.map((b, i) => h("div", {}, b, h("b", {}, `${i + 1} 棒`)))), h("div", { cls: "row" }, B("取消", close), go2)));
+    const l = QC.side(sv).bats; let k = 3; const go2 = B("開始練習", () => { close(); practice(k); }, "go"), bs = l.map((b, i) => cardEl(b, 92, () => { k = i; mark(); })), mark = () => bs.forEach((b, i) => { b.classList.toggle("sel", i === k); b.setAttribute("aria-pressed", String(i === k)); }); mark();
+    modal(h("div", { cls: "box", style: "width:620px" }, h("h2", {}, "打擊練習"), h("p", { cls: "note" }, "選一位打者。電腦會一直投，隨時可以離開；沒有獎勵，也不算成績。"), h("div", { cls: "bpick" }, bs.map((b, i) => h("div", {}, b, h("b", {}, `${i + 1} 棒`)))), h("div", { cls: "row" }, B("取消", close), go2)));
   }
-  function batting(i) {
+  function practice(i) {
     const lg = QC.leagueOf(sv.pts); let t; do t = Math.floor(R() * 6); while (t === sv.team); const m = QC.newMatch(QC.side(sv), QC.npcSide(lg, t, R)); m.sides[0].idx = i; ctx = { bp: 1 }; enter({ match: m, me: 0, lg, bp: 1 });
   }
   let ctx = {};
