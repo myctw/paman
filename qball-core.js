@@ -9,6 +9,7 @@ const QC = (() => {
   const dayKey = t => Math.floor((t - HOUR) / DAY);                 // 臺灣 09:00 = UTC 01:00
   const nextReset = t => (dayKey(t) + 1) * DAY + HOUR;
   const weekOf = d => Math.floor((d + 3) / 7), weekEnd = k => ((k + 1) * 7 - 3) * DAY + HOUR;   // 每週一 09:00 換週;d 是 dayKey
+  const dyWeek = t => Math.floor(dayKey(t) / 7), dyWeekEnd = k => (k + 1) * 7 * DAY + HOUR;   // 全壘打大賽:每週四 09:00 換週。firestore.rules 的 qballDerby 也照這個算
   const seasonKey = t => { const d = new Date(t - HOUR); return d.getUTCFullYear() * 4 + Math.floor(d.getUTCMonth() / 3); };
   const seasonEnd = k => Date.UTC(Math.floor((k + 1) / 4), (k + 1) % 4 * 3, 1) + HOUR;
   const seasonName = k => Math.floor(k / 4) + " 年 " + (k % 4 * 3 + 1) + "~" + (k % 4 * 3 + 3) + " 月";
@@ -332,7 +333,7 @@ const QC = (() => {
     return { type: ty, x: (rnd() * 2 - 1) * w, y: (rnd() * 2 - 1) * w, hb: 0, tired: 0, vel, km: kmh(vel, ty) };
   }
   // 這一週的紀錄(up:已經送上排行榜)。換週就重新開始,上一週有上榜的話記在 dyp,等查完名次、領完前三名的獎再刪
-  function derbyOf(s, now) { const k = weekOf(dayKey(now)); if (s.dy && s.dy.k < k && s.dy.up) s.dyp = s.dy.k; if (!s.dy || s.dy.k !== k) s.dy = { k, hr: 0, far: 0, p: null, ok: DERBY.prize.map(() => 0), n: 0 }; return s.dy; }
+  function derbyOf(s, now) { const k = dyWeek(now); if (s.dy && s.dy.k < k && s.dy.up) s.dyp = s.dy.k; if (!s.dy || s.dy.k !== k) s.dy = { k, hr: 0, far: 0, p: null, ok: DERBY.prize.map(() => 0), n: 0 }; return s.dy; }
   function derbyEnd(s, now, o) {                                     // o:{ hr, far, p }。回傳 { best, gets }
     const d = derbyOf(s, now), best = o.hr > 0 && (o.hr > d.hr || (o.hr === d.hr && o.far > d.far)), gets = []; d.n++; if (best) Object.assign(d, { hr: o.hr, far: o.far, p: o.p, up: 0 });
     if (!o.hr) return { best: false, gets }; DERBY.prize.forEach(([n, k, v], i) => { if (!d.ok[i] && o.hr >= n) { d.ok[i] = 1; s.tk[k] += v; gets.push([n, k, v]); } }); return { best, gets };
@@ -641,7 +642,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
