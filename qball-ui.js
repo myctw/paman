@@ -280,7 +280,7 @@
     spar(c, w, hh) {                                                 // 練習戰:跟別隊的球員面對面握手
       const l = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P"), a = l[2] ? P(l[2]) : QC.PLAYERS[0], foe = (sv.team + 2) % 6, z = ace(foe, 2), m = w / 2, q = Math.min(1, w / 236, hh / 250);
       c.fillStyle = "#dff0cf"; c.fillRect(0, 0, w, hh); rays(c, m, hh * .45, 12, "#c3e0ab"); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 46 * q, w * .8, 104 * q, 0, 0, 7); c.fill();
-      const D = 39 * 1.36 * q, HAND = { turn: .85, hip: [0, -16], lean: 5, head: [0, 0, 2], feet: [[-10, 0], [9, 0]], hands: [[-19, -17], [39, -24]], bend: [3, 3], z: [0, 2] }, man = (x, l, t, n, flip) => QB.draw(c, x, hh - 14, 1.36 * q, { ...l, team: t, num: n, P: HAND, hat: "cap", face: "joy", flip, noShadow: true });
+      const D = 39 * 1.36 * q, HAND = { turn: .85, hip: [0, -16], lean: 5, head: [0, 0, 2], feet: [[-10, 0], [9, 0]], hands: [[-19, -17], [39, -20]], bend: [3, 4], z: [0, 1] }, man = (x, l, t, n, flip) => QB.draw(c, x, hh - 14, 1.36 * q, { ...l, team: t, num: n, P: HAND, hat: "cap", face: "joy", flip, noShadow: true });
       man(m + D, z.look, kk(foe), z.num, true); man(m - D, a.look, col(sv.team).ch, a.num, false);
     },
     derby(c, w, hh) {                                                // 全壘打大賽:夜空下一顆顆球飛出牆外
