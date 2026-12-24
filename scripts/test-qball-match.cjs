@@ -77,6 +77,13 @@ for (let g = 0; g < 16; g++) { if (g % N !== PART) continue;
   if (i >= 90000) fail("搭檔賽卡住", g + JSON.stringify(W.map(w => [w.S().cur.st, w.S().cur.hold, w.run("D.act()"), w.S().inbox[0]]))); else if (!down && sig(a) !== sig(b)) fail("搭檔賽兩邊結果不同", g + "\n" + sig(a).slice(0, 400) + "\n" + sig(b).slice(0, 400)); cos++;
 }
 kinds.搭檔賽 = cos; kinds.搭檔斷線 = cut; kinds.輪到房主 = who[0]; kinds.輪到隊友 = who[1];
+// 接著打:隨時關掉,用最後存的進度重開,要能打完;球一有結果就存,存的要跟動畫演完之後的一樣
+let rsn = 0, same = 0; for (let g = 0; g < 8; g++) { if (g % N !== PART) continue; const w = world(3300 + g), r = w.run("Math.random"), me = g % 2; w.sb.A = mk(w, g % 6, "我"); w.sb.put = s => { w.saved = s; }; const pack = m => w.run("(m => JSON.stringify(QC.packMatch(m)))")(m);
+  w.run(`GO = (m, pk) => QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, lg: ${g % 5}, me: ${me}, match: m, pk, onSave: (m, pk) => put(JSON.stringify({ m: QC.packMatch(m), pk })), onEnd() {} }); { const n = QC.npcSide(${g % 5}, 5, Math.random); GO(${me} ? QC.newMatch(n, A) : QC.newMatch(A, n)); }`);
+  let i = 0, wait = null; while (i++ < 60000 && w.S().cur.st !== "over") { act(w, 170); const q0 = w.S().cur; w.tick(20, i % 8); const q = w.S().cur; if (q.ev && !q.kept) { q.kept = 1; wait = { q, m: JSON.stringify(JSON.parse(w.saved).m) }; } if (wait && wait.q === q && q.r && !q.chk) { q.chk = 1; same++; if (pack(w.M()) !== wait.m) fail("動畫前存的進度跟演完不同", g + "\n" + wait.m.slice(-900) + "\n" + pack(w.M()).slice(-900)); }
+    if (r() < .0012 && w.saved && !JSON.parse(w.saved).m.over) { w.sb.d = w.saved; const b = w.saved; w.run("{ const x = JSON.parse(d); GO(QC.loadMatch(x.m), x.pk); }"); rsn++; if (pack(w.M()) !== JSON.stringify(JSON.parse(b).m)) fail("接著打的進度不同", g); if (!w.run("(m => m.sides.every(s => s.all.length === 11 && s.all[0] === s.bats[0]))")(w.M())) fail("名單沒有接回來"); } }
+  if (i >= 60000) fail("接著打卡住", g + w.S().cur.st); }
+kinds.接著打 = rsn; kinds.先存比對 = same;
 // 打擊練習:一直投、不會出局或換局,統計要跟每一球的結果相同,中途可以換聯盟和球種;不寫任何成績
 if (PART < 4) {
   const w = world(1300 + PART), r = w.run("Math.random"); w.sb.A = mk(w, PART, "練"); w.run(`{ const m = QC.newMatch(A, QC.npcSide(1, 5, Math.random)); m.sides[0].idx = ${PART * 2}; QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, match: m, me: 0, lg: 1, bp: 1 }); }`);
