@@ -208,7 +208,7 @@
   function lvBtns(cd, done) {
     const l = QC.lvOf(cd), one = QC.cost(cd, l + 1), all = QC.cost(cd, QC.MAXLV), up = to => () => { const x0 = cd.x || 0, n = QC.train(sv, cd.id, to); if (!n) return; save(); toast(`${P(cd).name} 升到 Lv${QC.lvOf(cd)}`); done(); lvRun(cd, l, x0); };
     let to = l; while (to < QC.MAXLV && QC.cost(cd, to + 1) <= sv.xp) to++;
-    return l >= QC.MAXLV ? [] : [B(`升 1 級（${one}）`, up(l + 1), "go", { disabled: sv.xp < one }), l + 1 < QC.MAXLV ? B(sv.xp >= all ? `升到滿（${all}）` : to > l + 1 ? `升到 Lv${to}（${QC.cost(cd, to)}）` : `升到滿（${all}）`, up(to), "", { disabled: to <= l + 1 }) : null];
+    return l >= QC.MAXLV ? [] : [B(["升 1 級", h("small", {}, `（${one}）`)], up(l + 1), "go", { disabled: sv.xp < one }), l + 1 < QC.MAXLV ? B(sv.xp >= all || to <= l + 1 ? ["升到滿", h("small", {}, `（${all}）`)] : [`升到 Lv${to}`, h("small", {}, `（${QC.cost(cd, to)}）`)], up(to), "", { disabled: to <= l + 1 }) : null];
   }
   const HAND = { RR: "右投右打", RL: "右投左打", RS: "右投左右開弓", LL: "左投左打", LR: "左投右打", LS: "左投左右開弓" };   // 第一個字是投球手
   // 休假前再確認一次;l 是要休假的卡
@@ -590,40 +590,42 @@
     drags(root, null, { can: () => true, ghost: d => { const c = L[QC.SLOTS.indexOf(sv.bat[+d.slice(2)])]; return c ? canvas(92, 129, x => paintCard(x, c, 92)) : h("div", { cls: "plus" }, "空"); }, start: () => QM.snd("tap"), end() {}, ok: () => true, drop: (a, b) => swap(+a.slice(2), +b.slice(2)) }); return root;
   }
   // 升級、合成:左邊是排序和說明,右邊是可以往下滑的卡片。卡片很多,只畫看得到的,滑遠了就把圖收掉
-  const LEFTW = 344, ORDK = [["on", "先發"], ["r", "稀有"], ["pw", "能力"], ["lv", "等級"], ["s", "星數"]], ord = { k: "on", d: 1 }, ordM = { k: "on", d: 1 };   // ordM:選材料時的排序,on 是「建議」,最捨得用掉的在前面
+  const LEFTW = 270, ORDK = [["on", "先發"], ["r", "稀有"], ["pw", "能力"], ["lv", "等級"], ["s", "星數"]], ord = { k: "on", d: 1 }, ordM = { k: "on", d: 1 };   // ordM:選材料時的排序,on 是「建議」,最捨得用掉的在前面
   function inOrd(l, o) {
-    if (o === ordM && o.k === "on") return l; sorted(l); const f = { on: c => QC.inLine(sv, c.id) ? 1 : 0, r: c => P(c).r, pw: QC.power, lv: QC.lvOf, s: QC.starOf }[o.k], v = new Map(l.map(c => [c.id, f(c)])); return l.sort((a, b) => (v.get(b.id) - v.get(a.id)) * o.d);
+    if (o === ordM && o.k === "on") return l; sorted(l); const f = { on: c => QC.inLine(sv, c.id) ? 1 : 0, r: c => P(c).r, pw: QC.power, lv: QC.lvOf, s: QC.starOf }[o.k], v = new Map(l.map(c => [c.id, f(c)])); return l.sort((a, b) => (a.lk || 0) - (b.lk || 0) || (v.get(b.id) - v.get(a.id)) * o.d);   // 鎖定的卡不管怎麼排都在最後面
   }
   function ordBar(o, ks, re, first) {
-    return h("div", { cls: "ords", role: "group", "aria-label": "排序" }, ks.map(([k, t]) => { const on = o.k === k, two = k !== "on"; return B((k === "on" && first || t) + (on && two ? (o.d > 0 ? " ▼" : " ▲") : ""), () => { if (on && !two) return; o.d = on ? -o.d : 1; o.k = k; st.top = 0; re(); }, "sm chip" + (on ? " on" : ""), { "aria-pressed": String(on), title: two ? "再點一次反過來排" : null }); }));
+    return h("div", { cls: "ords", role: "group", "aria-label": "排序" }, ks.map(([k, t]) => { const on = o.k === k, two = k !== "on"; return B((k === "on" && first || t) + (on && two ? (o.d > 0 ? " ▼" : " ▲") : ""), () => { if (on && !two) return; o.d = on ? -o.d : 1; o.k = k; st.top = 0; st.frz = null; re(); }, "sm chip" + (on ? " on" : ""), { "aria-pressed": String(on), title: two ? "再點一次反過來排" : null }); }));
   }
+  const cardCols = () => { const w = U() - 32 - LEFTW - 14, n = Math.max(5, Math.floor((w + 8) / 112)); return [n, Math.min(104, Math.floor((w - (n - 1) * 8) / n))]; };   // 一排至少五張,放不下就把卡片縮小一點
   function cardList(list, draw) {
-    const cols = Math.max(2, Math.floor((U() - 32 - LEFTW - 14 + 8) / 112)), els = list.map(draw), box = h("div", { cls: "scl lvc", tabindex: "-1", style: `grid-template-columns:repeat(${cols},104px)` }, els);
-    const paint = y => els.forEach((e, i) => { const t = Math.floor(i / cols) * 154, near = t + 146 > y - 300 && t < y + 760; if (near !== !!e.pic) e.show(near); });
+    const [cols, cw] = cardCols(), ROW = Math.round(cw * 1.4) + 8, els = list.map(c => draw(c, cw)), box = h("div", { cls: "scl lvc", tabindex: "-1", style: `grid-template-columns:repeat(${cols},${cw}px)` }, els);
+    const paint = y => els.forEach((e, i) => { const t = Math.floor(i / cols) * ROW, near = t + ROW > y - 300 && t < y + 760; if (near !== !!e.pic) e.show(near); });
     paint(st.top || 0); box.addEventListener("scroll", () => { st.top = box.scrollTop; paint(st.top); }); queueMicrotask(() => { if (box.isConnected && st.top) { box.scrollTop = st.top; st.top = box.scrollTop; paint(st.top); } }); return box;
   }
   const leftSide = (bar, side, box) => h("div", { cls: "two", style: `grid-template-columns:${LEFTW}px minmax(0,1fr)` }, h("div", { cls: "side" }, bar, h("div", { cls: "panel side lvp" }, side)), box);
   // 升級:選一位,用球隊經驗升級
   function grow() {
     const on = c => QC.inLine(sv, c.id) ? 0 : 1, list = inOrd(sv.cards.slice(), ord), a = cardOf(st.id), re = () => go("team", true);
-    const box = cardList(list, c => cardEl(c, 104, () => { QM.snd("tap"); st.id = c.id; re(); }, { lazy: true, sel: st.id === c.id, tag: on(c) ? "" : SHORT[slotOf(c.id)].slice(0, 2) })); let side;
+    const box = cardList(list, (c, w) => cardEl(c, w, () => { QM.snd("tap"); st.id = c.id; re(); }, { lazy: true, sel: st.id === c.id, tag: on(c) ? "" : SHORT[slotOf(c.id)].slice(0, 2) })); let side;
     if (a) {
       const l = QC.lvOf(a), o = QC.stats(a), z = QC.stats({ ...a, l: l + 1 }), ks = [...(P(a).pos === "P" ? QC.KEYS.pit : QC.KEYS.bat), "men"];
-      side = [h("div", { cls: "lvh" }, cardEl(a, 92), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `能力 ${QC.power(a)}` + (l < QC.MAXLV ? ` → ${QC.power({ ...a, l: l + 1 })}` : "")), lockBtn(a, re))), expBar(a), h("div", { cls: "lvs" }, ks.map(k => h("div", {}, h("span", {}, QC.STATN[k]), h("b", {}, Math.round(o[k]), l < QC.MAXLV ? h("em", {}, ` +${Math.round(z[k] - o[k])}`) : null)))), l < QC.MAXLV ? null : h("p", { cls: "note" }, "已經滿級。之後上場拿到的經驗，會存成球隊經驗。"), h("div", { cls: "row", style: "margin-top:auto" }, lvBtns(a, re))];
+      side = [h("div", { cls: "lvh" }, cardEl(a, 80), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `能力 ${QC.power(a)}` + (l < QC.MAXLV ? ` → ${QC.power({ ...a, l: l + 1 })}` : "")), lockBtn(a, re))), expBar(a), h("div", { cls: "lvs" }, ks.map(k => h("div", {}, h("span", {}, QC.STATN[k]), h("b", {}, Math.round(o[k]), l < QC.MAXLV ? h("em", {}, ` +${Math.round(z[k] - o[k])}`) : null)))), l < QC.MAXLV ? null : h("p", { cls: "note" }, "已經滿級。之後上場拿到的經驗，會存成球隊經驗。"), h("div", { cls: "row", style: "margin-top:auto" }, lvBtns(a, re))];
     } else side = [h("p", {}, h("b", {}, "選一位球員來升級")), h("p", {}, `積分賽有上場就 +${QC.GAMEXP} 經驗，輸球也有。`), h("p", {}, "球隊經驗來自贏球、升聯盟和每日任務，想給誰都可以。"), h("p", { cls: "note" }, "N 練得最快，SSR 最慢。")];
     return leftSide(ordBar(ord, ORDK, re), side, box);
   }
   // 合成:先選主卡,清單就只剩能當材料的卡,再選兩張。被用掉的卡會消失,所以選了誰都標出來
   function mix() {
     const re = () => go("team", true), on = c => QC.inLine(sv, c.id) ? 0 : 1, k0 = cardOf(st.id), a = k0 && !st.lk && QC.starOf(k0) < QC.MAXSTAR ? k0 : null, need = QC.STARN - 1, can = a ? QC.mats(sv, a) : [], ms = st.ms = a ? (st.ms || []).filter(id => can.some(c => c.id === id)) : [];
-    const list = a ? [a, ...inOrd(can.slice(), ordM)] : inOrd(sv.cards.filter(c => st.lk || QC.starOf(c) < QC.MAXSTAR), ord), back = () => { st.id = null; st.ms = []; st.top = st.was; re(); };
-    const box = cardList(list, c => cardEl(c, 104, () => { if (st.lk) return lockCard(c, re); QM.snd("tap"); if (!a) { st.id = c.id; st.was = st.top; st.top = 0; } else if (c === a) return back(); else if (ms.includes(c.id)) ms.splice(ms.indexOf(c.id), 1); else if (ms.length < need) ms.push(c.id); else return toast(`材料只要 ${need} 張`); re(); }, { lazy: true, sel: c === a || ms.includes(c.id), cls: ms.includes(c.id) ? "mat" : "", tag: c === a ? "主卡" : ms.includes(c.id) ? "材料" : !a && !on(c) ? SHORT[slotOf(c.id)].slice(0, 2) : "" })); let side;
+    let list = a ? [a, ...inOrd(can.slice(), ordM)] : inOrd(sv.cards.filter(c => st.lk || QC.starOf(c) < QC.MAXSTAR), ord); if (st.lk) list = (st.frz = st.frz || list.map(c => c.id)).map(cardOf);   // 正在鎖定時先不移動,不然點一張整排就跳掉,很容易點錯;按完成再移到最後面
+    const back = () => { st.id = null; st.ms = []; st.top = st.was; re(); };
+    const box = cardList(list, (c, w) => cardEl(c, w, () => { if (st.lk) return lockCard(c, re); QM.snd("tap"); if (!a) { st.id = c.id; st.was = st.top; st.top = 0; } else if (c === a) return back(); else if (ms.includes(c.id)) ms.splice(ms.indexOf(c.id), 1); else if (ms.length < need) ms.push(c.id); else return toast(`材料只要 ${need} 張`); re(); }, { lazy: true, sel: c === a || ms.includes(c.id), cls: ms.includes(c.id) ? "mat" : "", tag: c === a ? "主卡" : ms.includes(c.id) ? "材料" : !a && !on(c) ? SHORT[slotOf(c.id)].slice(0, 2) : "" })); let side;
     const nl = a ? sv.cards.filter(c => c.lk && c !== a && P(c).r === P(a).r && QC.starOf(c) === QC.starOf(a) && !QC.inLine(sv, c.id)).length : 0, mode = v => () => { st = { tab: "mix", lk: v }; re(); };
     if (st.lk) side = [h("p", {}, h("b", {}, "點卡片就能鎖定")), h("p", {}, "鎖定的卡左上角有鎖頭，不會被選為合成材料。再點一次解除。"), h("p", {}, `已鎖定 ${sv.cards.filter(c => c.lk).length} 張。`), h("p", { cls: "note" }, "鎖定的卡還是可以上場、升級，也能當主卡升星。"), h("div", { cls: "row", style: "margin-top:auto" }, B("完成", mode(false), "go"))];
     else if (a) {
       const k = QC.starOf(a), up = { ...a, s: k + 1 }, o = QC.stats(a), z = QC.stats(up), ks = [...(P(a).pos === "P" ? QC.KEYS.pit : QC.KEYS.bat), "men"], refund = ms.reduce((n, id) => n + QC.spent(cardOf(id)), 0);
-      side = [h("div", { cls: "lvh" }, cardEl(up, 92), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `${k} 星 → ${k + 1} 星`), h("p", { cls: "note" }, `能力 ${QC.power(a)} → ${QC.power(up)}`))), h("div", { cls: "lvs" }, ks.map(q => h("div", {}, h("span", {}, QC.STATN[q]), h("b", {}, Math.round(o[q]), h("em", {}, ` +${Math.round(z[q] - o[q])}`))))),
-        h("p", { cls: "note" }, `可用材料 ${can.length} 張${nl ? `，另有 ${nl} 張鎖定` : ""}。`, h("br"), can.length < need ? `${k} 星的 ${QC.RAR[P(a).r]} 不夠，還差 ${need - can.length} 張。` : ms.length < need ? `再選 ${need - ms.length} 張材料。` : "材料會消失。" + (refund ? `退回球隊經驗 +${refund}。` : "")),
+      side = [h("div", { cls: "lvh" }, cardEl(up, 80), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `${k} 星 → ${k + 1} 星`), h("p", { cls: "note" }, `能力 ${QC.power(a)} → ${QC.power(up)}`))), h("div", { cls: "lvs" }, ks.map(q => h("div", {}, h("span", {}, QC.STATN[q]), h("b", {}, Math.round(o[q]), h("em", {}, ` +${Math.round(z[q] - o[q])}`))))),
+        h("p", { cls: "note" }, `可用材料 ${can.length} 張${nl ? `（鎖定 ${nl}）` : ""}。`, h("br"), can.length < need ? `${k} 星的 ${QC.RAR[P(a).r]} 不夠，還差 ${need - can.length} 張。` : ms.length < need ? `再選 ${need - ms.length} 張材料。` : "材料會消失。" + (refund ? `退回經驗 +${refund}。` : "")),
         h("div", { cls: "row", style: "margin-top:auto" }, B("重選", back, "sm"), can.length >= need && ms.length < need ? B("自動選", () => { can.forEach(c => { if (ms.length < need && !ms.includes(c.id)) ms.push(c.id); }); ordM.k = "on"; ordM.d = 1; st.top = 0; re(); }, "sm") : null, B("合成", () => { const old = { ...a }, used = ms.map(cardOf), x = QC.starUp(sv, a.id, ms); if (x) { save(); st.ms = []; st.top = 0; re(); if (calm()) { QM.snd("good"); toast(`${P(x).name} 升到 ${QC.starOf(x)} 星`); } else fuseRun(old, x, used); } }, "go", { disabled: ms.length !== need }))];
     } else side = [h("p", {}, h("b", {}, "先選要升星的主卡")), h("p", {}, `再選 ${need} 張同稀有度、同星數的卡當材料，哪一位球員都可以。`), h("p", {}, `最高 ${QC.MAXSTAR} 星，每多一星全部能力都會加：${QC.RAR.map((n, i) => n + " +" + QC.STARUP[i]).join("、")}。`), h("p", { cls: "note" }, "稀有度不會變，主卡的等級會留著。先發和鎖定的卡不會被當成材料。"), h("div", { cls: "row", style: "margin-top:auto" }, B("鎖定卡片", mode(true)))];
     return leftSide(ordBar(a ? ordM : ord, a ? ORDK.filter(q => q[0] !== "r" && q[0] !== "s") : ORDK, re, a ? "建議" : ""), side, box);
