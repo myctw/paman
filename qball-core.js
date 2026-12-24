@@ -95,11 +95,11 @@ const QC = (() => {
   const QUEST = [["w", 1, "贏 1 場"], ["g", 3, "打完 3 場"], ["h", 10, "打出 10 支安打"], ["hr", 2, "打出 2 支全壘打"], ["r", 10, "得到 10 分"], ["pso", 8, "投出 8 次三振"], ["sb", 1, "盜壘成功 1 次"], ["w", 3, "贏 3 場"]].map(([k, n, t]) => ({ k, n, t }));
   const QNET = { k: "net", n: 1, t: "連線對戰 1 場" }, DAYTK = { one: 1, all: 1 }, WEEKTK = { one: 2, all: 5 }, QALL = 3, WEEK = [["g", 12, "打完 12 場"], ["w", 6, "贏 6 場"], ["q", 10, "每日任務 10 個"]].map(([k, n, t]) => ({ k, n, t }));
   const newDay = d => ({ d, v: {}, ok: [0, 0, 0, 0], all: 0 }), newWeek = k => ({ k, v: {}, ok: [0, 0, 0], all: 0 });
-  // 打完一場後累計任務。o 是這場的數字;回傳這場拿到的抽卡次數 [[說明, 池, 次數], ...]
+  // 打完一場後累計任務。o 是這場的數字;回傳這場拿到的抽卡次數 [[說明, 池, 次數, 是不是加碼], ...]
   function tally(s, o) {
-    const v = s.td.v, w = s.tw.v, out = [], give = (t, k, n) => { s.tk[k] += n; out.push([t, k, n]); }, full = x => !x.all && x.ok.filter(Boolean).length >= QALL && (x.all = 1); Object.entries(o).forEach(([k, n]) => { v[k] = (v[k] || 0) + n; if (k === "g" || k === "w") w[k] = (w[k] || 0) + n; });
-    quests(s.td.d).forEach((q, i) => { if (!s.td.ok[i] && (v[q.k] || 0) >= q.n) { s.td.ok[i] = 1; w.q = (w.q || 0) + 1; give(q.t, "g", DAYTK.one); } }); if (full(s.td)) give(`每日完成 ${QALL} 個`, "e", DAYTK.all);
-    WEEK.forEach((q, i) => { if (!s.tw.ok[i] && (w[q.k] || 0) >= q.n) { s.tw.ok[i] = 1; give("每週:" + q.t, "e", WEEKTK.one); } }); if (full(s.tw)) give("每週全部完成", "e", WEEKTK.all); return out;
+    const v = s.td.v, w = s.tw.v, out = [], give = (t, k, n, more) => { s.tk[k] += n; out.push([t, k, n, !!more]); }, full = x => !x.all && x.ok.filter(Boolean).length >= QALL && (x.all = 1); Object.entries(o).forEach(([k, n]) => { v[k] = (v[k] || 0) + n; if (k === "g" || k === "w") w[k] = (w[k] || 0) + n; });
+    quests(s.td.d).forEach((q, i) => { if (!s.td.ok[i] && (v[q.k] || 0) >= q.n) { s.td.ok[i] = 1; w.q = (w.q || 0) + 1; give(q.t, "g", DAYTK.one); } }); if (full(s.td)) give(`每日完成 ${QALL} 個`, "e", DAYTK.all, 1);
+    WEEK.forEach((q, i) => { if (!s.tw.ok[i] && (w[q.k] || 0) >= q.n) { s.tw.ok[i] = 1; give("每週:" + q.t, "e", WEEKTK.one); } }); if (full(s.tw)) give("每週全部完成", "e", WEEKTK.all, 1); return out;
   }
   function addNet(s) { return { qs: tally(s, { net: 1 }) }; }   // 連線對戰打完一場
   function quests(d) { const n = QUEST.length - 1, a = d % n, b = (a + 1 + Math.floor(d / n) % (n - 1)) % n; return [QUEST[0], QUEST[1 + a], QUEST[1 + b], QNET]; }
