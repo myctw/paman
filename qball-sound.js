@@ -1,5 +1,5 @@
 // 職棒背號王的聲音:音效和音樂都用程式即時演奏,不用下載音檔。
-// 音樂兩首:home 主畫面(輕鬆)、match 比賽(緊張,局勢越緊配器越多)。兩個音量和靜音開關存在這台裝置。
+// 音樂三首:home 主畫面(輕鬆)、match 比賽(緊張,局勢越緊配器越多)、thunder 雷鳴隊二壘或三壘有人時的應援曲。都是自己寫的。兩個音量和靜音開關存在這台裝置。
 const QS = (() => {
   const KEY = "qbVol", BASE = { m: 60, s: 80 }; let vol = { ...BASE }, last = { ...BASE }, off = false;                       // off = 靜音:音量的數字留著,但什麼都不出聲
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === "object") ["m", "s"].forEach(k => { if (Number.isFinite(v[k])) vol[k] = Math.max(0, Math.min(100, Math.round(v[k]))); }), off = v.off === true; else off = localStorage.getItem("qbMute") === "1"; } catch (_) {}   // 以前關掉音效的人,先幫他打開靜音
@@ -94,7 +94,28 @@ const QS = (() => {
       this.tune[bar].forEach(([a, n, l]) => { if (a !== s) return; const n2 = sec === 1 ? n : n - 12; note(r, "soft", "sawtooth", n2, t, q * l, .042, { a: .03, s: .7, vib: 9, det: -5 }); note(r, "soft", "square", n2 - 12, t, q * l, .018, { a: .03, s: .7, det: 5 }); });
     }
   };
-  const SONG = { home, match };
+  // 雷鳴隊的得點圈應援曲:小號領唱、觀眾拍手回應。原創旋律
+  const tC = [36, 60, 64, 67], tF = [41, 60, 65, 69], tG = [43, 59, 62, 67], tA = [33, 60, 64, 69], tE = [40, 59, 64, 67], tD = [38, 62, 65, 69];
+  const TA = parse(["0:67:2 3:72:3 6:76:5 12:74:2 14:72:2", "0:74:6", "0:69:2 3:72:3 6:77:5 12:76:2 14:72:2", "0:74:7", "0:76:2 3:76:3 6:79:5 12:76:2 14:74:2", "0:72:3 3:72:3 6:69:8", "0:71:4 4:74:4 8:79:7", "0:79:2 4:79:2 8:79:5"]);
+  const TB = parse(["0:81:6 6:79:2 8:77:4 12:76:4", "0:79:6 6:77:2 8:74:7", "0:76:6 6:74:2 8:71:4 12:76:4", "0:72:10", "0:74:4 4:77:4 8:81:6 14:79:2", "0:77:4 4:76:4 8:77:4 12:81:4", "0:79:3 3:79:3 6:81:2 8:83:8", "0:83:2 4:83:2 8:83:5"]);
+  const thunder = {
+    bpm: 144, bars: 16, swing: 0, chords: [tC, tC, tF, tG, tA, tF, tG, tG, tF, tG, tE, tA, tD, tF, tG, tG], tune: [...TA, ...TB],
+    play(r, bar, s, t, q, lv) {
+      const c = this.chords[bar], i = bar % 8, call = i % 2 === 1;   // 單數小節旋律停下來,換拍手
+      if (s % 2 === 0) { const n = c[0] + (s % 4 ? 12 : 0); note(r, "dark", "sawtooth", n, t, q * 1.5, s % 8 ? .07 : .095); note(r, "dark", "sine", n, t, q * 1.6, .08); }
+      // 大鼓、小鼓、鈸
+      if (s === 0 || s === 8 || s === 6 || (lv > 1 && s === 14)) note(r, "dry", "sine", 46, t, .26, .27, { fall: 19, ft: .1 }); if (s === 4 || s === 12) { puff(r, "dry", t, .13, .11, 1900); note(r, "dry", "triangle", 55, t, .09, .06, { fall: 7 }); } if (s % 2 === 0) puff(r, "hp", t, .03, s % 4 ? .035 : .02); if (s === 0 && i === 0) puff(r, "hp", t, .9, .1);
+      if (i === 7 && s >= 10) puff(r, "dry", t, .07, .03 + (s - 8) * .009, 1500);
+      // 觀眾拍手:咚、咚、咚咚咚
+      if (call && [0, 4, 8, 10, 12].includes(s)) [0, .011, .023].forEach((d, k) => puff(r, "dry", t + d, .07, .1 - k * .02, 1250 + k * 350));
+      // 銅管短音和分散和弦
+      if (s === 0 || s === 6 || s === 12) c.slice(1).forEach(n => { note(r, "soft", "sawtooth", n, t, q * 1.8, s ? .018 : .025, { a: .012, det: -6 }); note(r, "soft", "sawtooth", n, t, q * 1.8, s ? .018 : .025, { a: .012, det: 6 }); });
+      if (bar > 7 || lv > 1) note(r, "echo", "triangle", c[[1, 2, 3, 2][s % 4]] + 12, t, q * 1.1, .018);
+      // 小號旋律,第二段低八度再疊一把
+      this.tune[bar].forEach(([a, n, l]) => { if (a !== s) return; note(r, "soft", "sawtooth", n, t, q * l, .05, { a: .02, s: .7, vib: 9, det: -5 }); note(r, "soft", "square", bar > 7 ? n - 12 : n, t, q * l, .02, { a: .02, s: .7, det: 5 }); });
+    }
+  };
+  const SONG = { home, match, thunder };
 
   // ---------- 播放 ----------
   let want = null, cur = null, heat = 0, timer = 0;
@@ -108,7 +129,7 @@ const QS = (() => {
   function play() {
     if (!ac) return; const name = vol.m && !off ? want : null; if ((cur && cur.name) === (name || undefined) || (!cur && !name)) return; fade(); if (name) { cur = { name, n: 0, lv: heat, t: ac.currentTime + .12, r: rig(ac, mus, SONG[name].bpm) }; tick(); } clearInterval(timer); if (cur) timer = setInterval(tick, 110);
   }
-  function music(name) { want = name; if (name !== "match") heat = 0; play(); }
+  function music(name) { want = name; if (!name || name === "home") heat = 0; play(); }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...vol, off })); } catch (_) {} };
   function mute(on) {                                                // 總開關:正在響的聲音也馬上切掉
     off = !!on; keep(); if (ac) { const g = out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(off ? 0 : 1, t); } play();

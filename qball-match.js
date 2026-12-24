@@ -11,6 +11,9 @@ const QM = (() => {
   // 音樂跟著局勢:0 平常、1 得點圈有人或兩好三壞、2 最後一局比分接近或滿壘
   const tense = () => { const d = Math.abs(M.sides[0].score - M.sides[1].score), on = M.bases.filter(x => x != null).length; return (M.inn >= QC.INN && d <= 2) || (on === 3 && d <= 4) ? 2 : M.bases[1] != null || M.bases[2] != null || (M.s === 2 && M.b === 3) ? 1 : 0; };
 
+  // 雷鳴隊進攻、二壘或三壘有人:換成他們的應援曲。不管是玩家還是對手,換局或壘上清空就換回來
+  const song = () => M.sides[M.half].team === 2 && (M.bases[1] != null || M.bases[2] != null) ? "thunder" : "match", tune = () => { if (Q) { Q.music(song()); Q.heat(tense()); } };
+
   // ---------- 投影:打擊畫面(低鏡頭)和全景(高鏡頭) ----------
   const near = (x, y) => { const d = Math.max(3, y + 8.33); return { x: W / 2 + x * 400 / d, y: 130 + 2899 / d, s: .92 * Math.pow(26.3 / d, .78), m: 400 / d }; };
   const wide = (x, y) => { const p = QC.cam(x, y); p.x += W / 2; return p; };
@@ -75,7 +78,7 @@ const QM = (() => {
   function newPitch() { if (S.bp) bpReset(); const mine0 = S.turn; if (S.co) S.turn = ((M.sides[M.half].pa || 0) + (meBat() ? 0 : 1)) % 2; const o = S.cur, dg0 = o && o.st === "res" && o.r && !o.r.done && o.dg || 0; S.cur = { dg0, st: "ready", sd: M.half, bc: QC.batter(M), pc: QC.pitcher(M), L: QC.batL(M), pL: QC.pitL(M), bunt: false, bt: 0, t0: now(), pt: null, sw: null, ev: null, going: null, want: false, res: null, play: null, moves: [], cut: null, press: 0, lead: null, lt: 0, lon: true, pk: null }; const key = [M.inn, M.half, QC.off(M).idx].join(); if (!S.pk || S.pk.key !== key) S.pk = { key, n: 0 }; keep();
     if (!QC.canIn(M)) M.inf = 0; else if (!S.net && meBat()) M.inf = act() ? QC.npcIn(M, R) : 0;
     if (!S.net && !meBat() && act()) { const p = QC.stealPlan(M), q = S.cur; q.bunt = QC.npcBunt(M, R); if (p && p.k === "sq") { if (q.bunt && M.o < 2) q.plan = p.l; } else if (p) { if (QC.stealP(M, p.l[0]) > .68 && R() < (S.pk.n ? .06 : .14)) q.plan = p.l; if (q.plan || R() < .06) { q.lead = p.l; q.lt = now() + 150; } } }   /* 對手跑者想盜壘時會離壘很遠,偶爾是裝的 */
-    const l = QC.P(QC.pitcher(M)).types; if (!l.includes(S.type)) S.type = "FB"; if (S.auto && !meBat()) autoAim(); if (Q) Q.heat(tense()); if (S.co) { coTx({ t: "rd", inf: M.inf, l: S.cur.lead }); if (act() && mine0 !== S.turn) S.cur.res = { a: meBat() ? "換你打擊" : "換你投球", c: "#ffd84d", b: "", my: 1 }; } ui(); }
+    const l = QC.P(QC.pitcher(M)).types; if (!l.includes(S.type)) S.type = "FB"; if (S.auto && !meBat()) autoAim(); tune(); if (S.co) { coTx({ t: "rd", inf: M.inf, l: S.cur.lead }); if (act() && mine0 !== S.turn) S.cur.res = { a: meBat() ? "換你打擊" : "換你投球", c: "#ffd84d", b: "", my: 1 }; } ui(); }
   function autoAim() { const a = QC.aimPitch(M, S.net ? 2 : S.lg, R); S.type = a.type; S.ax = clamp(a.x, -1.55, 1.55); S.ay = clamp(a.y, -1.55, 1.55); }   // 自動:每一球都重新選球種和落點,接著自己投出去(在 step 裡)
   const farLead = q => !meBat() && q.st === "ready" && !!q.lead && q.lon && q.lead.some(i => M.bases[i] != null);   // 對手的跑者離壘很遠
   function start(o) {
@@ -211,7 +214,7 @@ const QM = (() => {
   function next() {
     if (S.bp && S.bp.dy && S.bp.out >= QC.DERBY.outs) { S.cur = { ...S.cur, st: "over", t0: now(), moves: [], res: null }; ui(); const f = S.onEnd, b = S.bp, s = S; setTimeout(() => { if (S === s) f({ hr: b.hr, far: b.far }); }, 1300); return; }
     const r = S.cur.r; if (M.over) { S.cur = { ...S.cur, st: "over", t0: now(), moves: [], cut: null, res: null }; ui(); if (Q) Q.music(null); const f = S.onEnd, s = S, u = S.cur; setTimeout(() => { if (S === s && s.cur === u) f(M, s.me); }, 1600); return; }
-    if (r && r.change) { S.cur = { st: "change", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); return; } newPitch();
+    if (r && r.change) { tune(); S.cur = { st: "change", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); return; } newPitch();
   }
   function step() {
     const t = now(), q = S.cur, d = t - q.t0;
@@ -510,5 +513,5 @@ const QM = (() => {
   function hold(on) { if (S) { S.held = on; pause(on || document.hidden); } }
 
   return { lost, start, stop, resize, hold, snd, live: () => !!S, W: () => W,
-    dbg: { act, bpSet, bpClear, bpTime, bpAim, fresh: () => newPitch(), S: () => S, M: () => M, step: (ms, quiet) => { S.off -= ms; step(); if (S && !quiet) paint(); }, swing, bunt, steal, drawIn, doPitch, doPick, sub, challenge, canAbs, crowd, wide, setCtx(x, w) { c = x; W = w; }, bgNear, bgWide, ballAt, trace } };
+    dbg: { act, song, bpSet, bpClear, bpTime, bpAim, fresh: () => newPitch(), S: () => S, M: () => M, step: (ms, quiet) => { S.off -= ms; step(); if (S && !quiet) paint(); }, swing, bunt, steal, drawIn, doPitch, doPick, sub, challenge, canAbs, crowd, wide, setCtx(x, w) { c = x; W = w; }, bgNear, bgWide, ballAt, trace } };
 })();
