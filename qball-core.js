@@ -317,10 +317,24 @@ const QC = (() => {
     if (h.bunt) return buntHit(h, bat, rnd);
     const r = cursorR(bat.con, h.big, h.ez), W = (118 + 34 * bat.con / 99) * (h.ez || 1), d = hyp(h.cx - h.bx, h.cy - h.by) / r, t = h.dt / W, q0 = 1 - Math.sqrt(d * d * .8 + t * t), q = q0 > .6 ? .6 + (q0 - .6) * .35 : q0, g = bat.L ? -1 : 1; if (q0 <= 0) return null;
     // 沒有打正就容易擦成界外球;打得越準、技巧越好,越能打進場內
-    if (rnd() < clamp(FOUL[0] - FOUL[1] * q0, .06, .85) * (1.15 - .3 * bat.con / 99)) return { q, ev: 15 + rnd() * 24, la: -10 + rnd() * rnd() * 95, dir: ((t * g < 0) === (rnd() < .7) ? -1 : 1) * (48 + 115 * rnd()) };
+    if (rnd() < clamp(FOUL[0] - FOUL[1] * q0, .06, .85) * (1.15 - .3 * bat.con / 99) * (h.dy ? DERBY.foul : 1)) return { q, ev: 15 + rnd() * 24, la: -10 + rnd() * rnd() * 95, dir: ((t * g < 0) === (rnd() < .7) ? -1 : 1) * (48 + 115 * rnd()) };
     const loose = 1.25 - .75 * clamp(bat.con / 99, 0, 1.1);          // 打擊技巧低:方向、仰角比較散(界外球、滾地球多)
+    if (h.dy) return { q, ev: (21 + 26 * Math.pow(q, .6)) * (DERBY.base + DERBY.gap * bat.pow / 99) * (h.big ? 1.12 : 1) * DERBY.ev, la: DERBY.la + (h.cy - h.by) / r * 24 + gauss(rnd) * 9 * loose, dir: (t * 40 - 4) * g + h.bx * 5 + gauss(rnd) * 9 * loose };   // 全壘打大賽:球比較容易往上飛、飛得遠
     // 方向:太早揮會拉向自己站的那一側(右打往左外野、左打往右外野),太晚揮推向反方向
     return { q, ev: (21 + 26 * Math.pow(q, .6)) * (.79 + .27 * bat.pow / 99) * (h.big ? 1.12 : 1), la: 11 + (h.cy - h.by) / r * 36 + gauss(rnd) * 13 * loose + (h.big ? 5 : 0), dir: (t * 66 - 5) * g + h.bx * 5 + gauss(rnd) * 10 * loose };
+  }
+  // ---------- 全壘打大賽:十個出局數內比全壘打數,同數比最遠距離。球都進好球帶,打得越多球越快、越會變化;跟聯盟無關,大家遇到的球一樣 ----------
+  // prize:一次打到幾支送的抽數,每週各送一次,打越多拿到的級數越多;top:每週前三名另外送的菁英池次數。ez:準心和時機放寬;base、gap:力量的底和差距
+  const DERBY = { outs: 10, foul: .3, ev: 1, la: 26, ez: 1.25, base: 1.02, gap: .16, prize: [[1, "g", 1], [3, "g", 2], [5, "g", 3], [8, "g", 4], [12, "e", 2], [16, "e", 3], [20, "e", 5]], top: [10, 6, 4] };
+  function derbyPitch(n, rnd) {
+    const ty = n < 5 || rnd() < .55 ? "FB" : (n < 10 ? ["CH", "SL"] : Object.keys(PIT).filter(k => k !== "FB"))[Math.floor(rnd() * (n < 10 ? 2 : Object.keys(PIT).length - 1))], vel = clamp(28 + n * 3.2 + rnd() * 8, 0, 99), w = Math.min(.85, .4 + n * .03);
+    return { type: ty, x: (rnd() * 2 - 1) * w, y: (rnd() * 2 - 1) * w, hb: 0, tired: 0, vel, km: kmh(vel, ty) };
+  }
+  // 這一週的紀錄(up:已經送上排行榜)。換週就重新開始,上一週有上榜的話記在 dyp,等查完名次、領完前三名的獎再刪
+  function derbyOf(s, now) { const k = weekOf(dayKey(now)); if (s.dy && s.dy.k < k && s.dy.up) s.dyp = s.dy.k; if (!s.dy || s.dy.k !== k) s.dy = { k, hr: 0, far: 0, p: null, ok: DERBY.prize.map(() => 0), n: 0 }; return s.dy; }
+  function derbyEnd(s, now, o) {                                     // o:{ hr, far, p }。回傳 { best, gets }
+    const d = derbyOf(s, now), best = o.hr > 0 && (o.hr > d.hr || (o.hr === d.hr && o.far > d.far)), gets = []; d.n++; if (best) Object.assign(d, { hr: o.hr, far: o.far, p: o.p, up: 0 });
+    if (!o.hr) return { best: false, gets }; DERBY.prize.forEach(([n, k, v], i) => { if (!d.ok[i] && o.hr >= n) { d.ok[i] = 1; s.tk[k] += v; gets.push([n, k, v]); } }); return { best, gets };
   }
   const AIM = .87, FOUL = [.8, .74];
   // 短打:只要準心對到球就會碰到。準心偏左、偏右決定往哪一邊滾,準心太低會點成小飛球
@@ -627,6 +641,6 @@ const QC = (() => {
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
   return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();

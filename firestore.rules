@@ -267,6 +267,23 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
         && season.matches('^[0-9]{4}$');
     }
+    // Q 版棒球的全壘打大賽:每一週一個集合(週數跟 qball-core.js 的 weekOf 一樣,每週一臺灣 09:00 換週),
+    // 只能寫自己的、而且只能寫這一週的,過了就不能改,前三名才不會變
+    match /qballDerby/{week}/players/{u} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u && validDerby(request.resource.data)
+        && week.matches('^[0-9]{4}$')
+        && request.time.toMillis() >= (int(week) * 7 - 3) * 86400000 + 3600000 - 300000
+        && request.time.toMillis() < ((int(week) + 1) * 7 - 3) * 86400000 + 3600000;
+    }
+    function validDerby(d) {
+      return d.keys().hasOnly(['name', 'team', 'hr', 'far', 's', 'p', 'at'])
+        && validName(d.name, 8)
+        && d.team is int && d.team >= 0 && d.team <= 5
+        && d.hr is int && d.hr >= 1 && d.hr <= 150 && d.far is int && d.far >= 60 && d.far <= 250
+        && d.s == d.hr * 1000 + d.far && d.p is int && d.at == request.time;
+    }
     function validQball(d) {
       return d.keys().hasOnly(['name', 'team', 'pts', 'w', 'l', 'd', 'avg', 'err', 'era', 'hr', 'sb', 'line', 'at'])
         && validName(d.name, 8)
