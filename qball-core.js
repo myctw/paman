@@ -188,13 +188,13 @@ const QC = (() => {
   }
 
   // ---------- 搭檔賽:兩個人各派五人組成一隊,對電腦 ----------
-  // 十個位子 = 第 1~9 棒加先發投手,隨機抽五個用 a 的人、另外五個用 b 的人,所以棒次不會重複(四棒一定是其中一個人的四棒)。後援投手由沒派先發的那一位出。
+  // 十個位子 = 第 1~9 棒加先發投手,隨機抽五個用 a 的人、另外五個用 b 的人,所以棒次不會重複(四棒一定是其中一個人的四棒)。後援投手由沒派先發的那一位出(剛好是同一個人就改用他的先發)。
   // 同一位球員不能上場兩次;守備位置重新分配,盡量抽到每個人都守擅長位置的組合。每張卡的 o:0 是 a 的、1 是 b 的
   function coTeam(a, b, rnd) {
     const S = [a, b], all = []; let best = null; for (let m = 0; m < 1024; m++) { const w = [...Array(10)].map((_, i) => m >> i & 1); if (w.reduce((t, x) => t + x) === 5) all.push(w); }
     while (all.length) {                                             // 252 種分法隨機排,第一個大家都守擅長位置的就用
       const w = all.splice(Math.floor(rnd() * all.length), 1)[0];
-      const bats = POS.map((_, i) => ({ ...S[w[i]].bats[i], o: w[i] })), sp = { ...S[w[9]].sp, o: w[9] }, rp = { ...S[1 - w[9]].rp, o: 1 - w[9] }, dup = 11 - new Set([...bats, sp, rp].map(c => P(c).who)).size;
+      const bats = POS.map((_, i) => ({ ...S[w[i]].bats[i], o: w[i] })), sp = { ...S[w[9]].sp, o: w[9] }, q = S[1 - w[9]], rp = { ...(P(q.rp).who === P(sp).who ? q.sp : q.rp), o: 1 - w[9] }, dup = 11 - new Set([...bats, sp, rp].map(c => P(c).who)).size;
       // 守備位置:每個人放到一個位置,總扣分最少(原本的位置 0、擅長 1、指定打擊 2、不擅長 50)
       const cost = bats.map(c => POS.map(k => k === c.pos ? 0 : k === "DH" ? 2 : posFit(P(c), k) === 1 ? 1 : 50)), D = Array(512).fill(1e9), F = Array(512); D[0] = 0;
       for (let m = 0; m < 511; m++) { let i = 0; for (let x = m; x; x &= x - 1) i++; for (let j = 0; j < 9; j++) if (!(m >> j & 1)) { const v = D[m] + cost[i][j], k = m | 1 << j; if (v < D[k]) { D[k] = v; F[k] = j; } } }
