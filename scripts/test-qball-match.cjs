@@ -96,4 +96,12 @@ if (PART < 4) {
   }
   if (balls < 260) fail("打擊練習卡住", balls + S.cur.st); if (ty.size < 6) fail("隨機沒有投出六種球", [...ty].join()); if (S.lg !== 4 || w.M().sides[1].npc !== 4) fail("練習換聯盟沒有生效"); if (Object.keys(w.M().box[0]).length) fail("練習寫進成績"); w.run("D.bpClear()"); if (S.bp.n || S.bp.fb) fail("重置沒有清掉"); if (!my.h) fail("練習都打不到"); kinds.練習球 = balls; kinds.練習揮棒 = my.n; kinds.練習安打 = my.h; kinds.練習全壘打 = my.hr;
 }
+// 全壘打大賽:剛好十個出局就結束,支數和出局數要跟每一球的結果一樣,不能短打,不寫成績
+if (PART < 4) {
+  const w = world(4400 + PART), r = w.run("Math.random"); w.sb.A = mk(w, PART, "大"); w.sb.end = o => { w.o = o; }; w.run(`{ const m = QC.newMatch(A, QC.npcSide(2, 5, Math.random)); [...m.sides[0].bats].forEach(c => { c.l = 40; c.s = 3; }); m.sides[0].idx = 3; QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, match: m, me: 0, lg: 2, bp: 1, derby: 1, onEnd: o => end(o) }); }`);
+  w.sb.setTimeout = f => { f(); return 0; }; const S = w.S(), my = { hr: 0, out: 0, far: 0 }; let i = 0, plan = null, pq = null; while (S.cur.st !== "over" && i++ < 90000) { const q = S.cur; if (q !== pq) { pq = q; plan = null; w.run("D.bunt()"); if (q.bunt) fail("大賽不能短打"); }
+    if (q.st === "fly" && !q.sw) { if (plan == null) plan = r() < .9 ? q.fly - 110 + (r() - .5) * 80 : 1e9; if (w.now() - S.off - q.t0 >= plan) { S.cx = q.pt.x + (r() - .5) * .4; S.cy = q.pt.y + (r() - .5) * .4; w.run("D.swing(0)"); if (!q.sw.dy || q.sw.ez !== w.run("QC.DERBY.ez")) fail("大賽的手感沒有套用"); } }
+    w.tick(20, i % 8); const z = S.cur; if (z.ev && !z.seen && z.st !== "over") { z.seen = 1; speed(z); if (z.ev.k === "play" && z.ev.play.kind === "hr") { my.hr++; my.far = Math.max(my.far, z.ev.play.dist); } else if (z.sw || z.ev.k === "strike") my.out++; if (["hr", "out", "far"].some(k => my[k] !== S.bp[k])) fail("大賽統計不對", JSON.stringify([my, S.bp])); } }
+  if (my.out !== 10 || S.cur.st !== "over") fail("大賽沒有在十個出局結束", JSON.stringify(my)); if (Object.keys(w.M().box[0]).length) fail("大賽寫進成績"); kinds.大賽全壘打 = my.hr; kinds.大賽結束 = w.o ? 1 : 0;
+}
 console.log(`第 ${PART + 1} 份:對電腦共 ${n} 次換球,連線 ${nets} 場,${((Date.now() - t0) / 1000).toFixed(1)} 秒`); console.log(Object.entries(kinds).map(([k, v]) => k + ":" + v).join(" ")); process.exitCode = bad ? 1 : 0;
