@@ -553,7 +553,7 @@
     if (a) {
       const l = QC.lvOf(a), o = QC.stats(a), z = QC.stats({ ...a, l: l + 1 }), ks = [...(P(a).pos === "P" ? QC.KEYS.pit : QC.KEYS.bat), "men"];
       side = [h("div", { cls: "lvh" }, cardEl(a, 92), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `能力 ${QC.power(a)}` + (l < QC.MAXLV ? ` → ${QC.power({ ...a, l: l + 1 })}` : "")))), expBar(a), h("div", { cls: "lvs" }, ks.map(k => h("div", {}, h("span", {}, QC.STATN[k]), h("b", {}, Math.round(o[k]), l < QC.MAXLV ? h("em", {}, ` +${Math.round(z[k] - o[k])}`) : null)))), l < QC.MAXLV ? null : h("p", { cls: "note" }, "已經滿級。之後上場拿到的經驗,會存成球隊經驗。"), h("div", { cls: "row", style: "margin-top:auto" }, lvBtns(a, re))];
-    } else side = [h("p", {}, h("b", {}, "選一位球員來升級")), h("p", {}, `積分賽有上場就 +${QC.GAMEXP} 經驗,輸球也有。`), h("p", {}, "球隊經驗來自贏球和升聯盟,想給誰都可以。"), h("p", { cls: "note" }, "N 練得最快,SSR 最慢。")];
+    } else side = [h("p", {}, h("b", {}, "選一位球員來升級")), h("p", {}, `積分賽有上場就 +${QC.GAMEXP} 經驗,輸球也有。`), h("p", {}, "球隊經驗來自贏球、升聯盟和每日任務,想給誰都可以。"), h("p", { cls: "note" }, "N 練得最快,SSR 最慢。")];
     return h("div", { cls: "two", style: "grid-template-columns:1fr 280px" }, h("div", { cls: "side" }, h("div", { cls: "row" }, h("span", {}, "先發的球員排在前面"), h("span", { cls: "sp" }), pg.nav), h("div", { cls: "cards lvc", style: `grid-template-columns:repeat(${cols},104px)` }, pg.items)), h("div", { cls: "panel side" }, side));
   }
   // 合成:先選主卡,清單就只剩能當材料的卡,再選兩張。被用掉的卡會消失,所以選了誰都標出來
@@ -607,7 +607,7 @@
     const lg = QC.leagueOf(sv.pts), L = QC.LEAGUE[lg], t = QC.teamStat(sv.rec), n = k => t[k] || 0, err = QC.lineError(sv), g = sv.rec.w + sv.rec.l + sv.rec.d, nx = QC.LEAGUE[lg + 1], D = (a, b) => h("div", {}, h("dt", {}, a), h("dd", {}, b));
     // 每個任務只有名稱和進度;同一欄的獎勵都一樣,統一寫在最下面兩格
     const it = (q, v, ok) => h("div", { cls: "q" + (ok ? " ok" : "") }, h("span", {}, q.t), h("b", { "aria-label": ok ? "完成" : null }, ok ? "✓" : `${Math.min(q.n, v)} / ${q.n}`), h("i", { style: `--v:${ok ? 100 : Math.min(1, v / q.n) * 100}%` }));
-    const gift = (t, k, n, ok) => h("p", { cls: "gift " + k }, h("small", {}, ok ? "✓ 已拿到" : t), h("b", {}, `${k === "e" ? "菁英" : "一般"} ${n} 抽`)), gifts2 = (...l) => h("div", { cls: "gifts" }, l);
+    const gift = (t, k, n, ok, xp) => h("p", { cls: "gift " + k }, h("small", {}, ok ? "✓ 已拿到" : t), h("b", {}, `${k === "e" ? "菁英" : "一般"} ${n} 抽`), xp ? h("small", {}, `+${xp} 經驗`) : null), gifts2 = (...l) => h("div", { cls: "gifts" }, l);
     const dt = h("small", {}), wt = h("small", {}), wv = q => sv.tw.v[q.k] || 0;
     const tk = () => { dt.textContent = "剩 " + hm(QC.nextReset(Date.now())); const e = QC.weekEnd(sv.tw.k), x = e - Date.now(); wt.textContent = x >= 864e5 ? `剩 ${Math.floor(x / 864e5)} 天` : "剩 " + hm(e); }; tk(); tmr = setInterval(tk, 5000);
     const lad = h("div", { cls: "lad" }, QC.LEAGUE.map((l, i) => h("div", { cls: i === lg ? "now" : i < lg ? "past" : "" }, h("b", {}, l.n.replace(/(.)棒球聯盟$/, "$1聯盟")), h("span", {}, i === lg ? sv.pts + " 分" : l.at))));
@@ -616,7 +616,7 @@
     return [topbar("出戰", h("span", { cls: "tk" }, "賽季剩 " + left(QC.seasonEnd(sv.season)))), h("div", { cls: "body side ply" }, lad,
       h("div", { cls: "cols" },
         h("div", { cls: "side" }, h("div", { cls: "quest" },
-          h("section", {}, h("h2", {}, "每日任務", dt), QC.quests(sv.td.d).map((q, i) => it(q, sv.td.v[q.k] || 0, sv.td.ok[i])), gifts2(gift("每個送", "g", QC.DAYTK.one), gift(`滿 ${QC.QALL} 個加送`, "e", QC.DAYTK.all, sv.td.all))),
+          h("section", {}, h("h2", {}, "每日任務", dt), QC.quests(sv.td.d).map((q, i) => it(q, sv.td.v[q.k] || 0, sv.td.ok[i])), gifts2(gift("每個送", "g", QC.DAYTK.one, false, QC.QXP), gift(`滿 ${QC.QALL} 個加送`, "e", QC.DAYTK.all, sv.td.all))),
           h("section", {}, h("h2", {}, "每週任務", wt), QC.WEEK.map((q, i) => it(q, wv(q), sv.tw.ok[i])), gifts2(gift("每個送", "e", QC.WEEKTK.one), gift("全部完成加送", "e", QC.WEEKTK.all, sv.tw.all)))),
           h("div", { cls: "rnd" }, h("h2", {}, "練習戰"), QC.LEAGUE.map((l, i) => B(l.n === "大聯盟" ? l.n : l.n.replace(/(棒球)?聯盟$/, ""), () => solo(false, i), "sm", { disabled: !!err, "aria-label": "練習戰:" + l.n })))),
         h("div", { cls: "side" }, h("div", { cls: "panel side rk" }, h("div", { cls: "row" }, h("h2", {}, "積分賽"), h("span", { cls: "sp" }), g || sv.hist.length ? B("球員成績", () => recBox(!g), "sm") : null), up,
