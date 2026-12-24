@@ -358,4 +358,5 @@ textarea { display: block; width: 100%; height: 170px; resize: none; border: 3px
 .dybox .bpick { gap: 3px 9px; flex-wrap: nowrap; } .dybox .bpick > div { font-size: 14px; } .dyr { font-size: 22px; margin: 4px 0; } .dyr b { font-size: 58px; line-height: 1.05; color: #d8372f; }
 .pick3 .dyt { font-variant-numeric: tabular-nums; }
 .scl { min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; gap: 8px; align-content: start; justify-content: center; padding: 5px; margin: -5px; touch-action: none; overscroll-behavior: contain; scrollbar-width: thin; outline: none; } .scl .pc { background: #e4d8bf; } .scl .pc canvas { pointer-events: none; }
-.ords { display: flex; gap: 5px; } .ords .b { flex: auto; padding-left: 4px; padding-right: 4px; white-space: nowrap; } .lvp { flex: 1; } .lvp .row { flex-wrap: nowrap; gap: 6px; } .lvp .row .b { flex: auto; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
+.ords { display: flex; gap: 4px; } .ords .b { flex: auto; min-width: 0; padding-left: 1px; padding-right: 1px; white-space: nowrap; } .lvp { flex: 1; } .lvp .row { flex-wrap: nowrap; gap: 6px; } .lvp .row .b { flex: auto; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
+.lvp .b small { display: block; font-size: 16px; line-height: 1.1; } .lvp .lvh { grid-template-columns: 80px 1fr; } .lvp { padding: 12px 14px; }
