@@ -24,7 +24,7 @@ mark("程式開始");
 
 // 先載入資料層,再確認登入;畫面不等這兩步就先畫出來
 var storeP = (MODE === "firebase"
-  ? import("./split-store-firebase.js?v=20261214").then(function (m) { return m.createFirebaseStore(firebaseConfig); })
+  ? import("./split-store-firebase.js?v=20261224c").then(function (m) { return m.createFirebaseStore(firebaseConfig); })
   : import("./split-store-demo.js?v=20261214").then(function (m) { return m.createDemoStore(); })
 ).then(function (s) { store = s; mark("Firebase 程式就緒"); return s; });
 var ready = storeP.then(function (s) { return s.start(); }).then(function (u) { user = u; mark("登入確認完成"); fillAccount(); return u; });

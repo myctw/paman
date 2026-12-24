@@ -7,6 +7,7 @@
 // game:哪一款遊戲("duel"、"baseball"),隨機配對只會配到同一款遊戲的玩家,也不能用代碼加入別款遊戲的房間
 // 網址加上 &sig=local 時改用同一個瀏覽器的 BroadcastChannel 交換(只在本機測試兩個分頁時用)
 import { firebaseConfig } from "../split-config.js?v=20261216";
+import { guard } from "../app-check.js?v=20261224c";
 
 var ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
 export var ROOM_MS = 5 * 60 * 1000; // 房間 5 分鐘沒開始就關閉
@@ -30,6 +31,7 @@ function firestoreSignal() {
     var V = "https://www.gstatic.com/firebasejs/13.4.0/";
     var [appM, authM, fsM] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
     var app = appM.initializeApp(firebaseConfig, "duel");
+    await guard(app);
     var auth = authM.getAuth(app);
     await authM.signInAnonymously(auth);
     var db = fsM.getFirestore(app), rooms = fsM.collection(db, "duelRooms");

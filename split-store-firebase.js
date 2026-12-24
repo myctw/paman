@@ -18,10 +18,12 @@ import {
   onSnapshot, serverTimestamp, increment, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { PLAN_DAYS, KEEP_DAYS, newCode, newId, pinHash, StoreError, quotaFor } from "./split-store-util.js?v=20261214";
+import { guard } from "./app-check.js?v=20261224c";
 var T = function (k, v) { return window.I18N ? I18N.t(k, v) : k; };
 
-export function createFirebaseStore(config) {
+export async function createFirebaseStore(config) {
   var app = initializeApp(config);
+  await guard(app);
   var auth = getAuth(app);
   // 資料存一份在本機(IndexedDB),第二次打開可以先顯示快取,再背景同步
   var db;
