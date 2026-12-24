@@ -104,7 +104,8 @@ const QC = (() => {
   function addNet(s) { const x0 = s.xp, qs = tally(s, { net: 1 }); return { qs, xp: s.xp - x0 }; }   // 連線對戰打完一場
   function quests(d) { const n = QUEST.length - 1, a = d % n, b = (a + 1 + Math.floor(d / n) % (n - 1)) % n; return [QUEST[0], QUEST[1 + a], QUEST[1 + b], QNET]; }
   const newRec = () => ({ w: 0, l: 0, d: 0, rs: 0, ra: 0, p: {} });  // 積分賽統計;p[球員] = 個人成績
-  const home = c => { if (!c.r) return false; c.r = 0; c.c = 2; return true; };   // 休假回來,狀態一定是「好」。打完一場積分賽就回來;一直沒打的話,換日也會回來
+  // 休假:RESTG 場積分賽不能上場,打完就回來,狀態一定是「好」;一直沒打的話,換日也會回來。c.rg 是還剩幾場(舊存檔沒有這個欄位,當作剩 1 場)
+  const RESTG = 2, restLeft = c => c.r ? c.rg || 1 : 0, home = c => { if (!c.r) return false; c.r = 0; delete c.rg; c.c = 2; return true; };
   function daily(s, now, rnd) {                                      // 換日:補抽卡次數、重擲狀態、休假的人回來。回傳是否換日
     const d = dayKey(now), n = d - s.day; if (n <= 0) return false;
     s.day = d; s.tk.e = Math.max(s.tk.e, Math.min(DAILY.eMax, s.tk.e + DAILY.e * n)); s.tk.g = Math.max(s.tk.g, Math.min(DAILY.gMax, s.tk.g + DAILY.g * n));
@@ -174,7 +175,7 @@ const QC = (() => {
     }
     return true;
   }
-  function rest(s, id) { const c = s.cards.find(x => x.id === id); if (!c || c.r) return false; c.r = s.day; SLOTS.forEach(k => { if (s.line[k] === id) delete s.line[k]; }); return true; }
+  function rest(s, id) { const c = s.cards.find(x => x.id === id); if (!c || c.r) return false; c.r = s.day; c.rg = RESTG; SLOTS.forEach(k => { if (s.line[k] === id) delete s.line[k]; }); return true; }
   function lineError(s) { const l = lineCards(s); const k = SLOTS.find((_, i) => !l[i]); return k ? "「" + (k === "SP" ? "先發投手" : k === "RP" ? "後援投手" : POSN[k]) + "」還沒有人" : l.some(c => c.r) ? "先發名單裡有人在休假" : ""; }
   // 出賽用的隊伍資料(也用來傳給連線對手、放到排行榜)
   const side = s => { const g = k => { const c = s.cards.find(x => x.id === s.line[k]); return { p: c.p, l: lvOf(c), s: starOf(c), c: c.c }; }; return { name: s.name, team: s.team, bats: s.bat.map(k => ({ pos: k, ...g(k) })), sp: g("SP"), rp: g("RP") }; };
@@ -228,7 +229,7 @@ const QC = (() => {
     const now = leagueOf(s.pts), xp0 = s.xp, lv = [], add = (t, n) => { s.xp += n; gets.push([t, n]); }, gets = [], tk = { g: PLAYTK[w], e: 0 };
     if (w === "w") add("贏球", WINXP[leagueOf(before)]); for (; s.up < now; s.up++) add("升上" + LEAGUE[s.up + 1].n, UPXP[s.up + 1]), tk.e += UPTK; s.tk.g += tk.g; s.tk.e += tk.e;
     lineCards(s).forEach((c, i) => { if (!c || (SLOTS[i] === "RP" && !m.box[me][c.p])) return; const n = gain(s, c, GAMEXP); if (n) lv.push(c); });
-    const o = {}, sum = k => Object.values(m.box[me]).reduce((t, o) => t + (o[k] || 0), 0); [["g", 1], ["w", w === "w" ? 1 : 0], ["r", a], ...["h", "hr", "sb", "pso"].map(k => [k, sum(k)])].forEach(([k, n]) => { o[k] = n; }); const qs = tally(s, o), back = s.cards.filter(home).length;
+    const o = {}, sum = k => Object.values(m.box[me]).reduce((t, o) => t + (o[k] || 0), 0); [["g", 1], ["w", w === "w" ? 1 : 0], ["r", a], ...["h", "hr", "sb", "pso"].map(k => [k, sum(k)])].forEach(([k, n]) => { o[k] = n; }); const qs = tally(s, o), back = s.cards.filter(c => c.r && (restLeft(c) > 1 ? (c.rg--, false) : home(c))).length;
     return { w, d: s.pts - before, up: now - leagueOf(before), tk, gets, lv, qs, back, xp: s.xp - xp0 };
   }
   const div = (a, b) => b ? a / b : 0, fmtAvg = v => v >= 1 ? v.toFixed(3) : v.toFixed(3).slice(1);
@@ -598,6 +599,6 @@ const QC = (() => {
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
   return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, lineCards, mates, canPlay, posFit, side, cleanSide, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
