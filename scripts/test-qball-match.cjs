@@ -62,4 +62,16 @@ for (let g = 0; g < 12; g++) { if (g % N !== PART) continue;                    
   let i = 0; while (i++ < 90000 && (a.S().cur.st !== "over" || b.S().cur.st !== "over")) { t[0] += 20; [a, b].forEach((w, k) => { q[k].sort((x, y) => x[0] - y[0]); while (q[k].length && q[k][0][0] <= t[0]) w.sb.net.onmessage(JSON.parse(q[k].shift()[1])); act(w, 200); w.tick(20, i % 6);   /* 連線只比對結果,每六格畫一次就好 */ if (w.S().cur.st === "ready" && w.M().half !== w.S().me && w.M().sides[w.S().me].en < 40 && w.M().sides[w.S().me].pit === "sp" ) w.run("D.sub()"); }); }
   const sig = w => JSON.stringify(w.run("(m => [m.sides.map(s => [s.score, s.line, s.idx, s.pit, s.pn, s.abs]), m.inn, m.half, m.box])(D.M())")); if (sig(a) !== sig(b)) fail("兩邊比賽結果不同", g + "\n" + sig(a).slice(0, 300) + "\n" + sig(b).slice(0, 300)); if (i >= 90000) fail("連線比賽卡住", g + a.S().cur.st + "/" + b.S().cur.st); nets++;
 }
+// 打擊練習:一直投、不會出局或換局,統計要跟每一球的結果相同,中途可以換聯盟和球種;不寫任何成績
+if (PART < 4) {
+  const w = world(1300 + PART), r = w.run("Math.random"); w.sb.A = mk(w, PART, "練"); w.run(`{ const m = QC.newMatch(A, QC.npcSide(1, 5, Math.random)); m.sides[0].idx = ${PART * 2}; QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, match: m, me: 0, lg: 1, bp: 1 }); }`);
+  const S = w.S(), my = { n: 0, h: 0, hr: 0 }, ty = new Set(), HR = w.run("QC.HITS"); let balls = 0, pq = null, plan = null, i = 0;
+  while (balls < 260 && i++ < 90000) {
+    const q = S.cur, M = w.M(); if (q !== pq) { pq = q; plan = null; if (balls === 100) w.run("D.bpSet({ type: 'CB' })"); if (balls === 180) { w.run("D.bpSet({ lg: 4, type: 'RND' })"); pq = S.cur; } }
+    if (M.half !== 0 || M.o || M.b || M.s || M.inn !== 1 || M.sides[0].idx !== PART * 2 || M.bases.some(b => b != null)) fail("打擊練習的比賽狀態跑掉", JSON.stringify([M.half, M.o, M.b, M.s, M.sides[0].idx]));
+    if (q.st === "fly" && !q.sw) { if (plan == null) plan = r() < .8 ? q.fly - 110 + (r() - .5) * 120 : 1e9; if (w.now() - S.off - q.t0 >= plan) { S.cx = q.pt.x + (r() - .5) * .7; S.cy = q.pt.y + (r() - .5) * .7; w.run(`D.swing(${r() < .3 ? 1 : 0})`); } }
+    w.tick(20, i % 8); const z = S.cur; if (z.ev && !z.seen) { z.seen = 1; balls++; ty.add(z.pt.type); if (balls > 102 && balls < 178 && z.pt.type !== "CB") fail("練習的球種不對", z.pt.type); if (z.pt.hb) fail("練習投到人"); if (z.sw) { my.n++; if (z.ev.k === "play" && HR[z.ev.play.kind]) my.h++; if (z.ev.k === "play" && z.ev.play.kind === "hr") my.hr++; if (!S.bp.fb.s) fail("練習沒有回饋"); } if (["n", "h", "hr"].some(k => my[k] !== S.bp[k])) fail("練習統計不對", JSON.stringify([my, S.bp])); }
+  }
+  if (balls < 260) fail("打擊練習卡住", balls + S.cur.st); if (ty.size < 6) fail("隨機沒有投出六種球", [...ty].join()); if (S.lg !== 4 || w.M().sides[1].npc !== 4) fail("練習換聯盟沒有生效"); if (Object.keys(w.M().box[0]).length) fail("練習寫進成績"); w.run("D.bpClear()"); if (S.bp.n || S.bp.fb) fail("重置沒有清掉"); if (!my.h) fail("練習都打不到"); kinds.練習球 = balls; kinds.練習揮棒 = my.n; kinds.練習安打 = my.h; kinds.練習全壘打 = my.hr;
+}
 console.log(`第 ${PART + 1} 份:對電腦共 ${n} 次換球,連線 ${nets} 場,${((Date.now() - t0) / 1000).toFixed(1)} 秒`); console.log(Object.entries(kinds).map(([k, v]) => k + ":" + v).join(" ")); process.exitCode = bad ? 1 : 0;
