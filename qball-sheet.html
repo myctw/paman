@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Q 版棒球 基本圖</title>
+<style>
+  :root { --ink: #2b2230; --paper: #fff6e4; --grass: #7cc254; --red: #e8483f; --sky: #bfe6f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 4px; font-weight: 900; }
+  h2 { font-size: 21px; margin: 44px 0 4px; font-weight: 900; }
+  p { margin: 0 0 14px; max-width: 62ch; }
+  canvas { display: block; width: 100%; }
+  .turn { background: var(--sky); border-radius: 20px; overflow: hidden; }
+  .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .grid.big { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  figure { margin: 0; text-align: center; font-weight: 700; font-size: 15px; }
+  figure canvas { border-radius: 16px; margin-bottom: 4px; }
+  .faces canvas { background: #ffe7b8; }
+  .poses canvas { background: #a9d98a; }
+  .team canvas { background: #cfe9f5; }
+  small { display: block; font-weight: 400; font-size: 13px; line-height: 1.4; }
+  .scenes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); justify-items: center; }
+  .scenes figure { width: 100%; max-width: 360px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Q 版棒球 基本圖</h1>
+  <p>眼睛固定是兩個點,嘴巴是一條線。情緒靠眉毛、嘴巴和臉色表現。</p>
+  <div class="turn"><canvas id="turn"></canvas></div>
+
+  <h2>表情</h2>
+  <div class="grid faces" id="faces"></div>
+
+  <h2>動作</h2>
+  <div class="grid big poses" id="poses"></div>
+
+  <h2>隊員</h2>
+  <p>同一套身體,換眉毛粗細、髮色、膚色、體型和臉上的小特徵。</p>
+  <div class="grid big team" id="team"></div>
+
+  <h2>遊戲畫面示意</h2>
+  <div class="scenes">
+    <figure><canvas id="s1"></canvas>打擊:投手、打者的表情會隨球數改變</figure>
+    <figure><canvas id="s2"></canvas>關鍵時刻:表情特寫</figure>
+  </div>
+</main>
+<script src="qball-art.js?v=22"></script>
+<script>
+const DPR = Math.max(2, window.devicePixelRatio || 1), $ = id => document.getElementById(id);
+function cv(el, w, h) { el.width = w * DPR; el.height = h * DPR; el.style.aspectRatio = w + "/" + h; const c = el.getContext("2d"); c.scale(DPR, DPR); return c; }
+function cell(box, w, h, name, note, paint) {
+  const f = document.createElement("figure"), k = document.createElement("canvas"); f.append(k, name);
+  if (note) { const s = document.createElement("small"); s.textContent = note; f.append(s); }
+  $(box).append(f); k.setAttribute("role", "img"); k.setAttribute("aria-label", name); paint(cv(k, w, h));
+}
+
+// 正面、側面、背面
+{ const w = 640, h = 270, c = cv($("turn"), w, h);
+  c.fillStyle = "#8fce66"; c.fillRect(0, 205, w, h);
+  QB.draw(c, 110, 236, 1.75, { face: "smirk", num: 7 });
+  QB.draw(c, 250, 236, 1.75, { face: "normal", num: 7, turn: .8 });
+  QB.draw(c, 390, 236, 1.75, { back: true, num: 7 });
+  QB.draw(c, 530, 236, 1.75, { face: "focus", num: 11, team: "blue" }); }
+
+Object.keys(QB.FACE).forEach(k => cell("faces", 104, 104, QB.FACE[k].n, "", c => QB.face(c, 52, 66, 1.05, { face: k })));
+
+[["ready", "focus", "準備打擊"], ["swing", "fire", "揮棒"], ["bunt", "nervous", "短打"], ["run", "focus", "跑壘"], ["slide", "angry", "滑壘"], ["cheer", "joy", "慶祝"], ["down", "sad", "被三振"],
+ ["set", "normal", "投手準備", "blue"], ["windup", "focus", "抬腿", "blue"], ["throw", "fire", "投球", "blue"], ["field", "focus", "守備", "blue"], ["jump", "joy", "接殺", "blue"], ["crouch", "smirk", "捕手", "blue"],
+ ["strike", "focus", "裁判:好球", "ump"], ["out", "angry", "裁判:出局", "ump"]]
+.forEach(([pose, face, name, team]) => cell("poses", 160, 160, name, "", c => QB.draw(c, pose === "throw" ? 88 : pose === "slide" ? 80 : pose === "swing" ? 68 : 78, 146, 1.06, { pose, face, team: team || "red", num: team === "ump" ? null : 7 })));
+
+[["第 1 棒", "細眉、跑得快", { face: "smirk", brow: 2.6, hair: 1, build: .9, num: 1 }], ["第 2 棒", "雀斑、愛笑", { face: "happy", hair: 2, mark: "freckle", num: 4 }],
+ ["第 3 棒", "膚色深、認真", { face: "focus", skin: 2, num: 9 }], ["第 4 棒", "粗眉、力氣大", { face: "angry", brow: 6.5, build: 1.25, num: 55 }],
+ ["老將", "白髮、鬍渣", { face: "tired", hair: 3, mark: "beard", skin: 1, num: 38 }], ["新人", "常常緊張", { face: "nervous", brow: 3, hair: 1, build: .9, num: 99 }],
+ ["王牌投手", "鼻子貼膠布", { face: "focus", mark: "tape", team: "blue", brow: 4.6, num: 18 }], ["捕手", "壯壯的、穩重", { face: "normal", team: "blue", build: 1.25, brow: 5, skin: 1, num: 2 }]]
+.forEach(([n, note, o]) => cell("team", 150, 140, n, note, c => QB.draw(c, 75, 127, 1.12, o)));
+
+// ---------- 遊戲畫面 ----------
+const INK = QB.INK, W = 360, H = 600;
+function txt(c, s, x, y, z, col, ol = INK, w = z * .24) { c.font = `900 ${z}px system-ui,"Microsoft JhengHei",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; if (w) { c.strokeStyle = ol; c.lineWidth = w; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); }
+function shape(c, pts, fill, w = 2.4) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fillStyle = fill; c.fill(); if (w) { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = "round"; c.stroke(); } }
+function field(c) {
+  c.fillStyle = "#9fdcf5"; c.fillRect(0, 0, W, H);
+  [[70, 78, 1], [285, 66, .8]].forEach(([x, y, s]) => { c.fillStyle = "#fff"; [[0, 0, 24, 9], [-10, -7, 12, 9], [8, -9, 14, 11]].forEach(e => { c.beginPath(); c.ellipse(x + e[0] * s, y + e[1] * s, e[2] * s, e[3] * s, 0, 0, 7); c.fill(); }); });
+  // 看台:一排排只有兩點一線的觀眾
+  c.fillStyle = "#e79a6a"; c.fillRect(0, 108, W, 66);
+  const cols = ["#ffdcb8", "#f3c08f", "#ffdcb8", "#c98a5a"], hats = ["#e8483f", "#2f7fd6", "#ffd84d", "#fff", "#e8483f"];
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 17; i++) { const x = i * 22 + (r % 2) * 11 + 2, y = 120 + r * 18, k = i * 7 + r * 3; c.fillStyle = hats[k % 5]; c.beginPath(); c.roundRect(x - 8, y + 5, 16, 14, 5); c.fill(); c.fillStyle = cols[k % 4]; c.beginPath(); c.arc(x, y, 7.4, 0, 7); c.fill(); c.fillStyle = hats[(k + 2) % 5]; c.beginPath(); c.arc(x, y - 1.5, 7.4, Math.PI, 0); c.fill(); c.fillStyle = INK; c.fillRect(x - 3.6, y + .6, 1.6, 1.8); c.fillRect(x + 2, y + .6, 1.6, 1.8); c.fillRect(x - 1.8, y + 4, 3.6, 1.1); }
+  shape(c, [[-4, 172], [W + 4, 172], [W + 4, 192], [-4, 192]], "#2f8f5b");
+  c.fillStyle = "#7cc254"; c.fillRect(0, 193, W, H);
+  c.fillStyle = "#8ed066"; for (let i = -5; i < 6; i += 2) { c.beginPath(); c.moveTo(180 + i * 16, 193); c.lineTo(180 + (i + 1) * 16, 193); c.lineTo(180 + (i + 1) * 95, H); c.lineTo(180 + i * 95, H); c.fill(); }
+  // 內野紅土、草皮、投手丘、本壘
+  c.fillStyle = "#dd9b62"; c.beginPath(); c.moveTo(180, 560); c.lineTo(-60, 300); c.quadraticCurveTo(180, 170, 420, 300); c.fill();
+  c.fillStyle = "#7cc254"; c.beginPath(); c.moveTo(180, 500); c.lineTo(20, 316); c.lineTo(180, 262); c.lineTo(340, 316); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-60, 285); c.lineTo(180, 548); c.lineTo(420, 285); c.stroke();
+  c.fillStyle = "#dd9b62"; c.beginPath(); c.ellipse(180, 330, 48, 13, 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(180, 548, 215, 62, 0, 0, 7); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = 3; [[[64, 516], [134, 516], [122, 580], [34, 580]], [[226, 516], [296, 516], [326, 580], [238, 580]]].forEach(q => { c.beginPath(); q.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.stroke(); });
+  shape(c, [[156, 536], [204, 536], [210, 550], [180, 562], [150, 550]], "#fff");
+  [[180, 256, 7], [26, 312, 8], [334, 312, 8]].forEach(([x, y, r]) => shape(c, [[x - r, y], [x, y - 4], [x + r, y], [x, y + 4]], "#fff", 1.6));
+}
+function hud(c, a, b) {
+  c.fillStyle = INK; c.beginPath(); c.roundRect(10, 12, W - 20, 42, 12); c.fill();
+  txt(c, "3 局上", 48, 33, 15, "#fff", INK, 0);
+  c.fillStyle = "#e8483f"; c.beginPath(); c.roundRect(92, 18, 78, 30, 8); c.fill(); c.fillStyle = "#2f7fd6"; c.beginPath(); c.roundRect(176, 18, 78, 30, 8); c.fill();
+  txt(c, "麻糬 " + a, 131, 33, 16, "#fff", INK, 0); txt(c, "海苔 " + b, 215, 33, 16, "#fff", INK, 0);
+  [["#ffd84d", 2, 26], ["#7ee08a", 3, 40]].forEach(([k, n, y], r) => { for (let i = 0; i < 3 - (r ? 0 : 1); i++) { c.fillStyle = i < n ? k : "#5a5063"; c.beginPath(); c.arc(284 + i * 15, y, 5, 0, 7); c.fill(); } });
+}
+{ const c = cv($("s1"), W, H); field(c); hud(c, 2, 2);
+  [[68, 222, "smirk"], [180, 214, "normal"], [292, 222, "happy"]].forEach(([x, y, f]) => QB.draw(c, x, y, .38, { pose: "field", face: f, team: "blue" }));
+  [[36, 306, "focus", 0], [120, 266, "nervous", 1], [240, 266, "focus", 2], [322, 306, "smirk", 0]].forEach(([x, y, f, skin]) => QB.draw(c, x, y, .56, { pose: "field", face: f, team: "blue", skin }));
+  QB.draw(c, 180, 334, .95, { pose: "windup", face: "nervous", team: "blue", num: 18, brow: 4.6, mark: "tape" });
+  c.strokeStyle = "rgba(255,255,255,.95)"; c.fillStyle = "rgba(255,255,255,.2)"; c.lineWidth = 3; c.beginPath(); c.roundRect(135, 392, 102, 114, 10); c.fill(); c.stroke();
+  c.lineWidth = 1.4; c.setLineDash([5, 5]); c.beginPath(); [169, 203].forEach(x => { c.moveTo(x, 394); c.lineTo(x, 504); }); [430, 468].forEach(y => { c.moveTo(137, y); c.lineTo(235, y); }); c.stroke(); c.setLineDash([]);
+  QB.draw(c, 76, 560, 1.75, { pose: "ready", face: "fire", num: 55, brow: 5.5 });
+  QB.draw(c, 292, 600, 1.05, { pose: "crouch", back: true, team: "blue", noGlove: 1 });
+}
+{ const c = cv($("s2"), W, H), band = (y0, y1, y2, y3, col, light) => {
+    c.save(); c.beginPath(); c.moveTo(0, y0); c.lineTo(W, y1); c.lineTo(W, y3); c.lineTo(0, y2); c.closePath(); c.fillStyle = col; c.fill(); c.clip();
+    const my = (y0 + y1 + y2 + y3) / 4; c.fillStyle = light; for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; c.beginPath(); c.moveTo(W / 2, my); c.lineTo(W / 2 + Math.cos(a) * 500, my + Math.sin(a) * 500); c.lineTo(W / 2 + Math.cos(a + .13) * 500, my + Math.sin(a + .13) * 500); c.fill(); } };
+  field(c);
+  band(56, 20, 318, 268, "#ffc93c", "#ffe08a"); QB.face(c, 180, 182, 3, { face: "joy", team: "red", hat: "helmet", brow: 5.5 }); c.restore();
+  band(338, 288, 600, 600, "#5b8fd9", "#7fabe8"); QB.face(c, 180, 478, 3, { face: "shock", team: "blue", brow: 4.6, mark: "tape" }); c.restore();
+  c.strokeStyle = INK; c.lineWidth = 5; [[56, 20], [318, 268], [338, 288]].forEach(([a, b]) => { c.beginPath(); c.moveTo(0, a); c.lineTo(W, b); c.stroke(); });
+  c.save(); c.translate(180, 306); c.rotate(-.14); txt(c, "全壘打!", 0, 0, 62, "#fff", "#fff", 0); txt(c, "全壘打!", 0, 0, 62, "#e8483f", INK, 15); c.lineWidth = 6; c.strokeStyle = "#fff"; c.strokeText("全壘打!", 0, 0); c.fillStyle = "#e8483f"; c.fillText("全壘打!", 0, 0); c.restore();
+}
+</script>
+<div id="demo" style="position:fixed;inset:0;background:#1a1230;z-index:9;display:none;align-items:center;justify-content:center"><div id="stg" style="position:relative;width:960px;height:540px;overflow:hidden"></div></div>
+<div style="position:fixed;right:14px;bottom:14px;z-index:10;display:flex;gap:8px;font:700 16px sans-serif">抽卡動畫預覽:<button data-r="1">N、R</button><button data-r="2">SR</button><button data-r="3">SSR</button></div>
+<script src="qball-bg.js?v=22"></script><script src="qball-anim.js?v=22"></script>
+<script>
+document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { const d = document.getElementById("demo"), g = document.getElementById("stg"); d.style.display = "flex"; g.style.transform = "scale(" + Math.min(innerWidth / 960, innerHeight / 540) + ")"; g.style.flex = "none"; g.replaceChildren(QBA.play({ W: 960, r: +b.dataset.r, bat: { num: 7 }, team: "O", snd() {}, done() { d.style.display = "none"; } }).el); });
+</script>
+</body>
+</html>
