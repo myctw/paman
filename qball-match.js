@@ -119,7 +119,7 @@ const QM = (() => {
   }
 
   function throwPitch(pt) {                                          // 開始投一球(抬腿 → 出手)
-    const q = S.cur; if (q.st !== "ready") return; q.pt = pt; q.st = "wind"; q.t0 = now(); q.fly = QC.travel(pt.vel, pt.type, meBat() || S.net ? (S.net ? 1.15 : QC.LEAGUE[S.lg].fly) : 1.25); seal(); QC.usePitch(M);
+    const q = S.cur; if (q.st !== "ready") return; q.pt = pt; q.st = "wind"; q.t0 = now(); q.fly = QC.travel(pt.km); seal(); QC.usePitch(M);
     const p = QC.stealPlan(M); if (meBat()) { if (q.want && p) q.going = p.l; } else if (!S.net && q.plan) q.going = q.plan;
     if (!meBat() && !S.net) { q.sw = QC.npcSwing(M, pt, S.lg, R); } ui();
   }
@@ -189,7 +189,7 @@ const QM = (() => {
     while (S.net && S.inbox.length) {                                // 連線:依序處理對手的訊息
       const m = S.inbox[0]; if (m.t === "abs") { S.inbox.shift(); if (S.last && S.last.n === m.n) { challenge(S.last.side, true); return; } continue; }
       if ((m.a || 0) < S.ac) { S.inbox.shift(); continue; }          // 對方還不知道有人挑戰時做的動作:作廢
-      if (m.t === "p") { if (q.st !== "ready" || !meBat()) break; S.inbox.shift(); const p = m.p || {}, n = (v, z) => Number.isFinite(+v) ? +v : z; if (!QC.PIT[p.type]) p.type = "FB"; throwPitch({ type: p.type, x: clamp(n(p.x, 0), -2, 2), y: clamp(n(p.y, 0), -2, 2), vel: clamp(n(p.vel, 50), 5, 140), km: n(p.km, 130), hb: p.hb ? 1 : 0 }); return; }
+      if (m.t === "p") { if (q.st !== "ready" || !meBat()) break; S.inbox.shift(); const p = m.p || {}, n = (v, z) => Number.isFinite(+v) ? +v : z; if (!QC.PIT[p.type]) p.type = "FB"; throwPitch({ type: p.type, x: clamp(n(p.x, 0), -2, 2), y: clamp(n(p.y, 0), -2, 2), vel: clamp(n(p.vel, 50), 5, 140), km: clamp(n(p.km, 130), 60, 180), hb: p.hb ? 1 : 0 }); return; }
       if (m.t === "ev") { if (q.st !== "wait") break; S.inbox.shift(); if (m.ev.sw && !q.sw) q.sw = { ...m.ev.sw, bx: q.pt.x, by: q.pt.y }; settle(m.ev); return; }
       if (m.t === "pk") { if (q.st !== "ready" || !meBat()) break; S.inbox.shift(); const i = m.i | 0, ok = i >= 0 && i < 3 && M.bases[i] != null, out = ok && R() < QC.pickP(M, i, q.want && leads(q, i)) ? 1 : 0; tx({ t: "pr", out }); startPick(ok ? i : 0, out); return; }
       if (m.t === "bt") { if (!["ready", "wind", "fly", "wait", "pick"].includes(q.st)) break; S.inbox.shift(); q.bunt = !!m.on; q.bt = t; ui(); continue; }

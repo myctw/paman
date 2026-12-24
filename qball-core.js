@@ -188,10 +188,10 @@ const QC = (() => {
   }
 
   // ---------- 積分賽 ----------
-  // lv:電腦球員的水準;fly:你打擊時球飛行時間的倍率;eye/tim/aim:電腦打者選球、時機、瞄準的好壞
+  // lv:電腦球員的水準;eye/tim/aim:電腦打者選球、時機、瞄準的好壞
   const LEAGUE = [
-    { n: "城市棒球聯盟", at: 0, lv: 34, fly: 1.42, eye: .35, tim: 84, aim: .58, win: 30, lose: 10 }, { n: "職棒聯盟", at: 300, lv: 48, fly: 1.27, eye: .5, tim: 77, aim: .54, win: 28, lose: 14 },
-    { n: "日本聯盟", at: 700, lv: 58, fly: 1.14, eye: .62, tim: 71, aim: .5, win: 26, lose: 17 }, { n: "高階聯盟", at: 1200, lv: 69, fly: 1.04, eye: .74, tim: 66, aim: .46, win: 25, lose: 20 }, { n: "大聯盟", at: 1800, lv: 81, fly: .96, eye: .84, tim: 61, aim: .42, win: 25, lose: 22 }];
+    { n: "城市棒球聯盟", at: 0, lv: 34, eye: .35, tim: 84, aim: .58, win: 30, lose: 10 }, { n: "職棒聯盟", at: 300, lv: 48, eye: .5, tim: 77, aim: .54, win: 28, lose: 14 },
+    { n: "日本聯盟", at: 700, lv: 58, eye: .62, tim: 71, aim: .5, win: 26, lose: 17 }, { n: "高階聯盟", at: 1200, lv: 69, eye: .74, tim: 66, aim: .46, win: 25, lose: 20 }, { n: "大聯盟", at: 1800, lv: 81, eye: .84, tim: 61, aim: .42, win: 25, lose: 22 }];
   const WINXP = [60, 80, 100, 130, 160], UPXP = [0, 150, 250, 350, 500];   // 贏一場、每季第一次升上這個聯盟,拿到的球隊經驗
   const leagueOf = pts => { let i = 0; LEAGUE.forEach((l, k) => { if (pts >= l.at) i = k; }); return i; };
   const NPCN = ["夜市", "巷口", "河濱", "港口", "山頂", "車站", "校門", "榕樹下", "菜市場", "燈塔"];
@@ -262,7 +262,8 @@ const QC = (() => {
   }
   const soft = v => v > 99 ? 99 + (v - 99) * .25 : v;                // 球速顯示和跑速:超過 99 之後只慢慢增加,不會超過真人的極限
   const kmh = (vel, type) => Math.round((118 + 42 * soft(vel) / 99) / PIT[type].mul);
-  const travel = (vel, type, fly) => (900 - 330 * vel / 99) * PIT[type].mul * (fly || 1.1);
+  // 球飛到本壘的時間(毫秒):只看畫面上顯示的球速,同樣的時速在哪個聯盟、誰投的都一樣快。真人大約是 66000 / 時速,遊戲放慢成固定的倍數,讓人來得及反應
+  const SPEED = 120000, travel = km => SPEED / km;
   // 投球落點:準確度越低越飄
   const scatter = (ctl, x, y, rnd) => { const s = .08 + .5 * Math.pow(1 - clamp(ctl, 0, 105) / 110, 1.2); return [x + gauss(rnd) * s, y + gauss(rnd) * s]; };
   // 好球帶:x、y 都在 ±1 之間就是畫面上的九宮格。照真實規則,球只要有一部分壓到格子就是好球,完全在格子外面一定是壞球。
