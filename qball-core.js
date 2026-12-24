@@ -264,6 +264,12 @@ const QC = (() => {
     const S = d => ({ ...d, score: 0, line: [], idx: 0, pit: "sp", en: 100, pn: 0, ip: 0, li: 1, pa: 0, abs: ABS, all: [...d.bats, d.sp, d.rp] });
     return { sides: [S(away), S(home)], inn: 1, half: 0, o: 0, b: 0, s: 0, bases: [null, null, null], over: false, box: [{}, {}], own: {}, eo: 0 };   // own:每位跑者是誰的責任;eo:因為失誤少掉的出局數
   }
+  // 比賽進度存成文字、讀回來(積分賽打到一半關掉遊戲,下次接著打)。all 跟 bats、sp、rp 要是同一批物件,讀回來時重接
+  const packMatch = m => ({ ...m, sides: m.sides.map(d => ({ ...d, all: undefined })) });
+  function loadMatch(d) {
+    if (!d || !Array.isArray(d.sides) || d.sides.length !== 2 || !Array.isArray(d.bases) || !Array.isArray(d.box) || !(d.inn >= 1)) return null; const card = c => c && BY[c.p];
+    if (!d.sides.every(x => Array.isArray(x.bats) && x.bats.length === 9 && x.bats.every(card) && card(x.sp) && card(x.rp) && x.bats[x.idx] && (x.pit === "sp" || x.pit === "rp"))) return null; d.sides.forEach(x => { x.all = [...x.bats, x.sp, x.rp]; }); return d;
+  }
   const off = m => m.sides[m.half], def = m => m.sides[1 - m.half];
   const batter = m => off(m).bats[off(m).idx], pitcher = m => def(m)[def(m).pit];
   const bx = (m, sd, p) => m.box[sd][p] = m.box[sd][p] || {}, inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
@@ -621,6 +627,6 @@ const QC = (() => {
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
   return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
