@@ -190,7 +190,7 @@ const QC = (() => {
   // ---------- 積分賽 ----------
   // ez:玩家擊球判定(準心和時機)放寬幾倍,日本聯盟以下比較好打,畫面上看不出來(電腦打者、連線對戰沒有);lv:電腦球員的水準;eye/tim/aim:電腦打者選球、時機、瞄準的好壞
   const LEAGUE = [
-    { n: "城市棒球聯盟", at: 0, lv: 34, ez: 1.3, eye: .35, tim: 84, aim: .58, win: 30, lose: 10 }, { n: "職棒聯盟", at: 300, lv: 48, ez: 1.2, eye: .5, tim: 77, aim: .54, win: 28, lose: 14 },
+    { n: "城市棒球聯盟", at: 0, lv: 34, ez: 1.2, eye: .35, tim: 84, aim: .58, win: 30, lose: 10 }, { n: "職棒聯盟", at: 300, lv: 48, ez: 1.1, eye: .5, tim: 77, aim: .54, win: 28, lose: 14 },
     { n: "日本聯盟", at: 700, lv: 58, ez: 1, eye: .62, tim: 71, aim: .5, win: 26, lose: 17 }, { n: "高階聯盟", at: 1200, lv: 69, ez: 1, eye: .74, tim: 66, aim: .46, win: 25, lose: 20 }, { n: "大聯盟", at: 1800, lv: 81, ez: 1, eye: .84, tim: 61, aim: .42, win: 25, lose: 22 }];
   const WINXP = [60, 80, 100, 130, 160], UPXP = [0, 150, 250, 350, 500];   // 贏一場、每季第一次升上這個聯盟,拿到的球隊經驗
   const leagueOf = pts => { let i = 0; LEAGUE.forEach((l, k) => { if (pts >= l.at) i = k; }); return i; };

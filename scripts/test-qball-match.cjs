@@ -38,7 +38,7 @@ function act(w, skill) {                                              // 假玩�
   else if (q.st === "ready" && r() < .08) { S.ax = (r() - .5) * 2; S.ay = (r() - .5) * 2; w.run("D.doPitch()"); }
 }
 const speed = q => { if (q.spOk) return; q.spOk = 1; kinds.球速 = (kinds.球速 || 0) + 1; if (Math.abs(q.fly * q.pt.km - 120000) > 1) fail("球的動畫速度跟顯示的球速不合", q.pt.km + " km/h " + q.fly.toFixed(0) + " 毫秒"); };   // 不分聯盟、投打、連線,同樣的時速飛行時間要一樣
-const easy = w => { const S = w.S(), q = S.cur, mine = q.sd === S.me; if (!q.sw || q.ezOk) return; q.ezOk = 1; const z = q.sw.ez || 1, want = mine && !S.net ? [1.3, 1.2, 1, 1, 1][S.lg] : 1; if (z !== want) fail("打擊放寬只給玩家、只在低聯盟", [z, want, S.lg, mine, !!S.net].join()); };
+const easy = w => { const S = w.S(), q = S.cur, mine = q.sd === S.me; if (!q.sw || q.ezOk) return; q.ezOk = 1; const z = q.sw.ez || 1, want = mine && !S.net ? [1.2, 1.1, 1, 1, 1][S.lg] : 1; if (z !== want) fail("打擊放寬只給玩家、只在低聯盟", [z, want, S.lg, mine, !!S.net].join()); };
 const t0 = Date.now();
 for (let g = 0; g < 24; g++) { if (g % N !== PART) continue;                                        // 對電腦:24 場
   const w = world(100 + g), lg = g % 5, me = g % 2; const my = mk(w, 0, "我"); w.sb.A = my; w.run(`{ const npc = QC.npcSide(${lg}, 3, Math.random); [...npc.bats, npc.sp, npc.rp].forEach(c => c.lv = 60); D0 = ${me} ? QC.newMatch(npc, A) : QC.newMatch(A, npc); QM.start({ canvas: null || document.createElement("canvas"), box: document.createElement("div"), w: 960, match: D0, me: ${me}, lg: ${lg}, onEnd: () => { ended = true; } }); ended = false }`); if (g % 4 === 1) w.S().auto = true; w.rig = g % 3 === 0;   // 有幾場用自動投球打完
