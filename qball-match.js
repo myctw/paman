@@ -69,7 +69,7 @@ const QM = (() => {
   const tx = o => S.net.send({ ...o, a: S.ac });                     // 連線訊息都帶著「目前挑戰過幾次」:挑戰開始之前送出的動作,對方收到時就作廢
   const seal = () => { if (S.last && !S.last.after) S.last.after = QC.snap(M); };   // 有人做了下一個動作(投球、牽制、換投手):不能再挑戰上一球
   const now = () => S.pause ? S.pause : performance.now() - S.off;
-  const meBat = () => M.half === S.me;
+  const meBat = () => M.half === S.me, ez = () => S.net || !meBat() ? 1 : QC.LEAGUE[S.lg].ez;   // 低聯盟的擊球判定放寬,只給玩家;畫出來的準心圈不變
   function newPitch() { if (S.bp) bpReset(); const o = S.cur, dg0 = o && o.st === "res" && o.r && !o.r.done && o.dg || 0; S.cur = { dg0, st: "ready", sd: M.half, bc: QC.batter(M), pc: QC.pitcher(M), L: QC.batL(M), pL: QC.pitL(M), bunt: false, bt: 0, t0: now(), pt: null, sw: null, ev: null, going: null, want: false, res: null, play: null, moves: [], cut: null, press: 0, lead: null, lt: 0, lon: true, pk: null }; const key = [M.inn, M.half, QC.off(M).idx].join(); if (!S.pk || S.pk.key !== key) S.pk = { key, n: 0 };
     if (!QC.canIn(M)) M.inf = 0; else if (!S.net && meBat()) M.inf = QC.npcIn(M, R);
     if (!S.net && !meBat()) { const p = QC.stealPlan(M), q = S.cur; q.bunt = QC.npcBunt(M, R); if (p && p.k === "sq") { if (q.bunt && M.o < 2) q.plan = p.l; } else if (p) { if (QC.stealP(M, p.l[0]) > .68 && R() < (S.pk.n ? .06 : .14)) q.plan = p.l; if (q.plan || R() < .06) { q.lead = p.l; q.lt = now() + 150; } } }   /* 對手跑者想盜壘時會離壘很遠,偶爾是裝的 */
@@ -157,7 +157,7 @@ const QM = (() => {
     const q = S.cur, s = q.sw, ev = QC.pitchEvent(M, q.pt, s, R, q.going && QC.runSteal(M, q.going, q.pt.type, S.pk.n * .07, R));
     ev.sw = s ? { dt: s.dt, cx: s.cx, cy: s.cy, big: s.big ? 1 : 0, bunt: s.bunt ? 1 : 0 } : null; return ev;
   }
-  function hint(s) { if (!s) return ""; if (s.bunt) return "準心沒對到"; const r = QC.cursorR(QC.batStat(M).con, s.big), d = Math.hypot(s.cx - s.bx, s.cy - s.by) / r; return s.dt < -48 ? "太早揮" : s.dt > 48 ? "太晚揮" : d > .95 ? "準心沒對到" : ""; }
+  function hint(s) { if (!s) return ""; if (s.bunt) return "準心沒對到"; const r = QC.cursorR(QC.batStat(M).con, s.big, s.ez), d = Math.hypot(s.cx - s.bx, s.cy - s.by) / r; return s.dt < -48 ? "太早揮" : s.dt > 48 ? "太晚揮" : d > .95 ? "準心沒對到" : ""; }
   const KT = { single: ["安打！", "good"], double: ["二壘安打！", "good"], triple: ["三壘安打！", "good"], hr: ["全壘打！", "hr"], go: ["滾地球出局", "out"], dp: ["雙殺！", "out"], fc: ["封殺出局", "out"], fo: ["高飛球出局", "out"], lo: ["平飛球接殺", "out"], pop: ["內野高飛出局", "out"], foulout: ["界外接殺", "out"], error: ["守備失誤！", "good"] };
   const stealMsg = s => { const two = s.l.length > 1; return s.l[0] === 2 ? (s.out === 2 ? "強迫取分失敗，本壘觸殺！" : "盜本壘成功，得 1 分！") : s.out < 0 ? (two ? "雙盜壘成功！" : "盜壘成功！") : two ? "雙盜壘，" + (s.out ? "二壘" : "一壘") + "跑者出局！" : "盜壘失敗！"; };
   function settle(ev, redo) {                                              // 收到這一球的結果
@@ -207,7 +207,7 @@ const QM = (() => {
     else if (q.st === "pick") { if (d > 700 && q.pk.out != null) settlePick(); }
     else if (q.st === "wind") { if (d > 850) { q.st = "fly"; q.t0 = t; if (q.going && S.net && meBat()) tx({ t: "go" }); } }
     else if (q.st === "fly") {
-      if (meBat() && q.bunt && !q.sw && d >= q.fly) q.sw = { bunt: 1, cx: S.cx, cy: S.cy, bx: q.pt.x, by: q.pt.y, dt: 0, snd: 1 };
+      if (meBat() && q.bunt && !q.sw && d >= q.fly) q.sw = { bunt: 1, ez: ez(), cx: S.cx, cy: S.cy, bx: q.pt.x, by: q.pt.y, dt: 0, snd: 1 };
       if (meBat() && q.sw && !q.sw.snd) { q.sw.snd = 1; snd("swing"); } const late = meBat() ? (q.sw ? Math.max(0, q.sw.dt) : 150) : q.sw ? Math.max(0, q.sw.dt) : 60;
       if (d >= q.fly + late) { if (meBat() || !S.net) { const ev = decide(); if (S.net) tx({ t: "ev", ev }); settle(ev); } else { q.st = "wait"; } }
     } else if (q.st === "hit") { if (d > 330) { q.st = S.bp ? "res" : "wide"; q.t0 = t; } }
@@ -455,7 +455,7 @@ const QM = (() => {
     u.pick.hidden = !(pit && q.st === "ready" && S.pk && S.pk.n < MAXPICK && M.bases.some(b => b != null)); if (!u.pick.hidden) u.pick.replaceChildren(...[0, 1, 2].filter(i => M.bases[i] != null).map(i => btn("牽制" + "一二三"[i] + "壘", "mt" + (far && q.lead === i ? " warn" : ""), () => doPick(i))));
     u.tip.textContent = bat && q.want && plan && plan.k === "sq" ? "強迫取分：跑者會直接衝本壘，準心一定要對到球" + (QC.drawnIn(M) ? "。對手趨前防守，比較容易在本壘被抓" : "。沒碰到，三壘跑者幾乎會出局") : bat && q.want && plan && plan.k === "ds" && q.st === "ready" ? "雙盜壘：球一投出，一、二壘跑者一起跑" : bat && q.bunt ? "短打：準心對著球就好，不用按。再按一次收回" : bat && q.st === "ready" && QC.drawnIn(M) ? "對手內野趨前防守：強迫取分比較難，強勁的滾地球比較容易穿過去" : bat ? (S.net && q.st === "ready" ? "等對手投球" : S.mouse ? "移動滑鼠瞄準，左鍵巧打、右鍵強打" : "滑動左邊圓盤移動準心，球到時按巧打或強打") : pit && q.st === "ready" ? (far && !u.pick.hidden ? "跑者離壘較遠，可能要盜壘。牽制比較有機會，但不一定抓得到" : low ? (M.sides[S.me].pit === "sp" ? "投手累了，球速和控球都在掉，可以換投手" : "投手累了，球速和控球都在掉") : QC.drawnIn(M) ? "趨前防守：傳本壘比較快，但滾地球比較容易穿過去" : QC.canIn(M) && q.bunt && M.bases[1] != null && M.bases[0] == null ? "打者擺短打，小心強迫取分！可以按「趨前防守」" : S.auto ? "自動投球中，再按一次「自動」就停止" : "選球種，滑動左邊圓盤選落點，再按投球") : "";
   }
-  function swing(big) { const q = S.cur; if (!S || !meBat() || q.st !== "fly" || q.sw) return; if (q.bunt) { q.bunt = false; ui(); } q.sw = { cx: S.cx, cy: S.cy, bx: q.pt.x, by: q.pt.y, big: !!big, dt: now() + SWING - (q.t0 + q.fly) }; }
+  function swing(big) { const q = S.cur; if (!S || !meBat() || q.st !== "fly" || q.sw) return; if (q.bunt) { q.bunt = false; ui(); } q.sw = { ez: ez(), cx: S.cx, cy: S.cy, bx: q.pt.x, by: q.pt.y, big: !!big, dt: now() + SWING - (q.t0 + q.fly) }; }
   function doPitch() { const q = S.cur; if (meBat() || q.st !== "ready") return; const pt = QC.makePitch(M, S.type, S.ax, S.ay, R); if (S.net) tx({ t: "p", p: pt }); throwPitch(pt); }
   function bind() {
     const pos = e => QM.xy ? QM.xy(e) : [e.offsetX, e.offsetY];        // 手指在舞台上的位置(畫面轉 90 度時也對)
