@@ -262,12 +262,18 @@ service cloud.firestore {
         && resource.data.paid == false && request.resource.data.paid == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid']);
     }
-    // Q 版棒球的排行榜:每一季一個集合,大家都看得到,只能寫自己的那一筆
+    // Q 版棒球的排行榜:每一季一個集合(季數跟 qball-core.js 的 seasonKey 一樣,1、4、7、10 月 1 日臺灣 09:00 換季),
+    // 大家都看得到,只能寫自己的那一筆,而且只能寫這一季的,過去的成績不能改。
+    // 開季前寬限 5 分鐘(手機時間不準),結束後寬限 30 分鐘(09:00 前開打、還沒打完的那一場)
+    function seasonStart(k) { return timestamp.date(k / 4, k % 4 * 3 + 1, 1) + duration.value(1, 'h'); }
+    function seasonOpen(k) {
+      return request.time >= seasonStart(k) - duration.value(5, 'm') && request.time < seasonStart(k + 1) + duration.value(30, 'm');
+    }
     match /qballSeasons/{season}/players/{u} {
       allow read: if signedIn();
       allow delete: if signedIn() && request.auth.uid == u;
       allow create, update: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
-        && season.matches('^[0-9]{4}$');
+        && season.matches('^[0-9]{4}$') && seasonOpen(int(season));
     }
     // Q 版棒球的全壘打大賽:每一週一個集合(週數跟 qball-core.js 的 dyWeek 一樣,每週四臺灣 09:00 換週),
     // 只能寫自己的、而且只能寫這一週的,過了就不能改,前三名才不會變
