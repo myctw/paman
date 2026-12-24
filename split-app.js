@@ -30,6 +30,7 @@ var storeP = (MODE === "firebase"
 var ready = storeP.then(function (s) { return s.start(); }).then(function (u) { user = u; mark("登入確認完成"); fillAccount(); return u; });
 var DAY = 864e5;
 
+// 雲端來的字一律要過 esc 才能放進 HTML,ID 也一樣:文件 ID 是寫入的人自己取的
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function say(msg, ms) { if (window.toast) window.toast(msg, ms); }
 function planUrl(code) { var u = new URL(location.pathname, location.origin); u.searchParams.set("code", code); return u.toString(); }
@@ -166,8 +167,8 @@ function drawMine(mine) {
     var box = document.getElementById("mine");
     if (!box) return;
     box.innerHTML = mine.length ? mine.map(function (p) {
-      return '<a class="li" href="?code=' + p.code + '" data-code="' + p.code + '"><div class="main"><b>' + esc(p.name) + " " + statusChip(p) + '</b><span class="small muted">' + T("sp.code") + " " + p.code + (p.mine ? " · " + T("sp.owner") : "") + "</span></div>" +
-        (p.mine ? '<button type="button" class="btn small danger" data-act="del-plan" data-del="' + p.code + '" data-name="' + esc(p.name) + '">' + T("sp.delete") + '</button>' : "") + "</a>";
+      return '<a class="li" href="?code=' + esc(p.code) + '" data-code="' + esc(p.code) + '"><div class="main"><b>' + esc(p.name) + " " + statusChip(p) + '</b><span class="small muted">' + T("sp.code") + " " + esc(p.code) + (p.mine ? " · " + T("sp.owner") : "") + "</span></div>" +
+        (p.mine ? '<button type="button" class="btn small danger" data-act="del-plan" data-del="' + esc(p.code) + '" data-name="' + esc(p.name) + '">' + T("sp.delete") + '</button>' : "") + "</a>";
     }).join("") : '<div class="empty">' + T("sp.noPlans") + '</div>';
 }
 function showErr(el, msg) { el.textContent = msg; el.classList.remove("hidden"); }
@@ -176,7 +177,7 @@ function busy(form, on) { form.querySelectorAll("button,input").forEach(function
 // ---------- 加入 / 認回身分 ----------
 function joinHtml(info) {
   var p = info.plan, full = p.memberCount >= MAX_MEMBERS, ended = left(p) <= 0;
-  var names = info.members.map(function (m) { return '<option value="' + m.id + '">' + esc(m.name) + "</option>"; }).join("");
+  var names = info.members.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + "</option>"; }).join("");
   var newPart = full || ended
     ? '<p class="muted">' + (ended ? T("sp.endedNoJoin") : T("sp.full", {max: MAX_MEMBERS})) + "</p>"
     : '<label class="f"><span class="lbl">' + T("sp.nick") + '</span><input name="nick" maxlength="20" placeholder="' + T("sp.nickPh") + '"></label>' +
@@ -269,7 +270,7 @@ function drawPlan(code, st) {
   var p = st.plan, open = left(p) > 0, isOwner = st.me && st.me === p.owner;
   var keepScroll = scrollY;
   var head = '<section class="card panel"><div class="planhead"><h2>' + esc(p.name) + "</h2>" + statusChip(p) + (p.public ? '<span class="chip">' + T("sp.publicChip") + '</span>' : "") + "</div>" +
-    '<div class="codebox"><span class="small muted">' + T("sp.code") + '</span><span class="code">' + p.code + "</span>" +
+    '<div class="codebox"><span class="small muted">' + T("sp.code") + '</span><span class="code">' + esc(p.code) + "</span>" +
     '<button type="button" class="share" data-act="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>' + T("share.btn") + '</button></div>' +
     (!open ? '<p class="small muted" style="margin:10px 0 0">' + T("sp.endedNote", {n: PLAN_DAYS + KEEP_DAYS}) + "</p>" : "") +
     "</section>";
@@ -297,7 +298,7 @@ function itemsHtml(st, open) {
     var whoSplit = it.split.length === st.members.length ? T("sp.everyone", {n: it.split.length}) : it.split.map(function (id) { return nameOf(st, id); }).join(T("sp.sep"));
     return '<div class="li"><div class="main"><b>' + esc(it.title) + '</b><span class="small muted">' + T("sp.itemLine", {payer: esc(nameOf(st, it.payer)), who: esc(whoSplit)}) + "</span></div>" +
       '<span class="amt">' + fmt(it.amount) + "</span>" +
-      (canEdit ? '<span class="acts"><button type="button" class="btn small" data-act="edit" data-id="' + it.id + '">' + T("sp.edit") + '</button></span>' : "") + "</div>";
+      (canEdit ? '<span class="acts"><button type="button" class="btn small" data-act="edit" data-id="' + esc(it.id) + '">' + T("sp.edit") + '</button></span>' : "") + "</div>";
   }).join("");
   return '<section class="card panel">' + add +
     (st.items.length ? '<p class="small muted" style="margin:0 0 10px">' + T("sp.total", {n: st.items.length, total: fmt(total)}) + "</p>" : "") +
@@ -336,7 +337,7 @@ function membersHtml(st, open, isOwner) {
   var pub = isOwner && open
     ? '<label class="switch" style="margin:14px 0 0"><input type="checkbox" data-act="public"' + (st.plan.public ? " checked" : "") + '><span>' + T("sp.public") + '<br><span class="small muted">' + T("sp.publicSub") + '</span></span></label>'
     : '<p class="small muted" style="margin:14px 0 0">' + T("sp.publicState", {s: st.plan.public ? T("sp.on") : T("sp.off")}) + (isOwner ? "" : T("sp.ownerOnly")) + "</p>";
-  var del = isOwner ? '<div class="btns" style="margin-top:16px"><button type="button" class="btn small danger" data-act="del-plan" data-del="' + st.plan.code + '" data-name="' + esc(st.plan.name) + '">' + T("sp.deletePlan") + '</button></div>' : "";
+  var del = isOwner ? '<div class="btns" style="margin-top:16px"><button type="button" class="btn small danger" data-act="del-plan" data-del="' + esc(st.plan.code) + '" data-name="' + esc(st.plan.name) + '">' + T("sp.deletePlan") + '</button></div>' : "";
   return '<section class="card panel"><h2>' + T("sp.membersH", {n: st.members.length, max: MAX_MEMBERS}) + '</h2><div class="list">' + rows + "</div>" + pub + del + "</section>" +
     (st.me ? accountHtml() : "");
 }
@@ -350,11 +351,11 @@ function openItem(it) {
   document.getElementById("itemErr").classList.add("hidden");
   form.title.value = it ? it.title : "";
   form.amount.value = it ? fmt(it.amount).replace(/,/g, "") : "";
-  form.payer.innerHTML = st.members.map(function (m) { return '<option value="' + m.id + '">' + esc(m.name) + (m.id === st.me ? T("sp.youParen") : "") + "</option>"; }).join("");
+  form.payer.innerHTML = st.members.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + (m.id === st.me ? T("sp.youParen") : "") + "</option>"; }).join("");
   form.payer.value = it ? it.payer : st.me;
   var on = it ? it.split : st.members.map(function (m) { return m.id; });
   document.getElementById("splitWho").innerHTML = st.members.map(function (m) {
-    return '<label><input type="checkbox" name="split" value="' + m.id + '"' + (on.indexOf(m.id) >= 0 ? " checked" : "") + ">" + esc(m.name) + "</label>";
+    return '<label><input type="checkbox" name="split" value="' + esc(m.id) + '"' + (on.indexOf(m.id) >= 0 ? " checked" : "") + ">" + esc(m.name) + "</label>";
   }).join("");
   var old = form.querySelector("[data-act=del]"); if (old) old.remove();
   if (it) {
