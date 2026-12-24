@@ -8,7 +8,7 @@
     "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
     "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
   },
-  "updatedAt": "2026-12-23T20:20:00.000Z",
+  "updatedAt": "2026-12-23T23:51:00.000Z",
   "rates": {
     "USD": {
       "cashBuy": 32.695,
@@ -17,22 +17,22 @@
       "spotSell": 33.17
     },
     "HKD": {
-      "cashBuy": 4.067,
-      "spotBuy": 4.188,
-      "cashSell": 4.271,
-      "spotSell": 4.258
+      "cashBuy": 4.068,
+      "spotBuy": 4.189,
+      "cashSell": 4.272,
+      "spotSell": 4.259
     },
     "GBP": {
-      "cashBuy": 41.07,
-      "spotBuy": 41.965,
-      "cashSell": 43.19,
-      "spotSell": 42.595
+      "cashBuy": 41.02,
+      "spotBuy": 41.915,
+      "cashSell": 43.14,
+      "spotSell": 42.545
     },
     "AUD": {
-      "cashBuy": 21.1,
-      "spotBuy": 21.315,
-      "cashSell": 21.88,
-      "spotSell": 21.66
+      "cashBuy": 21.13,
+      "spotBuy": 21.345,
+      "cashSell": 21.91,
+      "spotSell": 21.69
     },
     "CAD": {
       "cashBuy": 22.55,
@@ -47,16 +47,16 @@
       "spotSell": 25.55
     },
     "CHF": {
-      "cashBuy": 37.42,
-      "spotBuy": 38.03,
-      "cashSell": 38.62,
-      "spotSell": 38.42
+      "cashBuy": 37.44,
+      "spotBuy": 38.05,
+      "cashSell": 38.64,
+      "spotSell": 38.44
     },
     "JPY": {
-      "cashBuy": 0.1953,
-      "spotBuy": 0.2021,
-      "cashSell": 0.2081,
-      "spotSell": 0.2071
+      "cashBuy": 0.1954,
+      "spotBuy": 0.2022,
+      "cashSell": 0.2082,
+      "spotSell": 0.2072
     },
     "ZAR": {
       "cashBuy": null,
@@ -71,10 +71,10 @@
       "spotSell": 3.21
     },
     "NZD": {
-      "cashBuy": 17.31,
-      "spotBuy": 17.64,
-      "cashSell": 18.16,
-      "spotSell": 17.94
+      "cashBuy": 17.32,
+      "spotBuy": 17.65,
+      "cashSell": 18.17,
+      "spotSell": 17.95
     },
     "THB": {
       "cashBuy": 0.8434,
@@ -95,15 +95,15 @@
       "spotSell": null
     },
     "EUR": {
-      "cashBuy": 34.57,
-      "spotBuy": 35.085,
-      "cashSell": 35.91,
-      "spotSell": 35.685
+      "cashBuy": 34.53,
+      "spotBuy": 35.045,
+      "cashSell": 35.87,
+      "spotSell": 35.645
     },
     "KRW": {
-      "cashBuy": 0.023,
+      "cashBuy": 0.02301,
       "spotBuy": null,
-      "cashSell": 0.0269,
+      "cashSell": 0.02691,
       "spotSell": null
     },
     "VND": {
