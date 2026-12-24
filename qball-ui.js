@@ -263,20 +263,20 @@
       QB.draw(c, 58, hh - 12, 1.2, { ...(bat ? P(bat) : QC.PLAYERS[0]).look, team: T.ch, num: (bat ? P(bat) : QC.PLAYERS[0]).num, pose: "ready", hat: "helmet", face: "fire", noShadow: true }); QB.draw(c, w - 56, hh - 12, 1.2, { ...pit.look, team: kk(foe), num: pit.num, pose: "set", hat: "cap", face: "focus", noShadow: true });
       c.save(); c.translate(w - 128, 32); c.strokeStyle = "#fff"; c.lineWidth = 4; c.lineCap = "round"; [[14, -6, 30], [16, 1, 36], [13, 8, 27]].forEach(q => { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[1] - 4); c.stroke(); }); c.beginPath(); c.arc(0, 0, 9, 0, 7); ink(c, "#fff"); c.restore();
     },
-    duel(c, w, hh) {                                                 // 出戰頁的大圖:自己的打者對上別隊投手,上半留給字
+    duel(c, w, hh) {                                                 // 積分賽:自己的打者對上別隊投手,上面留給字
       const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).find(x => P(x).pos !== "P"), p = b ? P(b) : QC.PLAYERS[0], foe = (sv.team + 3) % 6, pit = ace(foe, 3, true), m = w / 2;
-      c.fillStyle = T.light; c.fillRect(0, 0, w, hh); rays(c, m, 150, 16, T.main); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 60, w * .8, 150, 0, 0, 7); c.fill(); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 50, w * .64, 104, 0, 0, 7); c.fill();
-      QB.draw(c, m + 88, hh - 34, 1.7, { ...pit.look, team: kk(foe), num: pit.num, pose: "set", hat: "cap", face: "focus" }); QB.draw(c, m - 78, hh - 20, 1.95, { ...p.look, team: T.ch, num: p.num, pose: "ready", hat: "helmet", face: "fire" });
+      c.fillStyle = T.light; c.fillRect(0, 0, w, hh); rays(c, m, 130, 14, T.main); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 50, w * .8, 118, 0, 0, 7); c.fill(); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 44, w * .64, 82, 0, 0, 7); c.fill();
+      QB.draw(c, m + 62, hh - 22, 1.3, { ...pit.look, team: kk(foe), num: pit.num, pose: "set", hat: "cap", face: "focus" }); QB.draw(c, m - 58, hh - 12, 1.42, { ...p.look, team: T.ch, num: p.num, pose: "ready", hat: "helmet", face: "fire" });
     },
     bat(c, w, hh) {                                                  // 打擊練習:揮棒把球打出去
       const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P")[1], p = b ? P(b) : QC.PLAYERS[0], m = w / 2;
-      c.fillStyle = "#bfe3f5"; c.fillRect(0, 0, w, hh); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 40, w * .8, 86, 0, 0, 7); c.fill();
-      c.strokeStyle = "#fff"; c.lineWidth = 5; c.lineCap = "round"; c.setLineDash([2, 11]); c.beginPath(); c.moveTo(m + 14, 108); c.quadraticCurveTo(m + 50, 84, m + 72, 72); c.stroke(); c.setLineDash([]); QB.ball(c, m + 80, 68, 11); QB.draw(c, m - 34, hh - 8, 1, { ...p.look, team: T.ch, num: p.num, pose: "swing", hat: "helmet", face: "joy", noShadow: true });
+      c.fillStyle = "#bfe3f5"; c.fillRect(0, 0, w, hh); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 46, w * .8, 110, 0, 0, 7); c.fill();
+      c.strokeStyle = "#fff"; c.lineWidth = 5; c.lineCap = "round"; c.setLineDash([2, 11]); c.beginPath(); c.moveTo(m + 34, hh - 78); c.quadraticCurveTo(m + 62, hh - 128, m + 80, hh - 160); c.stroke(); c.setLineDash([]); QB.ball(c, m + 86, hh - 172, 14); QB.draw(c, m - 30, hh - 14, 1.5, { ...p.look, team: T.ch, num: p.num, pose: "swing", hat: "helmet", face: "joy", noShadow: true });
     },
     spar(c, w, hh) {                                                 // 練習戰:跟別隊的球員面對面
       const l = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P"), a = l[2] ? P(l[2]) : QC.PLAYERS[0], foe = (sv.team + 2) % 6, z = ace(foe, 2), m = w / 2;
-      c.fillStyle = "#ffdf7e"; c.fillRect(0, 0, w, hh); rays(c, m, 96, 12, "#f8c84a"); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 40, w * .8, 82, 0, 0, 7); c.fill();
-      QB.draw(c, m - 42, hh - 8, .98, { ...a.look, team: col(sv.team).ch, num: a.num, pose: "stand", hat: "cap", face: "smirk", noShadow: true }); QB.draw(c, m + 42, hh - 8, .98, { ...z.look, team: kk(foe), num: z.num, pose: "stand", hat: "cap", face: "focus", flip: true, noShadow: true });
+      c.fillStyle = "#dff0cf"; c.fillRect(0, 0, w, hh); rays(c, m, 130, 12, "#c3e0ab"); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 46, w * .8, 104, 0, 0, 7); c.fill();
+      QB.draw(c, m - 60, hh - 14, 1.36, { ...a.look, team: col(sv.team).ch, num: a.num, pose: "stand", hat: "cap", face: "smirk", noShadow: true }); QB.draw(c, m + 60, hh - 14, 1.36, { ...z.look, team: kk(foe), num: z.num, pose: "stand", hat: "cap", face: "focus", flip: true, noShadow: true });
     },
     quest(c, ok) {                                                   // 任務板:四格是今天的四個任務,完成的打勾。60 × 101
       c.beginPath(); c.roundRect(4, 12, 52, 84, 8); ink(c, "#b98a5e", 3.5); c.beginPath(); c.roundRect(10, 20, 40, 70, 4); ink(c, "#fffaf0", 2.5); c.beginPath(); c.roundRect(19, 6, 22, 13, 5); ink(c, "#ffd84d", 3);
@@ -648,20 +648,17 @@
       h("section", {}, h("h2", {}, "每週任務", wt), QC.WEEK.map((q, i) => it(q, sv.tw.v[q.k] || 0, sv.tw.ok[i])), gifts2(gift("每個送", "e", QC.WEEKTK.one), gift("全部完成加送", "e", QC.WEEKTK.all, sv.tw.all)))), h("div", { cls: "row" }, B("關閉", close, "go"))));
     const z = setInterval(() => dt.isConnected ? tk() : clearInterval(z), 5000);
   }
-  // 左邊:積分賽的進度,下面兩張圖是練習;右邊整欄是「開始積分賽」,跟主畫面的「出戰」同一側
+  // 上面:聯盟和積分賽的固定資訊,壓成兩列;下面:三種打法一樣大,積分賽在最右邊,跟主畫面的「出戰」同一側
   SC.play = () => {
     const lg = QC.leagueOf(sv.pts), L = QC.LEAGUE[lg], t = QC.teamStat(sv.rec), n = k => t[k] || 0, err = QC.lineError(sv), g = sv.rec.w + sv.rec.l + sv.rec.d, nx = QC.LEAGUE[lg + 1], D = (a, b) => h("div", {}, h("dt", {}, a), h("dd", {}, b));
     const lad = h("div", { cls: "lad" }, QC.LEAGUE.map((l, i) => h("div", { cls: i === lg ? "now" : i < lg ? "past" : "" }, h("b", {}, l.n.replace(/(.)棒球聯盟$/, "$1聯盟")), h("span", {}, i === lg ? sv.pts + " 分" : l.at))));
     // 同一季每個聯盟只送一次:掉下來再升回去不送,所以只在還沒領過時顯示
     const up = !nx ? h("p", { cls: "goal" }, "你已經在最高的聯盟") : [h("p", { cls: "goal" }, "再 ", h("b", {}, nx.at - sv.pts), ` 分升到${nx.n}`), h("i", { cls: "upb", style: `--v:${Math.max(0, Math.min(1, (sv.pts - L.at) / (nx.at - L.at))) * 100}%` }), sv.up > lg ? null : h("p", { cls: "gift e wide" }, h("small", {}, "升級送"), h("b", {}, `菁英 ${QC.UPTK} 抽`))];
-    const cw = (U() - 44) / 2.32, pw = Math.round((cw * 1.32 - 10) / 2) - 8, duel = () => scene(Math.round(cw) - 8, 400, ART.duel, .2, .1);   // 圖照欄位的實際寬度畫,才不會裁到人
-    const prac = (k, t, f) => B([scene(pw, 150, ART[k], .1, .06), h("span", {}, t)], f, "prac", { disabled: !!err });
+    const pw = Math.round((U() - 56) / 3) - 8, card = (k, f, dis, t, ...l) => B([scene(pw, 292, ART[k], .1, .06), h("span", {}, t), ...l.map(x => h("small", {}, x))], f, "pick3" + (k === "duel" ? " start" : ""), { disabled: dis });   // 圖照按鈕的實際寬度畫,才不會裁到人
     return [topbar("出戰", h("span", { cls: "tk" }, "賽季剩 " + left(QC.seasonEnd(sv.season)))), h("div", { cls: "body side ply" }, lad,
-      h("div", { cls: "cols" },
-        h("div", { cls: "side" }, h("div", { cls: "panel side rk" }, h("div", { cls: "row" }, h("h2", {}, "積分賽"), h("span", { cls: "sp" }), g || sv.hist.length ? B("球員成績", () => recBox(!g), "sm") : null), up,
-          h("dl", { cls: "mini" }, D("戰績", g ? `${sv.rec.w}-${sv.rec.l}-${sv.rec.d}` : "–"), D("打擊率", n("ab") ? QC.fmtAvg(n("avg")) : "–"), D("防禦率", n("out") ? n("era").toFixed(2) : "–"))),
-          h("div", { cls: "pracs" }, prac("bat", "打擊練習", askBat), prac("spar", "練習戰", askSolo))),
-        err ? B([duel(), h("span", {}, "補滿先發名單"), h("small", {}, err)], () => go("team"), "start go") : B([duel(), h("span", {}, "開始積分賽"), h("small", {}, `贏 +${L.win} 分起・輸 -${L.lose} 分`), h("small", {}, `贏送 ${QC.PLAYTK.w} 抽・輸也送 ${QC.PLAYTK.l} 抽`)], () => solo(true), "start go")))];
+      h("div", { cls: "info" }, h("div", { cls: "togo" }, up), h("div", { cls: "row" }, h("dl", { cls: "mini" }, D("戰績", g ? `${sv.rec.w}-${sv.rec.l}-${sv.rec.d}` : "–"), D("打擊率", n("ab") ? QC.fmtAvg(n("avg")) : "–"), D("防禦率", n("out") ? n("era").toFixed(2) : "–")), h("span", { cls: "sp" }), g || sv.hist.length ? B("球員成績", () => recBox(!g), "sm") : null)),
+      h("div", { cls: "cards3" }, card("bat", askBat, !!err, "打擊練習", "練揮棒時機"), card("spar", askSolo, !!err, "練習戰", "自己選聯盟"),
+        err ? card("duel", () => go("team"), false, "補滿先發名單", err) : card("duel", () => solo(true), false, "積分賽", `贏 +${L.win} 分起・輸 -${L.lose} 分`, `贏送 ${QC.PLAYTK.w} 抽・輸送 ${QC.PLAYTK.l} 抽`)))];
   };
   // 歷季成績:每一季結算時存下來的,最多 12 季,新的在上面
   function histBox() {
