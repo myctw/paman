@@ -8,7 +8,7 @@
     "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
     "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
   },
-  "updatedAt": "2026-12-24T16:01:00.000Z",
+  "updatedAt": "2026-12-24T16:21:00.000Z",
   "rates": {
     "USD": {
       "cashBuy": 32.64,
@@ -23,10 +23,10 @@
       "spotSell": 4.251
     },
     "GBP": {
-      "cashBuy": 41.08,
-      "spotBuy": 41.975,
-      "cashSell": 43.2,
-      "spotSell": 42.605
+      "cashBuy": 41.11,
+      "spotBuy": 42.005,
+      "cashSell": 43.23,
+      "spotSell": 42.635
     },
     "AUD": {
       "cashBuy": 21.15,
@@ -53,10 +53,10 @@
       "spotSell": 38.48
     },
     "JPY": {
-      "cashBuy": 0.1949,
-      "spotBuy": 0.2017,
-      "cashSell": 0.2077,
-      "spotSell": 0.2067
+      "cashBuy": 0.1948,
+      "spotBuy": 0.2016,
+      "cashSell": 0.2076,
+      "spotSell": 0.2066
     },
     "ZAR": {
       "cashBuy": null,
@@ -71,10 +71,10 @@
       "spotSell": 3.22
     },
     "NZD": {
-      "cashBuy": 17.33,
-      "spotBuy": 17.66,
-      "cashSell": 18.18,
-      "spotSell": 17.96
+      "cashBuy": 17.34,
+      "spotBuy": 17.67,
+      "cashSell": 18.19,
+      "spotSell": 17.97
     },
     "THB": {
       "cashBuy": 0.8453,
