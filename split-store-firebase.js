@@ -18,7 +18,7 @@ import {
   onSnapshot, serverTimestamp, increment, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { PLAN_DAYS, KEEP_DAYS, newCode, newId, pinHash, StoreError, quotaFor } from "./split-store-util.js?v=20261214";
-import { guard } from "./app-check.js?v=20261224c";
+import { guard } from "./app-check.js?v=20261225";
 var T = function (k, v) { return window.I18N ? I18N.t(k, v) : k; };
 
 export async function createFirebaseStore(config) {

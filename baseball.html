@@ -2532,7 +2532,7 @@ $("quitBtn").addEventListener("click", () => { setPause(false); $("pause").hidde
 document.addEventListener("visibilitychange", () => { if (document.hidden && G && !G.net && G.state !== "over") setPause(true); });
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 let PA = null;
-import("./account.js?v=20261224c").then(m => {
+import("./account.js?v=20261225").then(m => {
   PA = m.default;
   PA.mount($("acctBox"), [{ label: T("inn3"), game: "bb3" }, { label: T("inn6"), game: "bb6" }, { label: T("inn9"), game: "bb9" }], (k, v) => I18N.t(k, v), window.toast,
     { shareLabel: T("shareStats"), onShare: st => shareImage(statsCard(st), T("shareStatsTxt")) });
@@ -2563,7 +2563,7 @@ document.addEventListener("selectionchange", () => { if (document.activeElement 
 // ---------- 連線對戰 ----------
 // 投手那一邊決定這一球(球種、位置)傳給打者;打者那一邊判定揮棒、算出結果,再把整個狀態傳回投手。
 // 兩邊都照同樣的狀態換打者、換局,所以畫面一致。連線用動物射擊對決同一套(duel/net.js):WebRTC 直接連線、Firestore 只交換一次連線資訊
-const NET_V = "20261224c", ROOM_MS = 5 * 60 * 1000;
+const NET_V = "20261225", ROOM_MS = 5 * 60 * 1000;
 let netP = null;
 function netMods() {
   if (!netP) netP = Promise.all([import("./duel/net.js?v=" + NET_V), import("./duel/qr.js?v=" + NET_V)]).catch(e => { netP = null; throw e; });

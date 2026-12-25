@@ -2,7 +2,7 @@
 // 所有用到 Firebase 的頁面都要在 initializeApp 之後、getAuth 和 getFirestore 之前 await guard(app)。
 // KEY 是 reCAPTCHA Enterprise 的網站金鑰(公開的,不是密碼)。留空就完全不啟用。
 // 後台按「強制執行」之前,沒通過驗證的連線一樣能用,只會記在統計裡。
-const KEY = "", HOST = "tools.myctw.cc", V = "https://www.gstatic.com/firebasejs/13.4.0/";
+const KEY = "6LcRhlAuAAAAAOLVB-0VepsZZxARhR5_EDd56HgJ", HOST = "tools.myctw.cc", V = "https://www.gstatic.com/firebasejs/13.4.0/";
 const WAIT = 5000, REST = 10 * 60 * 1000;   // 最多等 5 秒;失敗後 10 分鐘內不再試
 
 export async function guard(app) {
