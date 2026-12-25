@@ -61,7 +61,7 @@ function start() {
   starting = (async () => {
     try {
       const [{ firebaseConfig }, { guard }, appM, authM, fsM] = await Promise.all([
-        import("./split-config.js?v=20261214"), import("./app-check.js?v=20261224c"), import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
+        import("./split-config.js?v=20261214"), import("./app-check.js?v=20261225"), import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
       if (!firebaseConfig || !firebaseConfig.apiKey) return;
       const app = appM.getApps().find(a => a.name === "[DEFAULT]") || appM.initializeApp(firebaseConfig);
       await guard(app);
