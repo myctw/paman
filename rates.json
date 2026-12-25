@@ -8,7 +8,7 @@
     "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
     "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
   },
-  "updatedAt": "2026-12-25T12:25:00.000Z",
+  "updatedAt": "2026-12-25T20:05:00.000Z",
   "rates": {
     "USD": {
       "cashBuy": 32.64,
@@ -53,10 +53,10 @@
       "spotSell": 38.5
     },
     "JPY": {
-      "cashBuy": 0.195,
-      "spotBuy": 0.2018,
-      "cashSell": 0.2078,
-      "spotSell": 0.2068
+      "cashBuy": 0.1949,
+      "spotBuy": 0.2017,
+      "cashSell": 0.2077,
+      "spotSell": 0.2067
     },
     "ZAR": {
       "cashBuy": null,
@@ -101,9 +101,9 @@
       "spotSell": 35.675
     },
     "KRW": {
-      "cashBuy": 0.02287,
+      "cashBuy": 0.02305,
       "spotBuy": null,
-      "cashSell": 0.02677,
+      "cashSell": 0.02695,
       "spotSell": null
     },
     "VND": {
