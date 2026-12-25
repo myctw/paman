@@ -11,8 +11,11 @@ const QM = (() => {
   // 音樂跟著局勢:0 平常、1 得點圈有人或兩好三壞、2 最後一局比分接近或滿壘
   const tense = () => { const d = Math.abs(M.sides[0].score - M.sides[1].score), on = M.bases.filter(x => x != null).length; return (M.inn >= QC.INN && d <= 2) || (on === 3 && d <= 4) ? 2 : M.bases[1] != null || M.bases[2] != null || (M.s === 2 && M.b === 3) ? 1 : 0; };
 
-  // 雷鳴隊進攻、二壘或三壘有人:換成他們的應援曲。不管是玩家還是對手,換局或壘上清空就換回來
-  const song = () => M.sides[M.half].team === 2 && (M.bases[1] != null || M.bases[2] != null) ? "thunder" : "match", tune = () => { if (Q) { Q.music(song()); Q.heat(tense()); } };
+  // 比賽音樂:五首洗牌後每半局換一首,全部放過才會重複;最後一局比分接近固定放緊張的 match。
+  // 雷鳴隊進攻、二壘或三壘有人:換成他們的應援曲。不管是玩家還是對手,換局或壘上清空就換回這半局的歌
+  const POOL = ["march", "funk", "surf", "latin", "chip"]; let deck = [], played = "";
+  const nextSong = () => { if (!deck.length) { deck = POOL.slice(); for (let i = deck.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } if (deck[0] === played) deck.push(deck.shift()); } return played = deck.shift(); };
+  const song = () => { const k = M.inn + "-" + M.half; if (S.sk !== k) { S.sk = k; S.song = !S.bp && M.inn >= QC.INN && Math.abs(M.sides[0].score - M.sides[1].score) <= 2 ? "match" : nextSong(); } return M.sides[M.half].team === 2 && !S.bp && (M.bases[1] != null || M.bases[2] != null) ? "thunder" : S.song; }, tune = () => { if (Q) { Q.music(song()); Q.heat(tense()); } };
 
   // ---------- 投影:打擊畫面(低鏡頭)和全景(高鏡頭) ----------
   const near = (x, y) => { const d = Math.max(3, y + 8.33); return { x: W / 2 + x * 400 / d, y: 130 + 2899 / d, s: .92 * Math.pow(26.3 / d, .78), m: 400 / d }; };
@@ -83,7 +86,7 @@ const QM = (() => {
   const farLead = q => !meBat() && q.st === "ready" && !!q.lead && q.lon && q.lead.some(i => M.bases[i] != null);   // 對手的跑者離壘很遠
   function start(o) {
     stop(); S = { bp: o.bp ? { type: "RND", team: o.match.sides[1 - o.me].team, n: 0, h: 0, hr: 0, fb: null, dy: o.derby ? 1 : 0, out: 0, far: 0, goal: o.goal || 0 } : null, co: o.co || null, px: 0, py: 0, me: o.me, lg: o.lg == null ? 1 : o.lg, net: o.net || null, onEnd: o.onEnd, onSave: o.onSave || null, pk: o.pk || null, title: o.title || "", off: 0, pause: 0, cx: 0, cy: 0, ax: 0, ay: 0, type: "FB", box: o.box, inbox: [], ac: 0, n: 0, last: null, cur: null, shake: 0, mouse: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches }; M = o.match; cv = o.canvas; c = cv.getContext("2d"); o.box.replaceChildren(); buildUi(o.box); resize(o.w);
-    S.cur = { st: "intro", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); bind(); keep(); if (S.bp) newPitch(); raf = requestAnimationFrame(loop); if (S.net || S.co) (S.net || S.co.net).onmessage = m => { S.inbox.push(m); };
+    S.cur = { st: "intro", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); bind(); keep(); tune(); if (S.bp) newPitch(); raf = requestAnimationFrame(loop); if (S.net || S.co) (S.net || S.co.net).onmessage = m => { S.inbox.push(m); };
   }
   function stop() { cancelAnimationFrame(raf); if (S && S.unbind) S.unbind(); if (S) S.box.replaceChildren(); S = null; }
   function resize(w) { W = w; const r = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1)); cv.width = Math.round(W * r); cv.height = Math.round(H * r); cv.style.width = W + "px"; cv.style.height = H + "px"; c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); bg = {}; }
