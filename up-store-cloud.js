@@ -14,7 +14,7 @@ import {
   doc, collection, getDoc, getDocs, writeBatch, query, orderBy, limit, serverTimestamp, Timestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { normName, normOpt } from "./up-calc.js?v=20261216";
-import { guard } from "./app-check.js?v=20261225";
+import { guard } from "./app-check.js?v=20261226";
 
 function newId() {
   var a = new Uint8Array(10), s = "";

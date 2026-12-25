@@ -37,7 +37,7 @@
   // ---------- 雲端:存檔和排行榜(跟網站其他頁共用同一個帳號) ----------
   const fbx = () => { const r = A && A.raw(); return r && r.fb && r.user ? { ...r, F: r.fb.fs, db: r.fb.db, uid: r.user.uid } : null; };
   async function cloudInit(test) {                                   // test:檢查用的假帳號
-    try { A = test || (await import("./account.js?v=20261225")).default; await A.start(); } catch (_) { return; }
+    try { A = test || (await import("./account.js?v=20261226")).default; await A.start(); } catch (_) { return; }
     let last = ""; A.onChange(() => { const x = fbx(); if (x && x.uid !== last) { last = x.uid; cloudLoad().then(() => gifts()).then(collect); } nag(); });
   }
   // 主畫面的註冊提醒:還沒用 Google 登入才出現,按 ✕ 後三天內不再顯示,只在「帳號」按鈕留紅點
@@ -829,7 +829,7 @@
       h("div", { cls: "panel", style: "display:grid;grid-template-columns:auto 1fr;gap:22px" }, h("div", { cls: "pad" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0"].map(key)), h("div", { cls: "side", style: "align-items:flex-start" }, h("h2", {}, "輸入編號"), h("div", { cls: "code" }, st.code.padEnd(3, "–")), st.msg && st.who === "join" ? h("p", { cls: st.bad ? "bad" : "" }, st.msg) : h("p", {}, "輸入朋友給你的三碼編號。"), B("加入", join, "go", { disabled: st.code.length !== 3 || !!err || st.busy }))))];
   }
   const vsSet = o => { Object.assign(st, o); if (inLob()) go(screen, true); };
-  function netGo(kind, fn) { leaveNet(); const g = gen; vsSet({ who: kind, busy: true, bad: false, msg: kind === "host" ? "正在建立房間…" : "正在加入…" }); import("./duel/net.js?v=20261225").then(N => { if (g === gen) netCancel = fn(N, { open: c => { if (g === gen) hello(c); else c.close(); }, fail: k => { if (g === gen) { netCancel = null; vsSet({ busy: false, room: null, bad: true, msg: NERR[k] || NERR.err }); } } }); }).catch(() => { if (g === gen) vsSet({ busy: false, bad: true, msg: NERR.nofb }); }); }
+  function netGo(kind, fn) { leaveNet(); const g = gen; vsSet({ who: kind, busy: true, bad: false, msg: kind === "host" ? "正在建立房間…" : "正在加入…" }); import("./duel/net.js?v=20261226").then(N => { if (g === gen) netCancel = fn(N, { open: c => { if (g === gen) hello(c); else c.close(); }, fail: k => { if (g === gen) { netCancel = null; vsSet({ busy: false, room: null, bad: true, msg: NERR[k] || NERR.err }); } } }); }).catch(() => { if (g === gen) vsSet({ busy: false, bad: true, msg: NERR.nofb }); }); }
   const host = () => netGo("host", (N, hh) => { const g = gen; return N.host({ ...hh, ready: c => { vsSet({ room: c, msg: "等朋友加入…" }); setTimeout(() => { if (g === gen && st.room === c && !QM.live()) { leaveNet(); vsSet({ room: null, busy: false, bad: true, msg: "5 分鐘沒有人加入，房間已關閉" }); } }, N.ROOM_MS); }, joined: () => vsSet({ msg: "朋友來了，連線中…" }) }, "qball"); });
   const join = () => netGo("join", (N, hh) => N.join(st.code, hh, "qball"));
   // 搭檔賽:房主組隊、挑對手,傳給隊友後兩邊一起開打。打完連線不斷,兩個人都按「再打一場」就用最新的積分和名單重組一次
