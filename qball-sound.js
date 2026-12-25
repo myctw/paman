@@ -1,5 +1,6 @@
 // 職棒背號王的聲音:音效和音樂都用程式即時演奏,不用下載音檔。
-// 音樂三首:home 主畫面(輕鬆)、match 比賽(緊張,局勢越緊配器越多)、thunder 雷鳴隊二壘或三壘有人時的應援曲。都是自己寫的。兩個音量和靜音開關存在這台裝置。
+// 音樂:home 主畫面(輕鬆)、march funk surf latin chip 五首在比賽中每半局輪換、match 最後一局比分接近時(緊張)、thunder 雷鳴隊二壘或三壘有人時的應援曲。
+// 比賽的歌都會隨局勢加配器。全部是自己寫的。兩個音量和靜音開關存在這台裝置。
 const QS = (() => {
   const KEY = "qbVol", BASE = { m: 60, s: 80 }; let vol = { ...BASE }, last = { ...BASE }, off = false;                       // off = 靜音:音量的數字留著,但什麼都不出聲
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === "object") ["m", "s"].forEach(k => { if (Number.isFinite(v[k])) vol[k] = Math.max(0, Math.min(100, Math.round(v[k]))); }), off = v.off === true; else off = localStorage.getItem("qbMute") === "1"; } catch (_) {}   // 以前關掉音效的人,先幫他打開靜音
@@ -38,8 +39,8 @@ const QS = (() => {
 
   // ---------- 樂器 ----------
   // 一首歌開始時先接好線:dry 直接出去、soft 和 dark 是比較悶的聲音、echo 有回音
-  function rig(cx, out, bpm) {
-    const g = cx.createGain(); g.gain.value = 1.6; g.connect(out); const lp = f => { const q = cx.createBiquadFilter(); q.type = "lowpass"; q.frequency.value = f; q.Q.value = .4; q.connect(g); return q; }, soft = lp(2400), dark = lp(1150), hp = cx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 6500; hp.connect(g);
+  function rig(cx, out, bpm, v = 1) {                               // v 每首歌自己的音量,讓每首聽起來一樣大聲
+    const g = cx.createGain(); g.gain.value = 1.6 * v; g.connect(out); const lp = f => { const q = cx.createBiquadFilter(); q.type = "lowpass"; q.frequency.value = f; q.Q.value = .4; q.connect(g); return q; }, soft = lp(2400), dark = lp(1150), hp = cx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 6500; hp.connect(g);
     const echo = cx.createGain(), dl = cx.createDelay(1), fb = cx.createGain(), wet = cx.createGain(); dl.delayTime.value = 45 / bpm; fb.gain.value = .3; wet.gain.value = .26; echo.connect(g); echo.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(g); return { cx, g, dry: g, soft, dark, hp, echo };
   }
   function note(r, to, type, n, t, d, v, o = {}) {                   // a 起音、s 維持的音量比例、det 走音幾音分、vib 抖音
@@ -115,7 +116,85 @@ const QS = (() => {
       this.tune[bar].forEach(([a, n, l]) => { if (a !== s) return; note(r, "soft", "sawtooth", n, t, q * l, .05, { a: .02, s: .7, vib: 9, det: -5 }); note(r, "soft", "square", bar > 7 ? n - 12 : n, t, q * l, .02, { a: .02, s: .7, det: 5 }); });
     }
   };
-  const SONG = { home, match, thunder };
+  // ---------- 比賽輪播的五首(原創):march 進行曲、funk 放克、surf 衝浪搖滾、latin 熱帶拉丁、chip 電玩 ----------
+  // 和弦用名字寫,轉成 [低音, 三個中音];一首 = A A' B A,主旋律 A 和 B 各八小節
+  const PC = { C: 0, "C#": 1, D: 2, Eb: 3, E: 4, F: 5, "F#": 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
+  const V = l => l.split(" ").map(x => { const [, n, k] = x.match(/^([A-G][#b]?)(m7|m|7|)$/), p = PC[n], m = k[0] === "m" ? 3 : 4, up = k.endsWith("7") ? [m, 7, 10] : [0, m, 7]; return [31 + (p - 7 + 12) % 12, ...up.map(d => 57 + (p + d - 9 + 12) % 12).sort((a, b) => a - b)]; });
+  const form = (ca, cb, a, b) => ({ bars: 32, chords: [...V(ca), ...V(ca), ...V(cb), ...V(ca)], tune: [...parse(a), ...parse(a), ...parse(b), ...parse(a)] });
+  const kick = (r, t, v = .26) => note(r, "dry", "sine", 45, t, .22, v, { fall: 19, ft: .1 }), snare = (r, t, v = .1) => { puff(r, "dry", t, .13, v, 1900); note(r, "dry", "triangle", 55, t, .09, v * .55, { fall: 7 }); }, hat = (r, t, v = .025, d = .03) => puff(r, "hp", t, d, v), clap = (r, t, v = .08) => [0, .011, .023].forEach((d, k) => puff(r, "dry", t + d, .07, v * (1 - k * .2), 1250 + k * 350)), tom = (r, t, n, v = .16) => note(r, "dry", "sine", n, t, .18, v, { fall: 9, ft: .12 });
+  const lead = (z, bar, s, f) => z.tune[bar].forEach(([a, n, l]) => { if (a === s) f(n, l); });
+
+  const march = {                                                    // 樂隊進場:低音號和小鼓踏步,小號主旋律
+    v: 1.14, bpm: 120, swing: 0, ...form("Bb Gm Eb F Bb Gm F7 Bb", "Eb Bb F7 Bb Eb Bb C7 F7",
+      ["0:70:3 4:74:3 8:77:6 14:74:2", "0:79:4 4:77:2 6:74:2 8:70:6", "0:75:3 4:79:3 8:82:6 14:79:2", "0:77:8 8:72:2 10:74:2 12:75:2 14:76:2", "0:77:3 4:74:3 8:70:4 12:74:2 14:77:2", "0:82:4 4:79:2 6:77:2 8:74:6", "0:75:4 4:72:4 8:74:2 10:75:2 12:72:4", "0:70:3 4:70:2 6:70:2 8:70:6"],
+      ["0:79:6 6:77:2 8:75:4 12:79:4", "0:77:6 6:75:2 8:74:8", "0:72:4 4:74:2 6:75:2 8:77:4 12:75:4", "0:74:4 4:77:4 8:82:7", "0:79:6 6:82:2 8:79:4 12:75:4", "0:77:6 6:74:2 8:70:8", "0:72:3 4:76:3 8:79:4 12:82:4", "0:81:4 4:77:2 6:75:2 8:72:2 10:74:2 12:75:2 14:77:2"]),
+    play(r, bar, s, t, q, lv) {
+      const c = this.chords[bar], sec = bar >> 3, i = bar % 8;
+      if (s === 0 || s === 8) { const n = c[0] + (s ? (c[0] > 36 ? -5 : 7) : 0); note(r, "dark", "sawtooth", n, t, q * 2.8, .12); note(r, "dark", "sine", n, t, q * 3, .11); kick(r, t, .22); }
+      if (s === 4 || s === 12 || (s === 14 && lv)) c.slice(1).forEach(n => note(r, "soft", "sawtooth", n, t, q * 1.6, .022, { a: .012 }));
+      if ([4, 7, 12, 14, 15].includes(s) || (lv && s === 10)) puff(r, "dry", t, .08, s % 8 === 4 ? .075 : .04, 2300); if (i === 7 && s >= 8) puff(r, "dry", t, .06, .025 + (s - 8) * .007, 2300);
+      if (s === 0 && i === 0) hat(r, t, .09, .9); else if (s % 8 === 4 && (sec || lv)) hat(r, t, .03, .12);
+      lead(this, bar, s, (n, l) => { note(r, "soft", "sawtooth", n, t, q * l * .9, .046, { a: .018, s: .7, vib: 8, det: -5 }); note(r, "soft", "square", n - 12, t, q * l * .9, .018, { a: .02, s: .7, det: 5 }); if (sec === 1 || sec === 3) note(r, "echo", "sine", n + 12, t, q * l * .8, .026, { a: .02, s: .8 }); });
+      if (lv > 1 && s % 2 === 0) note(r, "soft", "sawtooth", c[3] + 12, t, q * 1.2, .014);
+    }
+  };
+  const funk = {                                                     // 切分低音、短促的吉他刷弦,銅管一問一答
+    v: 1.05, bpm: 106, swing: .1, ...form("Dm7 Dm7 G7 G7 Dm7 Dm7 Bb A7", "Gm7 C7 F Bb Gm7 A7 Dm A7",
+      ["0:74:2 3:72:2 6:74:3 10:69:2 12:72:3", "2:74:2 4:77:3 8:74:2 11:72:1 12:69:4", "0:71:2 3:74:2 6:77:3 10:74:2 12:71:3", "2:74:2 4:71:3 8:67:6", "0:74:2 3:72:2 6:74:3 10:77:2 12:79:3", "2:81:2 4:79:2 6:77:2 8:74:6", "0:77:3 4:74:3 8:70:3 12:74:4", "0:73:3 4:76:3 8:79:2 10:76:2 12:73:4"],
+      ["0:70:6 8:74:4 12:77:4", "0:76:6 6:74:2 8:72:6", "0:69:4 4:72:4 8:77:4 12:76:2 14:74:2", "0:74:10", "0:79:4 4:77:2 6:74:2 8:70:4 12:74:4", "0:73:4 4:76:4 8:81:6", "0:77:2 3:77:2 6:74:3 10:72:2 12:74:4", "0:76:3 4:73:3 8:69:2 10:71:2 12:73:4"]),
+    play(r, bar, s, t, q, lv) {
+      const c = this.chords[bar], sec = bar >> 3, i = bar % 8, b = { 0: 0, 3: 0, 6: 12, 7: 10, 10: 0, 11: 7, 14: 10 }[s];
+      if (b != null) { const n = c[0] + b; note(r, "dark", "sawtooth", n, t, q * (s ? 1.1 : 2), s ? .1 : .13); note(r, "dark", "sine", n, t, q * 1.5, .1); if (b === 12) note(r, "soft", "square", n, t, q * .6, .018); }
+      if ([0, 3, 10].includes(s) || (lv && s === 7)) kick(r, t); if (s === 4 || s === 12) { snare(r, t, .11); if (sec === 2 || lv) clap(r, t, .05); } if (lv && s === 15) snare(r, t, .04); hat(r, t, s % 4 === 2 ? .035 : s % 2 ? .012 : .02, s === 14 ? .12 : .03);
+      if ([2, 5, 6, 9, 13].includes(s)) c.slice(1).forEach((n, k) => note(r, "soft", "square", n + 12, t + k * .004, q * .55, .012));
+      if (sec === 2 && (s === 0 || s === 6)) c.slice(1).forEach(n => note(r, "echo", "triangle", n + 12, t, q * 4, .016));
+      lead(this, bar, s, (n, l) => { note(r, "soft", "sawtooth", n, t, q * l * .85, .044, { a: .014, s: .6, det: -7 }); if (sec === 2) note(r, "soft", "sawtooth", n - 12, t, q * l * .85, .03, { a: .014, s: .6, det: 7 }); if (sec === 3) note(r, "soft", "square", n - 12, t, q * l * .85, .018, { a: .014, s: .6 }); });
+      if (i === 7 && s >= 12) tom(r, t, 57 - (s - 12) * 4, .14); if (lv > 1 && s % 2) note(r, "echo", "triangle", c[1 + (s >> 1) % 3] + 24, t, q, .013);
+    }
+  };
+  const surf = {                                                     // 快節奏:吉他快速撥弦、通鼓,像追著球跑
+    v: 0.88, bpm: 156, swing: 0, ...form("Am Am F G Am Am E7 Am", "Dm Am E7 Am Dm Am B7 E7",
+      ["0:69:2 2:69:2 4:72:2 6:76:4 10:74:2 12:72:4", "0:71:2 2:72:2 4:71:2 6:69:6 12:64:4", "0:69:2 2:69:2 4:72:2 6:77:4 10:76:2 12:72:4", "0:74:4 4:71:4 8:67:4 12:71:4", "0:76:2 2:76:2 4:81:4 8:79:2 10:76:2 12:72:4", "0:74:2 2:76:2 4:74:2 6:72:4 10:71:2 12:69:4", "0:68:4 4:71:4 8:74:4 12:76:4", "0:69:4 4:69:2 6:69:2 8:69:6"],
+      ["0:77:6 6:76:2 8:74:4 12:77:4", "0:76:6 6:74:2 8:72:8", "0:71:4 4:74:4 8:80:4 12:76:4", "0:81:12", "0:77:3 3:77:3 6:81:4 10:79:2 12:77:4", "0:76:3 3:76:3 6:81:4 10:76:2 12:72:4", "0:75:4 4:78:4 8:81:4 12:78:4", "0:80:4 4:76:4 8:74:2 10:76:2 12:71:4"]),
+    play(r, bar, s, t, q, lv) {
+      const c = this.chords[bar], sec = bar >> 3, i = bar % 8;
+      if (s % 2 === 0) { const n = c[0] + [0, 0, 7, 0, 12, 0, 7, 0][s / 2]; note(r, "dark", "triangle", n, t, q * 1.7, .2); note(r, "dark", "sawtooth", n, t, q * 1.3, .05); }
+      if (s === 0 || s === 8 || s === 10) kick(r, t, .24); if (s === 4 || s === 12) snare(r, t); if (s === 6 && (sec === 1 || lv)) snare(r, t, .05); if (s % 2 === 0) hat(r, t, s % 4 ? .032 : .02);
+      if (i === 7 && s >= 8 && s % 2 === 0) tom(r, t, 60 - (s - 8), .2); if (sec === 2 && [0, 3, 6, 11, 14].includes(s)) tom(r, t, s % 2 ? 50 : 46, .1); if (s === 0 && i === 0) hat(r, t, .09, .9);
+      if (s === 2 || s === 6 || s === 10 || s === 14) c.slice(1).forEach((n, k) => note(r, "soft", "sawtooth", n + (lv > 1 ? 12 : 0), t + k * .005, q * 1.1, .017));
+      // 旋律:長音用快速來回撥弦
+      lead(this, bar, s, (n, l) => { const m = sec === 1 ? n - 12 : n; if (l < 4) { note(r, "echo", "triangle", m, t, q * l + .08, .085); note(r, "echo", "sawtooth", m, t, q * l * .8, .016); } else for (let k = 0; k < l; k++) { note(r, "echo", "triangle", m, t + k * q, q * 1.2, k ? .058 : .085); note(r, "echo", "sawtooth", m, t + k * q, q * .7, k ? .009 : .016); } });
+    }
+  };
+  const latin = {                                                    // 熱帶:木琴、康加鼓、響棒
+    v: 0.85, bpm: 112, swing: 0, ...form("G Em C D7 G Em D7 G", "C Bm Am D7 C G Am D7",
+      ["0:71:3 3:74:3 6:79:4 12:76:2 14:74:2", "0:76:3 3:74:1 4:71:4 10:67:2 12:71:4", "0:72:3 3:76:3 6:79:4 12:76:2 14:72:2", "0:74:6 6:72:2 8:69:6", "0:71:3 3:74:3 6:79:4 12:81:2 14:79:2", "0:76:3 3:79:3 6:76:2 8:71:6", "0:72:3 3:69:3 6:74:4 10:72:2 12:69:4", "0:67:3 3:71:3 6:67:6"],
+      ["0:76:6 6:74:2 8:72:3 11:76:5", "0:74:6 6:71:2 8:66:3 11:71:5", "0:72:6 6:71:2 8:69:3 11:72:5", "0:74:3 3:78:3 6:81:8", "0:79:6 6:76:2 8:72:3 11:76:5", "0:74:6 6:71:2 8:67:3 11:71:5", "0:72:3 3:72:3 6:76:4 10:74:2 12:72:4", "0:74:3 3:74:3 6:78:2 8:81:5"]),
+    play(r, bar, s, t, q, lv) {
+      const c = this.chords[bar], sec = bar >> 3, i = bar % 8, two = bar % 2;
+      const b = { 0: 0, 6: 7, 8: 0, 14: 7 }[s]; if (b != null) { const n = c[0] + (b && c[0] > 36 ? -5 : b); note(r, "dark", "triangle", n, t, q * (s % 8 ? 1.8 : 3.5), .23); note(r, "dark", "sine", n, t, q * 3, .07); }
+      if (s === 0 || s === 8) kick(r, t, .18); if ((two ? [4, 8] : [0, 6, 12]).includes(s)) { note(r, "dry", "sine", 98, t, .05, .06); note(r, "dry", "triangle", 91, t, .035, .03); }   // 響棒
+      hat(r, t, s % 4 === 2 ? .028 : .013, .04); const g = { 3: 57, 6: 62, 7: 62, 11: 57, 14: 62, 15: 55 }[s]; if (g) tom(r, t, g, s % 2 ? .08 : .11); if (lv && (s === 4 || s === 12)) clap(r, t, .055); if (i === 7 && s >= 10) tom(r, t, 66 - (s - 10) * 2, .11);
+      if ([0, 3, 6, 10, 12].includes(s)) c.slice(1).forEach(n => note(r, "soft", "triangle", n, t, q * 1.8, s ? .036 : .046));
+      if (sec === 1 || sec === 3 || lv > 1) { if (s % 2 === 0) note(r, "echo", "sine", c[1 + [0, 2, 1, 2, 0, 1, 2, 1][s / 2]] + 12, t, q * 1.6, .026); }
+      lead(this, bar, s, (n, l) => { if (sec === 2) { note(r, "echo", "sine", n, t, q * l, .06, { a: .03, s: .8, vib: 14 }); note(r, "echo", "triangle", n - 12, t, q * l, .022, { a: .03, s: .7 }); } else { note(r, "echo", "sine", n, t, q * l * .5 + .22, .09); note(r, "echo", "triangle", n, t, .12, .04); note(r, "echo", "sine", n + 24, t, .06, .02); } });
+    }
+  };
+  const chip = {                                                     // 老電玩:方波、跑得很快的分散和弦
+    v: 0.89, bpm: 134, swing: 0, ...form("D A Bm G D A G A", "G A F#m Bm G A D A7",
+      ["0:74:2 2:78:2 4:81:4 8:78:2 10:81:2 12:86:4", "0:85:4 4:81:2 6:76:2 8:73:4 12:76:4", "0:74:2 2:78:2 4:83:4 8:81:2 10:78:2 12:74:4", "0:79:6 6:78:2 8:74:4 12:71:4", "0:74:2 2:78:2 4:81:4 8:78:2 10:81:2 12:86:4", "0:85:2 2:86:2 4:85:2 6:81:2 8:76:6", "0:79:3 3:83:3 6:86:4 12:83:4", "0:81:2 4:81:2 8:81:6"],
+      ["0:83:4 4:79:4 8:74:4 12:79:4", "0:81:4 4:76:4 8:73:4 12:76:4", "0:78:4 4:81:4 8:85:4 12:81:4", "0:83:6 6:81:2 8:78:8", "0:79:2 2:81:2 4:83:4 8:86:4 12:83:4", "0:85:2 2:83:2 4:81:4 8:76:4 12:81:4", "0:86:6 6:85:2 8:81:4 12:78:4", "0:76:2 4:76:2 8:79:2 10:78:2 12:76:4"]),
+    play(r, bar, s, t, q, lv) {
+      const c = this.chords[bar], sec = bar >> 3, i = bar % 8;
+      if (s % 2 === 0) note(r, "dark", "square", c[0] + (s % 4 ? 12 : 0), t, q * 1.5, .1); if (s % 4 === 0) note(r, "dark", "sine", c[0], t, q * 3, .1);
+      if (s === 0 || s === 8 || (lv && (s === 6 || s === 14))) kick(r, t, .22); if (s === 4 || s === 12) puff(r, "dry", t, .11, .12, 3000); if (s % 2 === 0) hat(r, t, .02, .02); if (i === 7 && s >= 12) puff(r, "dry", t, .05, .07, 2200);
+      if (sec || lv || i > 3) note(r, "echo", "square", c[1 + s % 3] + 12, t, q * .8, .0085);
+      if (sec === 2 && (s === 0 || s === 6 || s === 12)) c.slice(1).forEach(n => note(r, "soft", "square", n, t, q * 1.6, .015));
+      lead(this, bar, s, (n, l) => { note(r, "echo", "square", n - 12, t, q * l * .85, .032, { a: .004, s: .6, vib: 12 }); if (sec !== 2) note(r, "soft", "triangle", n, t, q * l * .85, .03, { a: .004, s: .6 }); if (sec === 3) note(r, "soft", "square", n, t, q * l * .7, .011, { a: .004, s: .5 }); });
+      if (lv > 1 && s % 4 === 2) note(r, "echo", "square", c[3] + 24, t, q * .5, .009);
+    }
+  };
+  const SONG = { home, match, thunder, march, funk, surf, latin, chip };
 
   // ---------- 播放 ----------
   let want = null, cur = null, heat = 0, timer = 0;
@@ -127,7 +206,7 @@ const QS = (() => {
   }
   function fade() { if (!cur) return; const g = cur.r.g, t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .22); setTimeout(() => g.disconnect(), 2200); cur = null; }
   function play() {
-    if (!ac) return; const name = vol.m && !off ? want : null; if ((cur && cur.name) === (name || undefined) || (!cur && !name)) return; fade(); if (name) { cur = { name, n: 0, lv: heat, t: ac.currentTime + .12, r: rig(ac, mus, SONG[name].bpm) }; tick(); } clearInterval(timer); if (cur) timer = setInterval(tick, 110);
+    if (!ac) return; const name = vol.m && !off ? want : null; if ((cur && cur.name) === (name || undefined) || (!cur && !name)) return; fade(); if (name) { cur = { name, n: 0, lv: heat, t: ac.currentTime + .12, r: rig(ac, mus, SONG[name].bpm, SONG[name].v) }; tick(); } clearInterval(timer); if (cur) timer = setInterval(tick, 110);
   }
   function music(name) { want = name; if (!name || name === "home") heat = 0; play(); }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...vol, off })); } catch (_) {} };
@@ -144,5 +223,5 @@ const QS = (() => {
 
   return { snd, music, hush, mute, muted: () => off, set, get: k => vol[k], toggle(k) { set(k, vol[k] ? 0 : last[k] || BASE[k]); }, heat(n) { heat = n; },
     dbg: { SONG, state: () => ({ want, cur: cur && cur.name, n: cur && cur.n, lv: cur && cur.lv, heat, ac: ac && ac.state, mus: mus && mus.gain.value, sfx: sfx && sfx.gain.value, out: out && out.gain.value, node: out }),
-      async render(name, lv, from, bars, rate = 32000) { const q = 15 / SONG[name].bpm, cx = new OfflineAudioContext(1, Math.ceil((bars * 16 * q + 1) * rate), rate), r = rig(cx, cx.destination, SONG[name].bpm); for (let i = 0; i < bars * 16; i++) step(r, name, from * 16 + i, .02 + i * q, lv); return cx.startRendering(); } } };
+      async render(name, lv, from, bars, rate = 32000) { const q = 15 / SONG[name].bpm, cx = new OfflineAudioContext(1, Math.ceil((bars * 16 * q + 1) * rate), rate), r = rig(cx, cx.destination, SONG[name].bpm, SONG[name].v); for (let i = 0; i < bars * 16; i++) step(r, name, from * 16 + i, .02 + i * q, lv); return cx.startRendering(); } } };
 })();
