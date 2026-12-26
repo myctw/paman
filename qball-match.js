@@ -171,6 +171,8 @@ const QM = (() => {
     ev.sw = s ? { dt: s.dt, cx: s.cx, cy: s.cy, big: s.big ? 1 : 0, bunt: s.bunt ? 1 : 0 } : null; return ev;
   }
   function hint(s) { if (!s) return ""; if (s.bunt) return "準心沒對到"; const r = QC.cursorR(QC.batStat(M).con, s.big, s.ez), d = Math.hypot(s.cx - s.bx, s.cy - s.by) / r; return s.dt < -48 ? "太早揮" : s.dt > 48 ? "太晚揮" : d > .95 ? "準心沒對到" : ""; }
+  // 雙殺是誰傳給誰:照真正的傳球順序,自己踩壘包的人只寫一次
+  const relay = p => [p.by, ...p.thr.filter(z => z.b).map(z => z.rc)].filter((k, i, l) => k !== l[i - 1]).map(k => QC.POSN[k]).join( "→");
   const KT = { single: ["安打！", "good"], double: ["二壘安打！", "good"], triple: ["三壘安打！", "good"], hr: ["全壘打！", "hr"], go: ["滾地球出局", "out"], dp: ["雙殺！", "out"], fc: ["封殺出局", "out"], fo: ["高飛球出局", "out"], lo: ["平飛球接殺", "out"], pop: ["內野高飛出局", "out"], foulout: ["界外接殺", "out"], error: ["守備失誤！", "good"] };
   const stealMsg = s => { const two = s.l.length > 1; return s.l[0] === 2 ? (s.out === 2 ? "強迫取分失敗，本壘觸殺！" : "盜本壘成功，得 1 分！") : s.out < 0 ? (two ? "雙盜壘成功！" : "盜壘成功！") : two ? "雙盜壘，" + (s.out ? "二壘" : "一壘") + "跑者出局！" : "盜壘失敗！"; };
   function settle(ev, redo) {                                              // 收到這一球的結果
@@ -190,7 +192,7 @@ const QM = (() => {
   }
   function endPlay() {                                               // 全景動畫播完,才把結果套進比分
     const q = S.cur, sd = M.half, bc = QC.batter(M), pc = QC.pitcher(M), r = QC.apply(M, { k: "play", play: q.play }), pk = q.play.kind, bt = !!(q.sw && q.sw.bunt), k = pk === "fc" && q.play.tag === 4 ? ["本壘觸殺！"] : bt && r.runs && goes(q, 2) ? ["強迫取分成功！"] : q.play.sac ? ["犧牲觸擊"] : bt && pk === "single" ? ["短打安打！"] : bt && (pk === "pop" || pk === "foulout") ? ["短打小飛球"] : KT[pk], good = !!QC.HITS[q.play.kind] || q.play.kind === "error"; q.r = r; q.st = "res"; q.t0 = now(); q.dur = 1500;
-    q.res = { a: q.play.sf ? "高飛犧牲打" : k[0], c: good || k[0][0] === "強" ? "#ffd84d" : q.play.sac ? "#fff" : "#ff8a78", b: pk === "fc" && q.play.tag === 4 ? (r.runs ? "得 " + r.runs + " 分" : "打者上一壘") : q.play.tag ? ["", "", "二壘", "三壘", "本壘"][q.play.tag] + "觸殺出局" + (r.runs ? "，得 " + r.runs + " 分" : "") : q.play.dbl ? "跑者來不及回壘，雙殺" : r.runs ? "得 " + r.runs + " 分" : q.play.nice ? "漂亮的接殺！" : q.play.inf ? "內野安打" : "" }; snd(q.play.kind === "hr" ? "hr" : (sd === S.me) === good ? "good" : "out");
+    q.res = { a: q.play.sf ? "高飛犧牲打" : k[0], c: good || k[0][0] === "強" ? "#ffd84d" : q.play.sac ? "#fff" : "#ff8a78", b: pk === "fc" && q.play.tag === 4 ? (r.runs ? "得 " + r.runs + " 分" : "打者上一壘") : q.play.tag ? ["", "", "二壘", "三壘", "本壘"][q.play.tag] + "觸殺出局" + (r.runs ? "，得 " + r.runs + " 分" : "") : q.play.dbl ? "跑者來不及回壘，雙殺" : pk === "dp" ? relay(q.play) + (r.runs ? "，得 " + r.runs + " 分" : "") : r.runs ? "得 " + r.runs + " 分" : q.play.near ? "一壘差一步，沒做成雙殺" : pk === "go" && q.play.step && q.play.by === "1B" ? "一壘手自己踩壘包" : q.play.nice ? "漂亮的接殺！" : q.play.inf ? "內野安打" : "" }; snd(q.play.kind === "hr" ? "hr" : (sd === S.me) === good ? "good" : "out");
     if (q.play.kind === "hr") { q.cut = { l: who(bc, sd, { face: "joy", hat: "helmet" }), r: who(pc, 1 - sd, { face: "shock" }), t: r.runs === 4 ? "滿貫全壘打！" : r.runs > 1 ? r.runs + " 分全壘打！" : "全壘打！", sd, sub: q.play.dist + " 公尺" }; q.dur = 2400; }
   }
   // ---------- 搭檔賽:輪到誰,就由誰的裝置決定這個人次的每一件事(電腦的投球、揮棒也是),另一台照著訊息播 ----------
