@@ -160,6 +160,18 @@ const QC = (() => {
   // 所以每多一星要三倍的卡:二星 3 張、三星 9 張、四星 27 張、五星 81 張。材料練過的經驗退回球隊經驗
   const STARN = 3, starOf = c => c.s || 1, isMat = (s, a, c) => c !== a && P(c).r === P(a).r && starOf(c) === starOf(a) && !inLine(s, c.id) && !c.lk;   // lk:玩家鎖定的卡不能當材料(當主卡可以,主卡不會消失)
   function lock(s, id) { const c = s.cards.find(x => x.id === id); if (!c) return null; if (c.lk) delete c.lk; else c.lk = 1; return !!c.lk; }
+  // N 卡一鍵合成:湊得到三星就做三星,不然做二星,都不行是 null。主卡先挑玩家選的球隊、有先發的、星數高的;材料先用別隊的。只算不動存檔,steps 照順序交給 starUp
+  function autoN(s) {
+    const own = c => P(c).t === s.team ? 1 : 0, on = new Set(Object.values(s.line)), n = s.cards.filter(c => P(c).r === 0), pw = new Map(n.map(c => [c, power(c)])), w = [1, 2].map(k => n.filter(c => starOf(c) === k && !on.has(c.id) && !c.lk).sort((x, y) => own(x) - own(y) || spent(x) - spent(y) || pw.get(x) - pw.get(y) || x.id - y.id));
+    const main = n.sort((x, y) => own(y) - own(x) || on.has(y.id) - on.has(x.id) || starOf(y) - starOf(x) || pw.get(y) - pw.get(x) || x.id - y.id);
+    for (const to of [3, 2]) for (const a of main) {
+      if (starOf(a) >= to) continue; const one = w[0].filter(c => c !== a), two = to > 2 ? w[1].filter(c => c !== a).slice(0, 2) : [], low = starOf(a) === 1 ? 2 : 0, mk = to > 2 ? 2 - two.length : 0; if (one.length < low + mk * 3) continue;
+      const use = one.slice(0, low + mk * 3), steps = [], top = two.slice(); let i = 0; if (low) { steps.push([a.id, [use[0].id, use[1].id]]); i = 2; }
+      for (let k = 0; k < mk; k++, i += 3) { steps.push([use[i].id, [use[i + 1].id, use[i + 2].id]]); top.push(use[i]); } if (to > 2) steps.push([a.id, top.map(c => c.id)]);
+      return { a, to, used: [...two, ...use], steps };
+    }
+    return null;
+  }
   // 可以當材料的卡,最捨得用掉的排前面:沒練過的、有重複的、能力低的
   function mats(s, a) { const n = {}; s.cards.forEach(c => { n[c.p] = (n[c.p] || 0) + 1; }); return s.cards.filter(c => isMat(s, a, c)).sort((x, y) => spent(x) - spent(y) || (n[y.p] > 1) - (n[x.p] > 1) || power(x) - power(y) || x.id - y.id); }
   function starUp(s, id, ids) {
@@ -705,6 +717,6 @@ const QC = (() => {
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
   return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
