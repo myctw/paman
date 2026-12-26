@@ -49,7 +49,7 @@ const QC = (() => {
     fans: { n: "百萬球迷", t: "每局第一個打席，對方投手控球下降 10%，我方打者打擊技巧提高 25%。" }, wall: { n: "一壘鐵壁", t: "守一壘時，守備提高 15%，打擊技巧提高 10%。" }
   };
   // open:開放抽 UR 的時間(台灣 2026/12/27 早上 8:00),時間到了 on 自動變成 true,沒到之前機率、保底都照舊。on 可以直接指定 true/false(測試用),設成 null 就回到看時間
-  let urOn = null; const URSET = { open: Date.UTC(2026, 11, 27, 0), at: t => t >= URSET.open, get on() { return urOn == null ? URSET.at(Date.now()) : urOn; }, set on(v) { urOn = v; }, rate: [0, .69, .25, .05, .01], pity: 100 };
+  let urOn = null; const URSET = { open: Date.UTC(2026, 11, 27, 0), at: t => t >= URSET.open, get on() { return urOn == null ? URSET.at(typeof QT === "undefined" ? Date.now() : QT.now()) : urOn; }, set on(v) { urOn = v; }, rate: [0, .69, .25, .05, .01], pity: 100 };
   const URS = [[2, "98", "阿晨", "kam"], [5, "24", "阿憲", "quiet"], [0, "9", "一棒宸", "fans"], [3, "46", "阿國", "wall"]].map(([t, num, nick, sk]) => {
     const b = PLAYERS.find(p => p.t === t && p.num === num && p.r === 3), p = { ...b, i: 5000 + b.who, r: 4, nick, sk, tag: nick, name: TEAMS[t].s + " " + nick, look: sk === "wall" ? { ...b.look, like: { ...b.look.like, mane: "curl" } } : b.look };
     [...KEYS.bat, "men"].forEach(k => { p[k] = clamp(p[k] + BASE[4] - BASE[3], 15, 99); }); return BY[p.i] = p;
@@ -145,6 +145,12 @@ const QC = (() => {
   const newRec = () => ({ w: 0, l: 0, d: 0, rs: 0, ra: 0, p: {} });  // 積分賽統計;p[球員] = 個人成績
   // 休假:RESTG 場積分賽不能上場,打完就回來,狀態一定是「好」;一直沒打的話,換日也會回來。c.rg 是還剩幾場(舊存檔沒有這個欄位,當作剩 1 場)
   const RESTG = 2, restLeft = c => c.r ? c.rg || 1 : 0, home = c => { if (!c.r) return false; c.r = 0; delete c.rg; c.c = 2; return true; };
+  // 存檔的日期跑到未來(以前裝置時鐘調快過):拉回今天,已經拿到的不收回也不重送,明天起照常換日。now 要是伺服器時間,差一分鐘以內不算
+  function fixClock(s, now) {
+    now += 6e4; const d = dayKey(now), w = weekOf(d), y = dyWeek(now), k = seasonKey(now); let ch = false; const cap = (o, q, v) => { if (o && o[q] > v) { o[q] = v; ch = true; } };
+    cap(s, "day", d); cap(s.td, "d", d); cap(s.tw, "k", w); cap(s.si, "d", d); cap(s.wk, "k", w); cap(s.dy, "k", y); if (s.dyp != null) cap(s, "dyp", y - 1); cap(s, "season", k); return ch;
+  }
+  const dayStart = d => d * DAY + HOUR;
   function daily(s, now, rnd) {                                      // 換日:補抽卡次數、重擲狀態、休假的人回來。回傳是否換日
     const d = dayKey(now), n = d - s.day; if (n <= 0) return false;
     s.day = d; s.tk.e = Math.max(s.tk.e, Math.min(DAILY.eMax, s.tk.e + DAILY.e * n)); s.tk.g = Math.max(s.tk.g, Math.min(DAILY.gMax, s.tk.g + DAILY.g * n));
@@ -741,7 +747,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();

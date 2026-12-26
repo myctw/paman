@@ -30,9 +30,9 @@
   function load() { try { const s = JSON.parse(localStorage.getItem(LS)); return okSave(s) ? QC.upgrade(s) : null; } catch (_) { return null; } }
   const okSave = s => !!(s && s.v === 3 && Array.isArray(s.cards) && s.cards.every(c => P(c)) && s.tk && s.rec && s.line);
   function tick() {                                                  // 換日、換季都在這裡處理
-    if (!sv || QM.live()) return; const n = Date.now(); let ch = false; if (QC.daily(sv, n, R)) { ch = true; toast("09:00 重置了，抽卡次數補充完成"); } const r = QC.settle(sv, n, R); if (r) { ch = true; seasonBox(r); } if (ch || sv.season !== QC.seasonKey(n)) { save(); if (screen && !r) go(screen, true); }
+    if (!sv || QM.live() || !QT.ok) return; const n = QT.now(); let ch = QC.fixClock(sv, n); if (QC.daily(sv, n, R)) { ch = true; toast("09:00 重置了，抽卡次數補充完成"); } const r = QC.settle(sv, n, R); if (r) { ch = true; seasonBox(r); } if (ch || sv.season !== QC.seasonKey(n)) { save(); if (screen && !r) go(screen, true); }
   }
-  const left = t => { const s = Math.max(0, Math.floor((t - Date.now()) / 1000)); return s >= 86400 ? Math.floor(s / 86400) + " 天" : Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  const left = t => { const s = Math.max(0, Math.floor((t - QT.now()) / 1000)); return s >= 86400 ? Math.floor(s / 86400) + " 天" : Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
 
   // ---------- 雲端:存檔和排行榜(跟網站其他頁共用同一個帳號) ----------
   const fbx = () => { const r = A && A.raw(); return r && r.fb && r.user ? { ...r, F: r.fb.fs, db: r.fb.db, uid: r.user.uid } : null; };
@@ -272,7 +272,8 @@
 
   // ---------- 畫面切換 ----------
   // UR 開放的那一刻:正停在主畫面或選秀會、沒有開著視窗,就直接換成開放後的樣子
-  { const d = QC.URSET.open - Date.now(); if (d > 0 && d < 2e9) setTimeout(() => { if (sv && (screen === "home" || screen === "draft") && $("modal").hidden && !QM.live()) go(screen, true); }, d + 300); }
+  { let z = 0; const fresh = () => { if (sv && ["home", "draft", "play"].includes(screen) && $("modal").hidden && !QM.live()) go(screen, true); };
+    QT.floor = () => sv ? QC.dayStart(sv.day) : 0; QT.on(first => { tick(); if (first) fresh(); clearTimeout(z); const d = QC.URSET.open - QT.now(); if (d > 0 && d < 2e9) z = setTimeout(fresh, d + 300); }); }
   const SC = {}; function go(k, keep) { cancelAnimationFrame(homeRaf); clearInterval(tmr); if (!keep) st = {}; screen = k; const s = $("screen"); s.className = k; s.replaceChildren(...[].concat(SC[k]())); }
   let st = {};
   const topbar = (t, ...x) => h("div", { cls: "top" }, B("返回", () => { leaveNet(); go(screen === "co" ? "play" : "home"); }, "sm"), h("h1", {}, t), h("span", { cls: "sp" }), ...x);
@@ -290,7 +291,7 @@
     const el = h("div", { cls: "pick" }, h("div", { cls: "hd" }, h("div", {}, h("div", { cls: "tt" }, h("h1", {}, "職棒背號王"), h("strong", {}, "長時間養成的棒球遊戲，沒有課金機制"), who, newsBtn(false)), h("p", {}, "選球隊", h("b", {}, "只影響一開始手上的球員"), "。之後抽卡", h("b", {}, "六隊球員都抽得到"), "，出賽也", h("b", {}, "可以混合不同隊"), "。"))), h("div", { cls: "teams" }, teams), h("div", { cls: "pf" }, adv, next));
     el.sync = () => { const g = gUser(), t = QC.TEAMS[st.t]; adv.hidden = !!g; who.hidden = !g; who.textContent = g ? "已登入：" + g.name : ""; next.disabled = !t; next.textContent = t ? `選${t.n}，下一步` : "先點一支球隊"; next.style.cssText = t ? `--c:${QB.TEAM[t.k].main};--i:${QB.TEAM[t.k].ink}` : ""; }; el.sync(); return el;
   };
-  function begin(i, name, reg) { if (sv) return; const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, Date.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (was.length) sv.was = was; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
+  function begin(i, name, reg) { if (sv) return; const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, QT.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (was.length) sv.was = was; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
   function nameBox(i) {
     const t = QC.TEAMS[i], T = QB.TEAM[t.k], g = gUser(), nm = h("input", { maxlength: 8, value: st.name || (st.name = nick()), "aria-label": "暱稱", autocomplete: "off", enterkeyhint: "done", oninput: () => { st.name = nm.value; } });
     const start = reg => begin(i, st.name, reg);
@@ -329,7 +330,7 @@
       QB.draw(c, m + 58 * q, hh - 22, 1.2 * q, { ...pit.look, team: fk, num: pit.num, pose: "set", hat: "cap", face: "focus" }); QB.draw(c, m - 52 * q, hh - 12, 1.3 * q, { ...p.look, team: T.ch, num: p.num, pose: "ready", hat: "helmet", face: "fire" });
     },
     wkd(c, w, hh) {                                                  // 週末限定賽:依這週的規則換背景和主角
-      c.scale(.6, .6); w /= .6; hh /= .6; const r = QC.wkend(Date.now()).r.k, T = col(sv.team), l = QC.lineCards(sv).filter(Boolean), fast = r === "fast", p = P(l.filter(x => (P(x).pos === "P") === fast)[fast ? 0 : 2] || { p: 0 }), [a, b] = { hr: ["#5b4b9a", "#6f5fb4"], fast: ["#e2603a", "#f0803f"], big: ["#3f9aa8", "#57b3c0"] }[r], m = w / 2;
+      c.scale(.6, .6); w /= .6; hh /= .6; const r = QC.wkend(QT.now()).r.k, T = col(sv.team), l = QC.lineCards(sv).filter(Boolean), fast = r === "fast", p = P(l.filter(x => (P(x).pos === "P") === fast)[fast ? 0 : 2] || { p: 0 }), [a, b] = { hr: ["#5b4b9a", "#6f5fb4"], fast: ["#e2603a", "#f0803f"], big: ["#3f9aa8", "#57b3c0"] }[r], m = w / 2;
       c.fillStyle = a; c.fillRect(0, 0, w, hh); rays(c, m, hh * .6, 14, b); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 52, w * .8, 90, 0, 0, 7); c.fill();
       for (let i = 0; i < 16; i++) { c.save(); c.translate((i * 97 + 20) % w, (i * 61 + 12) % (hh * .75)); c.rotate(i); c.fillStyle = ["#ffd84d", "#ff8f80", "#8fe0c0", "#fff"][i % 4]; c.fillRect(-4, -2, 9, 5); c.restore(); }
       if (fast) { const x = m + 74, y = hh - 70; c.fillStyle = "#ffd24a"; c.beginPath(); c.moveTo(x, y - 15); c.quadraticCurveTo(x - 40, y - 12, x - 62, y + 2); c.quadraticCurveTo(x - 36, y + 12, x, y + 15); c.fill(); QB.ball(c, x, y, 15); } else if (r === "hr") { [[62, 78, 13], [96, 112, 10]].forEach(([x, y, z]) => QB.ball(c, m + x, hh - y, z)); }
@@ -419,7 +420,7 @@
     const best = QC.cast(sv).map(p => ({ p })), cx = IL + (U() - 346) / 2, wk = Math.min(1, (U() - 346) / 664), at = STAND.map(([x, y, z]) => [x * wk, y, z * Math.max(.8, wk)]), big = P(best[0] || { p: 0 });
     const hg = [["g", "一般", QC.DAILY.gMax, "#eec25a", "#b98a5e"], ["e", "菁英", QC.DAILY.eMax, "#a583dc", "#77609c"]].map(q => ({ q, k: canvas(92, 122, () => {}) })), pour = t => hg.forEach(({ q, k }) => glass(k.getContext("2d"), t, sv.tk[q[0]], q[2], q[3], q[4]));
     const paint = t => { homeRaf = requestAnimationFrame(paint); pour(t); if (Date.now() >= bgAt) { old = bgc; t0 = t; bgRnd(); bgc = mk(); } c.setTransform(1, 0, 0, 1, 0, 0); if (old) { const f = Math.min(1, (t - t0) / 900); c.drawImage(old, 0, 0); c.globalAlpha = f; c.drawImage(bgc, 0, 0); c.globalAlpha = 1; if (f === 1) old = null; } else c.drawImage(bgc, 0, 0); c.scale(r, r); const T = col(sv.team), spots = at.slice(0, best.length).map(q => [cx + q[0], q[1], q[2]]); QBS.world(c, bgNow, t, spots); best.map((cd, i) => [cd, i]).reverse().forEach(([cd, i]) => { const p = P(cd), [x, y, k] = spots[i]; QBS.skin(p.look.skin); QB.draw(c, x, y, k, { ...p.look, hat: "cap", ...QBS.act(bgNow, i, t, p.pos === "P", T, p.num, best.length), team: kk(sv.team), num: p.num }); }); }; homeRaf = requestAnimationFrame(paint);
-    const lg = QC.LEAGUE[QC.leagueOf(sv.pts)], day = h("div", { cls: "day" }), tk = () => { day.textContent = `每日重置 ${left(QC.nextReset(Date.now()))} 後・賽季剩 ${left(QC.seasonEnd(sv.season))}`; }; tk(); tmr = setInterval(tk, 1000);
+    const lg = QC.LEAGUE[QC.leagueOf(sv.pts)], day = h("div", { cls: "day" }), tk = () => { day.textContent = `每日重置 ${left(QC.nextReset(QT.now()))} 後・賽季剩 ${left(QC.seasonEnd(sv.season))}`; }; tk(); tmr = setInterval(tk, 1000);
     const err = QC.lineError(sv);
     pour(0); const big2 = (k, t, s, f, cls) => B([pic(k), h("span", {}, t), h("small", {}, s), cls === "hasn" ? redDot("有卡片可以合成") : null], f, cls), sm = (k, t, f) => B([pic(k), h("span", {}, t)], f);
     return [cv, h("div", { cls: "hud" }, questBtn(), h("button", { type: "button", cls: "sand", "aria-label": `選秀會累積次數：一般 ${sv.tk.g} 次，最多 ${QC.DAILY.gMax}；菁英 ${sv.tk.e} 次，最多 ${QC.DAILY.eMax}。點一下看多久存滿`, "aria-expanded": "false", onclick: sandTip }, hg.map(({ q, k }) => h("span", { cls: "hg" }, k, h("b", { cls: sv.tk[q[0]] >= q[2] ? "full" : "" }, `${q[1]} ${sv.tk[q[0]]}/${q[2]}`))))), h("div", { cls: "side" }, h("div", { cls: "bar" }, canvas(46, 46, k => { k.fillStyle = col(sv.team).main; k.beginPath(); k.arc(23, 23, 22, 0, 7); k.fill(); QB.logo(k, 23, 23, 1.6, kk(sv.team)); }), h("div", {}, h("strong", {}, sv.name), h("span", {}, `${lg.n}・${sv.pts} 分`))), h("div", { cls: "nw2" }, newsBtn(true), signBtn()), nagBox("註冊帳號，保存進度", giftText())), h("div", { cls: "low" }, day, h("button", { type: "button", cls: "swap", onclick: () => { QM.snd("tap"); bgSet(bgNow[0] === "t" ? 0 : bgNow + 1 < QBG.LIST.length ? bgNow + 1 : "t" + sv.team); go("home", true); toast(bgNow[0] === "t" ? QC.TEAMS[sv.team].n + "主場" : QBG.LIST[bgNow].n); } }, "換背景"), h("button", { type: "button", cls: "swap", onclick: () => { QM.snd("tap"); go("cast"); } }, "換球員")),
@@ -427,18 +428,18 @@
   };
   // 七天簽到:今天還沒領的話,回到主畫面會自動跳一次
   let signAsk = -1;
-  function signBtn() { const o = QC.signOf(sv, Date.now()); setTimeout(() => { const d = QC.dayKey(Date.now()); if (sv && screen === "home" && $("modal").hidden && !QM.live() && QC.urGiftOf(sv, Date.now())) return urGiftBox(); if (sv && screen === "home" && $("modal").hidden && !QM.live() && signAsk !== d && QC.signOf(sv, Date.now()).can) { signAsk = d; signBox(); } }, 700); return B([canvas(30, 30, c => ART.cal(c)), h("span", {}, "簽到")], signBox, "news" + (o.can ? " dot" : ""), { "aria-label": o.can ? "簽到，今天還沒領" : "簽到" }); }
+  function signBtn() { const o = QC.signOf(sv, QT.now()); setTimeout(() => { const d = QC.dayKey(QT.now()); if (sv && screen === "home" && $("modal").hidden && !QM.live() && QC.urGiftOf(sv, QT.now())) return urGiftBox(); if (sv && screen === "home" && $("modal").hidden && !QM.live() && signAsk !== d && QC.signOf(sv, QT.now()).can) { signAsk = d; signBox(); } }, 700); return B([canvas(30, 30, c => ART.cal(c)), h("span", {}, "簽到")], signBox, "news" + (o.can ? " dot" : ""), { "aria-label": o.can ? "簽到，今天還沒領" : "簽到" }); }
   // 慶祝 UR 開放的禮物:回到主畫面自動跳出來,領完直接去選秀會
   function urGiftBox() {
-    modal(h("div", { cls: "box urg", "aria-label": "慶祝傳奇卡正式啟用" }, h("h2", {}, "慶祝傳奇卡正式啟用"), h("div", { cls: "ugs" }, QC.URS.map(u => cardEl({ p: u.i }, 118))), h("p", {}, "送你菁英池 ", h("b", {}, QC.URGIFT + " 抽"), "，把傳奇球員抽回家！"), h("div", { cls: "row" }, B(`領取 ${QC.URGIFT} 抽`, () => { const n = QC.urGift(sv, Date.now()); close(); if (!n) return; save(); QM.snd("good"); go("draft"); toast(`拿到菁英 ${n} 抽`); }, "go"))));
+    modal(h("div", { cls: "box urg", "aria-label": "慶祝傳奇卡正式啟用" }, h("h2", {}, "慶祝傳奇卡正式啟用"), h("div", { cls: "ugs" }, QC.URS.map(u => cardEl({ p: u.i }, 118))), h("p", {}, "送你菁英池 ", h("b", {}, QC.URGIFT + " 抽"), "，把傳奇球員抽回家！"), h("div", { cls: "row" }, B(`領取 ${QC.URGIFT} 抽`, () => { const n = QC.urGift(sv, QT.now()); close(); if (!n) return; save(); QM.snd("good"); go("draft"); toast(`拿到菁英 ${n} 抽`); }, "go"))));
   }
   function signBox() {
-    const o = QC.signOf(sv, Date.now()), cell = ([k, v], i) => h("div", { cls: "sg" + (k === "e" ? " e" : "") + (i < o.n ? " ok" : i === o.n && o.can ? " nx" : "") }, h("small", {}, `第 ${i + 1} 天`), h("b", {}, i < o.n ? "✓" : v + " 抽"), h("small", {}, i < o.n ? "已領取" : k === "e" ? "菁英" : "一般"));
-    modal(h("div", { cls: "box sgb", "aria-label": "七天簽到" }, h("h2", {}, "七天簽到"), h("p", { cls: "note" }, "每天 09:00 換日。漏掉一天也不會歸零，下次接著領。"), h("div", { cls: "sgs" }, QC.SIGN.map(cell)), h("div", { cls: "row" }, o.can ? B("領取今天的 " + dyGift(...QC.SIGN[o.n]), () => { const g = QC.sign(sv, Date.now()); if (!g) return close(); save(); QM.snd("good"); close(); go("home", true); toast(`簽到成功，拿到${dyGift(...g)}`); }, "go") : [h("span", { cls: "note" }, "今天已經領過了，明天再來"), B("關閉", close, "go")])));
+    const o = QC.signOf(sv, QT.now()), cell = ([k, v], i) => h("div", { cls: "sg" + (k === "e" ? " e" : "") + (i < o.n ? " ok" : i === o.n && o.can ? " nx" : "") }, h("small", {}, `第 ${i + 1} 天`), h("b", {}, i < o.n ? "✓" : v + " 抽"), h("small", {}, i < o.n ? "已領取" : k === "e" ? "菁英" : "一般"));
+    modal(h("div", { cls: "box sgb", "aria-label": "七天簽到" }, h("h2", {}, "七天簽到"), h("p", { cls: "note" }, "每天 09:00 換日。漏掉一天也不會歸零，下次接著領。"), h("div", { cls: "sgs" }, QC.SIGN.map(cell)), h("div", { cls: "row" }, o.can ? B("領取今天的 " + dyGift(...QC.SIGN[o.n]), () => { const g = QC.sign(sv, QT.now()); if (!g) return close(); save(); QM.snd("good"); close(); go("home", true); toast(`簽到成功，拿到${dyGift(...g)}`); }, "go") : [h("span", { cls: "note" }, "今天已經領過了，明天再來"), B("關閉", close, "go")])));
   }
   // 公告:內容在 qball-news.js。看過的記在這台裝置;主畫面的按鈕有沒看過的公告時亮小紅點
   const NEWS = "qbNews", seen = () => { try { const v = JSON.parse(localStorage.getItem(NEWS)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
-  const newsNow = () => QN.filter(q => !q.from || Date.now() >= q.from);     // from:時間到了才出現的公告
+  const newsNow = () => QN.filter(q => !q.from || QT.now() >= q.from);     // from:時間到了才出現的公告
   function newsBtn(dot) {
     const e = B([canvas(30, 30, c => ART.horn(c)), h("span", {}, "公告")], news, "news");
     e.sync = () => { const s = seen(), on = dot && newsNow().some(q => !s.includes(q.id)); e.classList.toggle("dot", on); e.setAttribute("aria-label", on ? "公告，有還沒看過的公告" : "公告"); }; e.sync(); return e;
@@ -466,7 +467,7 @@
   // 點沙漏:告訴玩家抽卡次數還要多久存滿,再點一次或點別的地方就收起來
   function sandTip() {
     const old = document.querySelector(".stip"), g = document.querySelector(".home .sand"); QM.snd("tap"); if (old) return old.shut(); if (!g) return;
-    const row = (k, n) => { const e = h("p", {}); e.sync = () => { const t = QC.fullAt(sv, k, Date.now()); e.replaceChildren(h("b", {}, n), ...(t ? ["再等", h("strong", {}, hm(t)), "存滿 " + QC.DAILY[k + "Max"] + " 次"] : ["已經存滿，快去抽卡"])); }; return e; }, rs = [row("g", "一般"), row("e", "菁英")], nx = h("small", {});
+    const row = (k, n) => { const e = h("p", {}); e.sync = () => { const t = QC.fullAt(sv, k, QT.now()); e.replaceChildren(h("b", {}, n), ...(t ? ["再等", h("strong", {}, hm(t)), "存滿 " + QC.DAILY[k + "Max"] + " 次"] : ["已經存滿，快去抽卡"])); }; return e; }, rs = [row("g", "一般"), row("e", "菁英")], nx = h("small", {});
     const sync = () => { rs.forEach(e => e.sync()); nx.textContent = `每天 09:00 補充：一般 +${QC.DAILY.g}、菁英 +${QC.DAILY.e}`; }, m = h("div", { cls: "stip", role: "status" }, rs, nx); sync();
     const id = setInterval(() => m.isConnected ? sync() : m.shut(), 1000), out = e => { if (!m.contains(e.target) && !g.contains(e.target)) m.shut(); }, esc = e => { if (e.key === "Escape") m.shut(); };
     m.shut = () => { clearInterval(id); m.remove(); g.setAttribute("aria-expanded", "false"); removeEventListener("pointerdown", out, true); removeEventListener("keydown", esc); }; addEventListener("pointerdown", out, true); addEventListener("keydown", esc); g.setAttribute("aria-expanded", "true"); $("screen").append(m);
@@ -522,7 +523,7 @@
   }
   function acct() {
     const s = A ? A.state() : { user: null }, g = s.user && s.user.google, x = fbx(), wait = h("span", { cls: "note" }), chg = B("改名", renameBox, "sm");
-    const row = (k, v, ...e) => h("div", { cls: "ac" }, h("span", {}, k), v, ...e), sync = () => { const t = QC.renameAt(sv, Date.now()), w = t > Date.now(); chg.disabled = w; wait.textContent = w ? left(Math.min(t, Date.now() + 86399e3)) + " 後可再改" : ""; };
+    const row = (k, v, ...e) => h("div", { cls: "ac" }, h("span", {}, k), v, ...e), sync = () => { const t = QC.renameAt(sv, QT.now()), w = t > QT.now(); chg.disabled = w; wait.textContent = w ? left(Math.min(t, QT.now() + 86399e3)) + " 後可再改" : ""; };
     const box = say("帳號", [row("玩家名稱", h("strong", {}, sv.name), wait, chg),
       row("帳號 ID", h("code", {}, x ? x.uid : "連上網路後才會顯示"), x && B("複製", async () => { try { await navigator.clipboard.writeText(x.uid); toast("已複製帳號 ID"); } catch (_) { toast("沒有複製成功，請長按 ID 選取"); } }, "sm")),
       row("登入", h("strong", {}, g ? "Google:" + s.user.name : "訪客")),
@@ -531,7 +532,7 @@
   }
   function renameBox() {
     const nm = h("input", { maxlength: 8, value: sv.name, "aria-label": "新的玩家名稱", autocomplete: "off", enterkeyhint: "done", oninput: () => sync() }), msg = h("p", { cls: "fb-msg", role: "status" });
-    const ok = B("確定改名", () => { if (!QC.rename(sv, nm.value, Date.now())) { msg.textContent = "現在還不能改，請稍後再試"; return; } save(); if (screen === "home" && !QM.live()) go("home", true); toast("改名完成：" + sv.name); acct(); }, "go"), sync = () => { const n = QC.cleanName(nm.value); ok.disabled = !n || n === sv.name; msg.textContent = n ? "" : "請輸入名稱"; };
+    const ok = B("確定改名", () => { if (!QC.rename(sv, nm.value, QT.now())) { msg.textContent = "現在還不能改，請稍後再試"; return; } save(); if (screen === "home" && !QM.live()) go("home", true); toast("改名完成：" + sv.name); acct(); }, "go"), sync = () => { const n = QC.cleanName(nm.value); ok.disabled = !n || n === sv.name; msg.textContent = n ? "" : "請輸入名稱"; };
     say("修改玩家名稱", [h("form", { onsubmit: e => { e.preventDefault(); nm.blur(); } }, h("div", { cls: "nm" }, nm)), h("p", {}, "最多 8 個字。改完要等 24 小時才能再改。"), h("p", { cls: "note" }, "積分、球員卡和排行榜都記在帳號 ID 上，改名不會影響。"), msg], [B("取消", acct), ok]).style.width = "560px"; sync(); nm.focus({ preventScroll: true }); nm.select();
   }
   function seasonBox(r) { modal(h("div", { cls: "box", style: "width:600px" }, h("h2", {}, QC.seasonName(r.season) + " 賽季結算"), h("p", {}, `${QC.LEAGUE[r.league].n}，${r.pts} 分，${r.w} 勝 ${r.l} 敗 ${r.d} 和`), h("p", {}, `獎勵：一般池 ${r.g} 次` + (r.cards.length ? `，${r.cards.length} 張球員卡` : "")), h("div", { style: "display:flex;gap:12px;margin-top:10px" }, r.cards.map(c => cardEl(c, 110))), h("div", { cls: "row" }, B("開始新賽季", () => { close(); go("home"); }, "go")))); }
@@ -758,7 +759,7 @@
   }
 
   // ---------- 出戰 ----------
-  const hm = t => { const m = Math.max(1, Math.ceil((t - Date.now()) / 6e4)); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };   // 還有幾小時幾分
+  const hm = t => { const m = Math.max(1, Math.ceil((t - QT.now()) / 6e4)); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };   // 還有幾小時幾分
   // 任務:主畫面沙漏左邊的任務板,點開看每日和每週任務
   const questN = () => [sv.td.ok.filter(Boolean).length, sv.tw.ok.filter(Boolean).length];
   function questBtn() {
@@ -769,7 +770,7 @@
     // 每個任務只有名稱和進度;同一欄的獎勵都一樣,統一寫在最下面兩格
     const it = (q, v, ok) => h("div", { cls: "q" + (ok ? " ok" : "") }, h("span", {}, q.t), h("b", { "aria-label": ok ? "完成" : null }, ok ? "✓" : `${Math.min(q.n, v)} / ${q.n}`), h("i", { style: `--v:${ok ? 100 : Math.min(1, v / q.n) * 100}%` }));
     const gift = (t, k, n, ok, xp) => h("p", { cls: "gift " + k }, h("small", {}, ok ? "✓ 已拿到" : t), h("b", {}, `${k === "e" ? "菁英" : "一般"} ${n} 抽`), xp ? h("small", {}, `+${xp} 經驗`) : null), gifts2 = (...l) => h("div", { cls: "gifts" }, l);
-    const dt = h("small", {}), wt = h("small", {}), tk = () => { dt.textContent = "剩 " + hm(QC.nextReset(Date.now())); const e = QC.weekEnd(sv.tw.k), x = e - Date.now(); wt.textContent = x >= 864e5 ? `剩 ${Math.floor(x / 864e5)} 天` : "剩 " + hm(e); }; tk();
+    const dt = h("small", {}), wt = h("small", {}), tk = () => { dt.textContent = "剩 " + hm(QC.nextReset(QT.now())); const e = QC.weekEnd(sv.tw.k), x = e - QT.now(); wt.textContent = x >= 864e5 ? `剩 ${Math.floor(x / 864e5)} 天` : "剩 " + hm(e); }; tk();
     modal(h("div", { cls: "box qbox", "aria-label": "任務" }, h("div", { cls: "quest" },
       h("section", {}, h("h2", {}, "每日任務", dt), QC.quests(sv.td.d).map((q, i) => it(q, sv.td.v[q.k] || 0, sv.td.ok[i])), gifts2(gift("每個送", "g", QC.DAYTK.one, false, QC.QXP), gift(`滿 ${QC.QALL} 個加送`, "e", QC.DAYTK.all, sv.td.all))),
       h("section", {}, h("h2", {}, "每週任務", wt), QC.WEEK.map((q, i) => it(q, sv.tw.v[q.k] || 0, sv.tw.ok[i])), gifts2(gift("每個送", "e", QC.WEEKTK.one), gift("全部完成加送", "e", QC.WEEKTK.all, sv.tw.all)))), h("div", { cls: "row" }, B("關閉", close, "go"))));
@@ -795,7 +796,7 @@
     // 同一季每個聯盟只送一次:掉下來再升回去不送,所以只在還沒領過時顯示
     const up = !nx ? h("p", { cls: "goal" }, "你已經在最高的聯盟") : [h("p", { cls: "goal" }, "再 ", h("b", {}, nx.at - sv.pts), ` 分升到${nx.n}`), h("i", { cls: "upb", style: `--v:${Math.max(0, Math.min(1, (sv.pts - L.at) / (nx.at - L.at))) * 100}%` }), sv.up > lg ? null : h("p", { cls: "gift e wide" }, h("small", {}, "升級送"), h("b", {}, `菁英 ${QC.UPTK} 抽`))];
     const pw = Math.round((U() - 68) / 4) - 8, card = (k, f, dis, t, ...l) => B([scene(pw, ["bat", "spar", "derby", "wkd"].includes(k) ? 126 : 272, ART[k], .1, .06), h("span", {}, t), ...l.filter(Boolean).map(x => h("small", x.className === "nxf" ? { cls: "nxs" } : {}, x))], f, "pick3" + (k === "duel" ? " start" : ""), { disabled: dis });   // 圖照按鈕的實際寬度畫,才不會裁到人
-    const foe = foeNow(), wt = QC.nextTk(sv, true), pl = QC.palLeft(sv), dk = QC.derbyOf(sv, Date.now()).k, dt = h("span", { cls: "dyt" }), tk = () => { if (Date.now() >= QC.dyWeekEnd(dk)) return go("play", true); dt.textContent = "倒數 " + dyLeft(dk); if (Date.now() >= (wk.on ? wk.end : wk.at)) return go("play", true); wt2.textContent = wkT(wk); }, wk = QC.wkend(Date.now()), wt2 = h("span", { cls: "dyt" }); dt.textContent = "倒數 " + dyLeft(dk); wt2.textContent = wkT(wk); tmr = setInterval(tk, 1000);
+    const foe = foeNow(), wt = QC.nextTk(sv, true), pl = QC.palLeft(sv), dk = QC.derbyOf(sv, QT.now()).k, dt = h("span", { cls: "dyt" }), tk = () => { if (QT.now() >= QC.dyWeekEnd(dk)) return go("play", true); dt.textContent = "倒數 " + dyLeft(dk); if (QT.now() >= (wk.on ? wk.end : wk.at)) return go("play", true); wt2.textContent = wkT(wk); }, wk = QC.wkend(QT.now()), wt2 = h("span", { cls: "dyt" }); dt.textContent = "倒數 " + dyLeft(dk); wt2.textContent = wkT(wk); tmr = setInterval(tk, 1000);
     return [topbar("出戰", h("dl", { cls: "mini" }, D("戰績", g ? `${sv.rec.w}-${sv.rec.l}-${sv.rec.d}` : "–"), D("打擊率", n("ab") ? QC.fmtAvg(n("avg")) : "–"), D("防禦率", n("out") ? n("era").toFixed(2) : "–")), g || sv.hist.length ? B("球員成績", () => recBox(!g), "sm") : null, h("span", { cls: "tk" }, "賽季剩 " + left(QC.seasonEnd(sv.season)))), h("div", { cls: "body side ply" }, lad,
       h("div", { cls: "info" }, h("div", { cls: "togo" }, up), questStrip()),
       h("div", { cls: "cards3" }, h("div", { cls: "two2" }, card("bat", askBat, !!err, "打擊練習"), card("spar", askSolo, !!err, "練習戰")), h("div", { cls: "two2" }, card("derby", askDerby, !!err, "全壘打大賽", dt), card("wkd", askWk, !!err, "週末限定賽", wk.on ? h("span", { cls: "wtk" }, wk.r.n + "・", wt2) : wt2)), card("co", () => resume() || go("co"), !!err, "搭檔積分賽", "跟朋友輪流投打", ...(pl.g || pl.e ? [h("span", { cls: "wtk" }, pl.g ? "打完再送 " : "打贏送菁英 ", h("b", {}, `${pl.g || pl.e} 抽`)), pl.g && pl.e ? `打贏加菁英 ${pl.e} 抽` : "今天限一次"] : ["兩人都拿完整積分"])),
@@ -849,28 +850,28 @@
   }
   // ---------- 全壘打大賽:十個出局數內比全壘打數。每週四 09:00 重新開始,每一級的獎每週各送一次,前三名下週打開遊戲時另外送 ----------
   const dyGift = (k, v) => `${k === "e" ? "菁英" : "一般"} ${v} 抽`;
-  const dyLeft = k => leftDay(QC.dyWeekEnd(k)), wkT = w => w.on ? "剩 " + left(w.end) : "週六 09:00 開放", leftDay = e => { const x = Math.max(0, e - Date.now()), d = Math.floor(x / 864e5), z = n => String(Math.floor(n)).padStart(2, "0"); return (d ? d + " 天 " : "") + `${z(x % 864e5 / 36e5)}:${z(x % 36e5 / 6e4)}:${z(x % 6e4 / 1e3)}`; };
+  const dyLeft = k => leftDay(QC.dyWeekEnd(k)), wkT = w => w.on ? "剩 " + left(w.end) : "週六 09:00 開放", leftDay = e => { const x = Math.max(0, e - QT.now()), d = Math.floor(x / 864e5), z = n => String(Math.floor(n)).padStart(2, "0"); return (d ? d + " 天 " : "") + `${z(x % 864e5 / 36e5)}:${z(x % 36e5 / 6e4)}:${z(x % 6e4 / 1e3)}`; };
   function askDerby() {
-    const d = QC.derbyOf(sv, Date.now()), l = QC.side(sv).bats, pw = l.map(b => QC.stats(b).pow); let k = pw.indexOf(Math.max(...pw)); const bs = l.map((b, i) => cardEl(b, 74, () => { k = i; mark(); })), mark = () => bs.forEach((b, i) => { b.classList.toggle("sel", i === k); b.setAttribute("aria-pressed", String(i === k)); }); mark();
+    const d = QC.derbyOf(sv, QT.now()), l = QC.side(sv).bats, pw = l.map(b => QC.stats(b).pow); let k = pw.indexOf(Math.max(...pw)); const bs = l.map((b, i) => cardEl(b, 74, () => { k = i; mark(); })), mark = () => bs.forEach((b, i) => { b.classList.toggle("sel", i === k); b.setAttribute("aria-pressed", String(i === k)); }); mark();
     modal(h("div", { cls: "box dybox", style: "width:800px" }, h("h2", {}, "全壘打大賽"), h("p", { cls: "note" }, `本週最佳 ${d.hr} 支。${QC.DERBY.outs} 個出局前能打幾支？沒打出全壘打、好球沒揮都算出局。打越多，球越快。`),
       h("div", { cls: "dyp" }, QC.DERBY.prize.map(([n, t, v], i) => h("div", { cls: (t === "e" ? "e" : "") + (d.ok[i] ? " ok" : "") }, h("b", {}, n + " 支"), h("span", {}, d.ok[i] ? "✓ 已拿到" : dyGift(t, v))))), h("p", { cls: "note" }, `每一級每週送一次，每週四 09:00 重置。每週前三名再送菁英 ${QC.DERBY.top.join("、")} 抽。`),
       h("div", { cls: "bpick" }, bs.map((b, i) => h("div", {}, b, h("b", {}, `力量 ${Math.round(pw[i])}`)))), h("div", { cls: "row" }, B("取消", close), B("排行榜", () => { close(); st = {}; go("rank"); dyTab(); }), d.hr ? B("挑戰朋友", () => shareDerby({ ...d, name: sv.name, team: sv.team, ...best1(d.p) }, askDerby)) : null, B("開始", () => { close(); derby(k); }, "go"))));
   }
   // ---------- 週末限定賽:對手是目前聯盟的球隊,特別規則兩隊都適用。不算積分和成績,前三場勝利有獎 ----------
   function askWk() {
-    const w = QC.wkend(Date.now()), n = QC.wkOf(sv, Date.now()).w;
+    const w = QC.wkend(QT.now()), n = QC.wkOf(sv, QT.now()).w;
     modal(h("div", { cls: "box dybox", style: "width:600px" }, h("h2", {}, "週末限定賽"), h("p", { cls: "wkr" }, h("b", {}, w.r.n), h("span", {}, w.r.t + "，兩隊都一樣")), h("div", { cls: "dyp", style: "grid-template-columns:repeat(3,1fr)" }, QC.WKP.map(([k, v], i) => h("div", { cls: (k === "e" ? "e" : "") + (n > i ? " ok" : "") }, h("b", {}, `贏 ${i + 1} 場`), h("span", {}, n > i ? "✓ 已拿到" : dyGift(k, v))))), h("p", { cls: "note" }, "每週六 09:00 到週一 09:00 開放，規則每週不同。對手是你目前聯盟的球隊，不算積分，輸了也沒關係。"),
       h("div", { cls: "row" }, B(w.on ? "取消" : "知道了", close, w.on ? "" : "go"), w.on ? B("開始", () => { close(); wkGo(); }, "go") : null)));
   }
   function wkGo() {
-    const w = QC.wkend(Date.now()); if (!w.on) { go("play", true); return toast("週末限定賽結束了，下週六再來"); } QC.wkOf(sv, Date.now()); const lg = QC.leagueOf(sv.pts), my = QC.ready(QC.side(sv), R), npc = QC.npcSide(lg, anyFoe(lg), R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); m.wk = w.r.k; ctx = {};
+    const w = QC.wkend(QT.now()); if (!w.on) { go("play", true); return toast("週末限定賽結束了，下週六再來"); } QC.wkOf(sv, QT.now()); const lg = QC.leagueOf(sv.pts), my = QC.ready(QC.side(sv), R), npc = QC.npcSide(lg, anyFoe(lg), R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); m.wk = w.r.k; ctx = {};
     enter({ match: m, me, lg, title: "週末限定賽・" + w.r.n, onEnd: (M, me) => { const win = M.sides[me].score > M.sides[1 - me].score, b = QC.badge(sv, M, me), qs = [...(win ? QC.wkWin(sv) : []), ...(b ? b.qs : [])]; save(); leave("play"); result(M, me, qs.length || b ? { bd: b, qs, xp: 0 } : null, wkGo); if (qs.length) QM.snd("good"); } });
   }
   const best1 = p => { const c = sv.cards.filter(c => c.p === p).sort((a, b) => QC.power(b) - QC.power(a))[0] || { p }; return { l: QC.lvOf(c), s: QC.starOf(c), c: c.c == null ? 1 : c.c }; };
   function derby(i) {
     let t; do t = Math.floor(R() * 6); while (t === sv.team); const m = QC.newMatch(QC.side(sv), QC.npcSide(2, t, R, 1)), cd = m.sides[0].bats[i]; m.sides[0].idx = i; ctx = { dy: 1 };
     enter({ match: m, me: 0, lg: 2, bp: 1, derby: 1, onEnd: o => {
-      const z = QC.derbyEnd(sv, Date.now(), { ...o, p: cd.p }), d = sv.dy, nx = QC.DERBY.prize.find((q, i) => !d.ok[i]); save(); leave("play"); if (z.best) dyPush(); const sum = k => z.gets.reduce((a, q) => a + (q[1] === k ? q[2] : 0), 0);
+      const z = QC.derbyEnd(sv, QT.now(), { ...o, p: cd.p }), d = sv.dy, nx = QC.DERBY.prize.find((q, i) => !d.ok[i]); save(); leave("play"); if (z.best) dyPush(); const sum = k => z.gets.reduce((a, q) => a + (q[1] === k ? q[2] : 0), 0);
       modal(h("div", { cls: "box", style: "width:640px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, h("div", {}, cardEl(cd, 170)), h("div", {}, h("h2", {}, z.best ? "本週新紀錄！" : "全壘打大賽"), h("p", { cls: "dyr" }, h("b", {}, o.hr), " 支全壘打"), h("p", {}, o.far ? `最遠 ${o.far} 公尺` : "這次沒有打出去，再試一次！"),
         z.gets.length ? h("dl", { cls: "gains" }, [["一般抽卡", sum("g")], ["菁英抽卡", sum("e"), "e"]].filter(q => q[1]).map(([t, n, k]) => h("div", { cls: k || "" }, h("dt", {}, t), h("dd", {}, "+" + n)))) : null, h("p", { cls: "note" }, (z.best ? "" : `本週最佳 ${d.hr} 支。`) + (nx ? `打到 ${nx[0]} 支送${dyGift(nx[1], nx[2])}。` : "這週的獎都拿完了，再來比名次！")), h("div", { cls: "row" }, B("回選單", close), B("再打一次", () => { close(); derby(i); }, o.hr ? "" : "go"), o.hr ? B("挑戰朋友", () => { const old = $("modal").firstChild; shareDerby({ ...o, p: cd.p, l: QC.lvOf(cd), s: QC.starOf(cd), c: cd.c, name: sv.name, team: sv.team }, () => modal(old)); }, "go") : null)))); if (z.gets.length) QM.snd("good");
     } });
@@ -882,7 +883,7 @@
   }
   const dyTop = async (k, n) => { const x = fbx(), F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballDerby", String(k), "players"), F.orderBy("s", "desc"), F.limit(n))), 8000)).forEach(d => l.push({ id: d.id, ...d.data() })); return l; };
   async function dyRun() {                                           // 打開遊戲時:補送成績,查上一週的名次、發前三名的獎
-    if (!giftOk()) return false; const s = sv; QC.derbyOf(s, Date.now()); await dyPush(); if (s.dyp == null) return false; const k = s.dyp, l = await dyTop(k, 3); if (sv !== s || s.dyp !== k || QM.live()) return false;
+    if (!giftOk()) return false; const s = sv; QC.derbyOf(s, QT.now()); await dyPush(); if (s.dyp == null) return false; const k = s.dyp, l = await dyTop(k, 3); if (sv !== s || s.dyp !== k || QM.live()) return false;
     const i = l.findIndex(q => q.id === fbx().uid); delete s.dyp; if (i >= 0) s.tk.e += QC.DERBY.top[i]; save(); return i >= 0 && giftBox(`全壘打大賽第 ${i + 1} 名！`, `上週打出 ${l[i].hr} 支全壘打，恭喜！`, [["名次獎", QC.DERBY.top[i]]]);
   }
   function practice(i) {
@@ -999,7 +1000,7 @@
   };
   const dyTab = () => { st = { dy: 1 }; go("rank", true); };
   function dyBoard() {
-    const k = QC.derbyOf(sv, Date.now()).k, box = h("div", { cls: "panel", style: "height:100%;overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = async () => {
+    const k = QC.derbyOf(sv, QT.now()).k, box = h("div", { cls: "panel", style: "height:100%;overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = async () => {
       for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); try { await dyPush(); const l = await dyTop(k, 50); if (!box.isConnected) return; const me = fbx().uid;
         if (!l.length) return box.replaceChildren(h("h2", {}, "這週還沒有人上榜"), h("p", {}, "打出一支全壘打，就會出現在這裡。"));
         box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "全壘打", "最遠", "打者", "名次獎"].map(t => h("th", {}, t))), l.map((r, i) => h("tr", { cls: r.id === me ? "me" : "" }, h("td", {}, i + 1), h("td", {}, String(r.name).slice(0, 8)), h("td", {}, (QC.TEAMS[r.team] || QC.TEAMS[0]).n), h("td", {}, h("b", {}, r.hr | 0)), h("td", {}, (r.far | 0) + " 公尺"), h("td", {}, (QC.PLAYERS.find(p => p.i === r.p) || { name: "–" }).name), h("td", {}, QC.DERBY.top[i] ? `菁英 ${QC.DERBY.top[i]} 抽` : "")))));
