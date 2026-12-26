@@ -262,17 +262,23 @@
   const rays = (c, x, y, n, f) => { c.fillStyle = f; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .1, s = 3.14 / n; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 400, y + Math.sin(a) * 400); c.lineTo(x + Math.cos(a + s) * 400, y + Math.sin(a + s) * 400); c.fill(); } };
   const ink = (c, f, w) => { if (f) { c.fillStyle = f; c.fill(); } c.strokeStyle = QB.INK; c.lineWidth = w || 2.5; c.lineJoin = c.lineCap = "round"; c.stroke(); };
   function scene(w, hh, paint, sat, veil) { const k = canvas(w, hh, c => { paint(c, w, hh); c.globalCompositeOperation = "saturation"; c.globalAlpha = sat; c.fillStyle = "#808080"; c.fillRect(0, 0, w, hh); c.globalCompositeOperation = "source-over"; c.globalAlpha = veil; c.fillStyle = "#fffaf0"; c.fillRect(0, 0, w, hh); }); k.className = "art"; k.setAttribute("aria-hidden", "true"); return k; }
+  // 積分賽的對手:沒打完的那一場,不然就是下一場;隨機的聯盟(城市聯盟)回傳 null。圖上的對手也畫這一隊
+  function foeNow() {
+    const d = liveGet(), o = d && !d.m.over && d.m.sides[1 - d.i.me]; if (o) return { t: o.team, lg: d.i.lg, name: o.name, live: true };
+    const lg = QC.leagueOf(sv.pts), k = JSON.stringify([sv.foe, sv.foel]), t = QC.nextFoe(sv, lg, R, null, true); if (t == null) return null; if (k !== JSON.stringify([sv.foe, sv.foel])) save(); return { t, lg, name: QC.CLUB[lg].n[t] };
+  }
+  const kitOf = (lg, t) => kk(t) + (QC.CLUB[lg] ? QC.CLUB[lg].k : ""), foeArt = () => { const f = foeNow(), t = f ? f.t : (sv.team + 3) % 6; return [t, f ? kitOf(f.lg, t) : kk(t)]; };
   const ART = {
     play(c, w, hh) {                                                 // 球場上投打對決
-      const T = col(sv.team), l = QC.lineCards(sv).filter(Boolean), bat = l.find(x => P(x).pos !== "P"), foe = (sv.team + 3) % 6, pit = ace(foe, 3, true);
+      const T = col(sv.team), l = QC.lineCards(sv).filter(Boolean), bat = l.find(x => P(x).pos !== "P"), [foe, fk] = foeArt(), pit = ace(foe, 3, true);
       c.fillStyle = T.light; c.fillRect(0, 0, w, hh); rays(c, w / 2, 74, 14, T.main); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(w / 2, hh + 46, w * .75, 104, 0, 0, 7); c.fill(); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(w / 2, hh + 34, w * .62, 66, 0, 0, 7); c.fill();
-      QB.draw(c, 58, hh - 12, 1.2, { ...(bat ? P(bat) : QC.PLAYERS[0]).look, team: T.ch, num: (bat ? P(bat) : QC.PLAYERS[0]).num, pose: "ready", hat: "helmet", face: "fire", noShadow: true }); QB.draw(c, w - 56, hh - 12, 1.2, { ...pit.look, team: kk(foe), num: pit.num, pose: "set", hat: "cap", face: "focus", noShadow: true });
+      QB.draw(c, 58, hh - 12, 1.2, { ...(bat ? P(bat) : QC.PLAYERS[0]).look, team: T.ch, num: (bat ? P(bat) : QC.PLAYERS[0]).num, pose: "ready", hat: "helmet", face: "fire", noShadow: true }); QB.draw(c, w - 56, hh - 12, 1.2, { ...pit.look, team: fk, num: pit.num, pose: "set", hat: "cap", face: "focus", noShadow: true });
       c.save(); c.translate(w - 128, 32); c.strokeStyle = "#fff"; c.lineWidth = 4; c.lineCap = "round"; [[14, -6, 30], [16, 1, 36], [13, 8, 27]].forEach(q => { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[1] - 4); c.stroke(); }); c.beginPath(); c.arc(0, 0, 9, 0, 7); ink(c, "#fff"); c.restore();
     },
     duel(c, w, hh) {                                                 // 積分賽:自己的打者對上別隊投手,上面留給字
-      const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).find(x => P(x).pos !== "P"), p = b ? P(b) : QC.PLAYERS[0], foe = (sv.team + 3) % 6, pit = ace(foe, 3, true), m = w / 2, q = Math.min(1, w / 236);
+      const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).find(x => P(x).pos !== "P"), p = b ? P(b) : QC.PLAYERS[0], [foe, fk] = foeArt(), pit = ace(foe, 3, true), m = w / 2, q = Math.min(1, w / 236);
       c.fillStyle = T.light; c.fillRect(0, 0, w, hh); rays(c, m, 130, 14, T.main); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(m, hh + 50, w * .8, 118, 0, 0, 7); c.fill(); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(m, hh + 44, w * .64, 82, 0, 0, 7); c.fill();
-      QB.draw(c, m + 58 * q, hh - 22, 1.2 * q, { ...pit.look, team: kk(foe), num: pit.num, pose: "set", hat: "cap", face: "focus" }); QB.draw(c, m - 52 * q, hh - 12, 1.3 * q, { ...p.look, team: T.ch, num: p.num, pose: "ready", hat: "helmet", face: "fire" });
+      QB.draw(c, m + 58 * q, hh - 22, 1.2 * q, { ...pit.look, team: fk, num: pit.num, pose: "set", hat: "cap", face: "focus" }); QB.draw(c, m - 52 * q, hh - 12, 1.3 * q, { ...p.look, team: T.ch, num: p.num, pose: "ready", hat: "helmet", face: "fire" });
     },
     bat(c, w, hh) {                                                  // 打擊練習:揮棒把球打出去
       const T = col(sv.team), b = QC.lineCards(sv).filter(Boolean).filter(x => P(x).pos !== "P")[1], p = b ? P(b) : QC.PLAYERS[0], q = Math.min(1, w / 236, hh / 250); c.fillStyle = "#bfe3f5"; c.fillRect(0, 0, w, hh); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(w / 2, hh + 46 * q, w * .8, 110 * q, 0, 0, 7); c.fill(); c.save(); c.translate(w / 2, hh); c.scale(q, q); c.translate(-w / 2, -hh); const m = w / 2;
@@ -686,18 +692,28 @@
   }
   // 現在打一場贏了至少拿幾抽,主畫面的「出戰」和積分賽按鈕都寫這個
   const winTag = (t, k) => h("span", { cls: "wtk" }, t, h("b", {}, `${k.g + k.e} 抽`));
+  // 聯盟的六支對手:每個聯盟都能看,還沒升上去的也行。目前的聯盟會標出這一輪遇過誰
+  const lgN = i => QC.LEAGUE[i].n.replace(/(.)棒球聯盟$/, "$1聯盟");
+  function foeBox(i) {
+    const lg = QC.leagueOf(sv.pts), C = QC.CLUB[i], now = i === lg, nx = now && C ? QC.nextFoe(sv, lg, R, null, true) : null, own = t => t === sv.team && (!C || C.own), live = foeNow(), lt = now && live && live.live && live.lg === i ? live.t : -1;
+    const tag = t => own(t) ? ["own", C ? "同色不對戰" : "你的球隊"] : !now || !C ? null : t === lt ? ["nx", "還沒打完"] : t === nx && lt < 0 ? ["nx", "下一場"] : sv.foe.includes(t) ? ["", "還沒遇到"] : ["ok", "這一輪遇過"];
+    const note = i > lg ? ["再 ", h("b", {}, QC.LEAGUE[i].at - sv.pts), ` 分升上${lgN(i)}，就會遇到他們`] : C ? [now ? "你在這個聯盟。六隊輪流對戰，全部遇過才會重複" : "你已經升上去了"] : ["業餘球隊隨機出場，隊名前面會加地名，例如「夜市雷鳴隊」"]; if (now && C && C.own) note[0] = note[0].replace("六隊", "五隊");
+    const one = t => { const k = kitOf(i, t), T = QB.TEAM[k], p = ace(t, 3, false, i) || ace(t, 3), g = tag(t); return h("div", { cls: "foe " + (g ? g[0] : ""), style: `--c:${T.main}` }, canvas(112, 172, c => { c.fillStyle = T.light; c.fillRect(0, 0, 112, 172); rays(c, 56, 100, 12, T.main); c.beginPath(); c.arc(56, 31, 25, 0, 7); c.fillStyle = T.main; c.fill(); c.lineWidth = 3; c.strokeStyle = QB.INK; c.stroke(); QB.logo(c, 56, 32, 1.75, k); QB.draw(c, 56, 164, .98, { ...p.look, team: k, num: p.num, hat: "cap", face: "smirk", noShadow: true }); }), h("b", {}, C ? C.n[t] : QC.TEAMS[t].n), g ? h("small", {}, g[1]) : null); };
+    const b = modal(h("div", { cls: "box fbx", "aria-label": lgN(i) + "的對手" }, h("div", { cls: "lad" }, QC.LEAGUE.map((l, j) => h("button", { type: "button", cls: j === i ? "now" : "", "aria-pressed": String(j === i), onclick: () => { QM.snd("tap"); foeBox(j); } }, h("b", {}, lgN(j))))), h("p", {}, note), h("div", { cls: "foes" }, [0, 1, 2, 3, 4, 5].map(one)), h("div", { cls: "row" }, B("關閉", close, "go"))));
+    return b;
+  }
   // 上面:聯盟進度和任務;成績放在標題列。下面:兩種練習沒有獎勵,疊在同一欄;有獎勵的三種一樣大,積分賽在最右邊,跟主畫面的「出戰」同一側
   SC.play = () => {
     const lg = QC.leagueOf(sv.pts), L = QC.LEAGUE[lg], t = QC.teamStat(sv.rec), n = k => t[k] || 0, err = QC.lineError(sv), g = sv.rec.w + sv.rec.l + sv.rec.d, nx = QC.LEAGUE[lg + 1], D = (a, b) => h("div", {}, h("dt", {}, a), h("dd", {}, b));
-    const lad = h("div", { cls: "lad" }, QC.LEAGUE.map((l, i) => h("div", { cls: i === lg ? "now" : i < lg ? "past" : "" }, h("b", {}, l.n.replace(/(.)棒球聯盟$/, "$1聯盟")), h("span", {}, i === lg ? sv.pts + " 分" : l.at))));
+    const lad = h("div", { cls: "lad" }, QC.LEAGUE.map((l, i) => h("button", { type: "button", cls: i === lg ? "now" : i < lg ? "past" : "", "aria-haspopup": "dialog", "aria-label": `${lgN(i)}，${i === lg ? "目前 " + sv.pts : l.at} 分，看這個聯盟的對手`, onclick: () => { QM.snd("tap"); foeBox(i); } }, h("b", {}, lgN(i)), h("span", {}, i === lg ? sv.pts + " 分" : l.at), h("i", {}))));
     // 同一季每個聯盟只送一次:掉下來再升回去不送,所以只在還沒領過時顯示
     const up = !nx ? h("p", { cls: "goal" }, "你已經在最高的聯盟") : [h("p", { cls: "goal" }, "再 ", h("b", {}, nx.at - sv.pts), ` 分升到${nx.n}`), h("i", { cls: "upb", style: `--v:${Math.max(0, Math.min(1, (sv.pts - L.at) / (nx.at - L.at))) * 100}%` }), sv.up > lg ? null : h("p", { cls: "gift e wide" }, h("small", {}, "升級送"), h("b", {}, `菁英 ${QC.UPTK} 抽`))];
-    const pw = Math.round((U() - 68) / 4) - 8, card = (k, f, dis, t, ...l) => B([scene(pw, k === "bat" || k === "spar" ? 126 : 272, ART[k], .1, .06), h("span", {}, t), ...l.map(x => h("small", {}, x))], f, "pick3" + (k === "duel" ? " start" : ""), { disabled: dis });   // 圖照按鈕的實際寬度畫,才不會裁到人
-    const wt = QC.nextTk(sv, true), pl = QC.palLeft(sv), dk = QC.derbyOf(sv, Date.now()).k, dt = h("span", { cls: "dyt" }), tk = () => { if (Date.now() >= QC.dyWeekEnd(dk)) return go("play", true); dt.textContent = "倒數 " + dyLeft(dk); }; dt.textContent = "倒數 " + dyLeft(dk); tmr = setInterval(tk, 1000);
+    const pw = Math.round((U() - 68) / 4) - 8, card = (k, f, dis, t, ...l) => B([scene(pw, k === "bat" || k === "spar" ? 126 : 272, ART[k], .1, .06), h("span", {}, t), ...l.filter(Boolean).map(x => h("small", x.className === "nxf" ? { cls: "nxs" } : {}, x))], f, "pick3" + (k === "duel" ? " start" : ""), { disabled: dis });   // 圖照按鈕的實際寬度畫,才不會裁到人
+    const foe = foeNow(), wt = QC.nextTk(sv, true), pl = QC.palLeft(sv), dk = QC.derbyOf(sv, Date.now()).k, dt = h("span", { cls: "dyt" }), tk = () => { if (Date.now() >= QC.dyWeekEnd(dk)) return go("play", true); dt.textContent = "倒數 " + dyLeft(dk); }; dt.textContent = "倒數 " + dyLeft(dk); tmr = setInterval(tk, 1000);
     return [topbar("出戰", h("dl", { cls: "mini" }, D("戰績", g ? `${sv.rec.w}-${sv.rec.l}-${sv.rec.d}` : "–"), D("打擊率", n("ab") ? QC.fmtAvg(n("avg")) : "–"), D("防禦率", n("out") ? n("era").toFixed(2) : "–")), g || sv.hist.length ? B("球員成績", () => recBox(!g), "sm") : null, h("span", { cls: "tk" }, "賽季剩 " + left(QC.seasonEnd(sv.season)))), h("div", { cls: "body side ply" }, lad,
       h("div", { cls: "info" }, h("div", { cls: "togo" }, up), questStrip()),
       h("div", { cls: "cards3" }, h("div", { cls: "two2" }, card("bat", askBat, !!err, "打擊練習"), card("spar", askSolo, !!err, "練習戰")), card("derby", askDerby, !!err, "全壘打大賽", `本週最佳 ${QC.derbyOf(sv, Date.now()).hr} 支`, dt), card("co", () => resume() || go("co"), !!err, "搭檔積分賽", "跟朋友輪流投打", ...(pl.g || pl.e ? [h("span", { cls: "wtk" }, pl.g ? "打完再送 " : "打贏送菁英 ", h("b", {}, `${pl.g || pl.e} 抽`)), pl.g && pl.e ? `打贏加菁英 ${pl.e} 抽` : "今天限一次"] : ["兩人都拿完整積分"])),
-        err ? card("duel", () => go("team"), false, "補滿先發名單", err) : card("duel", () => solo(true), false, "積分賽", `贏 +${L.win}・輸 -${L.lose} 分`, winTag("贏了拿 ", wt), wt.e ? `其中菁英 ${wt.e} 抽` : `輸了也有 ${QC.nextTk(sv, false).g} 抽`)))];
+        err ? card("duel", () => go("team"), false, "補滿先發名單", err) : card("duel", () => solo(true), false, "積分賽", foe && h("span", { cls: "nxf" }, foe.live ? "還沒打完：" : "下一場：", h("b", {}, foe.name)), `贏 +${L.win}・輸 -${L.lose} 分`, winTag("贏了拿 ", wt), wt.e ? `其中菁英 ${wt.e} 抽` : `輸了也有 ${QC.nextTk(sv, false).g} 抽`)))];
   };
   // 歷季成績:每一季結算時存下來的,最多 12 季,新的在上面
   function histBox() {
