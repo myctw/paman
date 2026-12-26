@@ -4,7 +4,7 @@ const QM = (() => {
   const H = 540, INK = QB.INK, FONT = '"Huninn","Microsoft JhengHei","PingFang TC",system-ui,sans-serif', ZX = QC.ZX, ZY = QC.ZY, ZCY = 350, SWING = 110;
   let W = 960, cv, c, M = null, bg = {}, raf = 0, S = null;           // S:這場比賽;M:比賽狀態(core)
   const R = Math.random, clamp = QC.clamp, ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-  Object.keys(QB.TEAM).filter(k => k.length === 1).forEach(k => { const t = QB.TEAM[k]; QB.TEAM[k + "2"] = { ...t, main: "#f5efe2", dark: t.main, light: "#fff", pants: t.light, ink: t.dark }; });   // 兩隊同色時客隊穿白色
+  Object.keys(QB.TEAM).filter(k => k.length === 1).forEach(k => { const t = QB.TEAM[k]; QB.TEAM[k + "2"] = { ...t, main: "#f5efe2", dark: t.main, light: "#fff", pants: t.light, ink: t.dark }; QB.TEAM[k + "P"] = { ...t, ch: k + "P" }; });   // 兩隊同色時客隊穿白色;P:職棒聯盟的電腦隊,顏色一樣、隊徽不同
 
   // ---------- 聲音(都在 qball-sound.js) ----------
   const Q = typeof QS === "undefined" ? null : QS, snd = k => { if (Q) Q.snd(k); };
@@ -63,7 +63,7 @@ const QM = (() => {
   }
 
   // ---------- 人物 ----------
-  const kit = sd => { const a = QC.TEAMS[M.sides[sd].team].k; return sd === 0 && M.sides[0].team === M.sides[1].team ? a + "2" : a; };
+  const kit = sd => { const a = QC.TEAMS[M.sides[sd].team].k; return sd === 0 && M.sides[0].team === M.sides[1].team ? a + "2" : M.sides[sd].npc === QC.PRO ? a + "P" : a; };
   const who = (card, sd, o) => { const p = QC.P(card); return { ...p.look, num: p.num, team: kit(sd), ...o }; };
   const by = (o, x, y, s) => QB.draw(c, x, y, s, o);
   function batFace(card) { const o = QC.stats(card), b = QC.off(M).score < QC.def(M).score; return M.s === 2 ? (o.men < 50 ? "nervous" : o.men > 72 ? "fire" : "focus") : b && o.men < 42 ? "nervous" : QC.P(card).r === 3 ? "smirk" : QC.P(card).look.face === "happy" ? "happy" : "focus"; }
@@ -458,7 +458,7 @@ const QM = (() => {
     if (S.bp) return;
     const q = S.cur, bar = (x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
     const [IL, IR] = QM.inset || [0, 0]; c.save(); c.translate(IL, 0);   // 兩端留給手機的圓角和瀏海
-    bar(12, 10, 326, 46, 13, INK); [0, 1].forEach(i => { const s = M.sides[i], T = QB.TEAM[kit(i)], x = 20 + i * 82; bar(x, 17, 76, 32, 8, T.main); QB.logo(c, x + 18, 33, 1.1, QC.TEAMS[s.team].k); text(String(s.score), x + 54, 34, 23, T.ink || "#fff", INK, 0); });
+    bar(12, 10, 326, 46, 13, INK); [0, 1].forEach(i => { const s = M.sides[i], T = QB.TEAM[kit(i)], x = 20 + i * 82; bar(x, 17, 76, 32, 8, T.main); QB.logo(c, x + 18, 33, 1.1, T.ch); text(String(s.score), x + 54, 34, 23, T.ink || "#fff", INK, 0); });
     text(M.inn + " 局" + (M.half ? "下" : "上"), 214, 33, 16, "#fff", INK, 0); [["#8fe3a0", M.b, 3], ["#ffd84d", M.s, 2], ["#ff7a5c", M.o, 2]].forEach(([k, n, z], r) => { for (let i = 0; i < z; i++) { c.fillStyle = i < n ? k : "#5a5063"; c.beginPath(); c.arc(252 + i * 13, 21 + r * 12, 4.4, 0, 7); c.fill(); } });
     [[0, 322, 37], [1, 309, 24], [2, 296, 37]].forEach(([i, x, y]) => poly([[x, y - 8], [x + 8, y], [x, y + 8], [x - 8, y]], M.bases[i] != null ? "#ffd84d" : "#5a5063")); c.restore();
     if (S.co && !["intro", "over", "change"].includes(q.st)) { const my = act(), s = my ? (meBat() ? "輪到你打擊" : "輪到你投球") : S.co.name + (meBat() ? " 打擊中" : " 投球中"); c.font = `900 18px ${FONT}`; const z = c.measureText(s).width + 28; bar(W / 2 - z / 2 + 45, 15, z, 34, 17, my ? "#ffd84d" : "rgba(43,34,48,.86)"); text(s, W / 2 + 45, 33, 18, my ? INK : "#fff", INK, 0); }
