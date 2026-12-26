@@ -56,6 +56,11 @@ for (let t = 0; t < 6; t++) { const s = QC.newSave("a", t, T0); ok(!QC.lineError
   s.pts = 250; s.pts = 299; r = QC.addResult(s, M(5, 1), 0); ok(r.tk.g === 3 && !r.tk.e, "同一季重複晉級不再送"); ok(r.up === 1 && !r.gets.some(g => /升上/.test(g[0])) && !r.qs.some(q => q[0] === "贏 1 場"), "同一季掉下去再升上來、任務重複,不會再給");
   QC.daily(s, T0 + 864e5, R); ok(!Object.keys(s.td.v).length && s.td.ok.every(v => !v), "任務每天重置"); }
 for (let d = 20000; d < 20100; d++) { const q = QC.quests(d); ok(q.length === 4 && q.every(Boolean) && new Set(q.map(x => x.t)).size === 4 && q[0].t === "贏 1 場" && q[3] === QC.QNET, "每日任務不重複"); }
+{ const R = QC.seeded(9), n = k => Math.floor(R() * k); let bad = 0, el = 0; for (let i = 0; i < 1500; i++) {   // 出戰頁寫的「贏了拿幾抽、輸了拿幾抽」要和打完真的拿到的一樣
+  const s = QC.newSave("a", 0, T0), win = i % 2, d = QC.LEAGUE[1 + n(4)].at - n(60); s.pts = d; s.up = QC.leagueOf(d) + (n(3) ? 0 : 1); s.td.d = 20000 + i; s.td.v = { g: n(4), w: n(3) }; const q = QC.quests(s.td.d); q.forEach((x, k) => { s.td.ok[k] = (s.td.v[x.k] || 0) >= x.n || (!["g", "w"].includes(x.k) && n(2)) ? 1 : 0; }); if (s.td.ok.filter(Boolean).length >= 3) s.td.all = 1; s.tw.v = { g: n(12), w: n(6), q: n(10) }; s.tw.ok = [0, 0, n(2)];
+  const p = QC.nextTk(s, win), t0 = { ...s.tk }, one = QC.questNow(s).filter(x => x.one === "g" || (x.one === "w" && win)), m = QC.newMatch(QC.side(s), QC.npcSide(1, 2, R)); m.sides[0].score = win; m.sides[1].score = 1 - win; QC.addResult(s, m, 0);
+  if (s.tk.g - t0.g !== p.g || s.tk.e - t0.e !== p.e) { const x = s.td.v; if (!(x.r >= 10)) bad++; } if (p.e) el++; const b = QC.questNow(s); if (one.some(x => !b.find(z => z.t === x.t && z.wk === x.wk).ok)) bad++; }
+  ok(!bad && el > 100, "出戰頁寫的抽數和實際拿到的一樣"); }
 ok(new Set(Array.from({ length: 60 }, (_, d) => QC.quests(20000 + d).map(x => x.t)).flat()).size === QC.QUEST.length + 1, "每種任務都會輪到");
 // 每日每個一般 1 抽、完成三個再加菁英 1 抽;每週每個菁英 2 抽、全部完成再加菁英 5 抽;都只給一次,週一 09:00 重置
 { const R = QC.seeded(3), s = QC.newSave("a", 0, T0); const x0 = s.xp, g0 = s.tk.g, e0 = s.tk.e; let r = QC.addNet(s); ok(s.xp === x0 + 80 && r.xp === 80 && s.tk.g === g0 + 1 && s.tk.e === e0 && r.qs.length === 1 && s.td.ok[3] && s.td.v.g == null && s.tw.v.q === 1, "連線對戰任務"); r = QC.addNet(s); ok(!r.qs.length && !r.xp && s.tk.g === g0 + 1 && s.tw.v.q === 1, "連線任務一天只給一次");

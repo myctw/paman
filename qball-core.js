@@ -241,6 +241,16 @@ const QC = (() => {
   }
   // 把球員放到第 i 個位置;他原本就在台上的話,兩個人互換
   function setCast(s, i, p) { const l = cast(s), who = q => P({ p: q }).who, j = l.findIndex(q => who(q) === who(p)); if (j === i) return false; if (j >= 0) l[j] = l[i]; l[i] = p; s.show = l; return true; }
+  // 任務現在的進度,每日四個、每週三個。one:打完(g)或贏了(w)這一場就會完成
+  function questNow(s) {
+    const mk = (q, v, ok, wk) => ({ k: q.k, n: q.n, t: q.t, v: Math.min(q.n, v || 0), ok: !!ok, one: !ok && q.n - (v || 0) <= 1 && (q.k === "g" || q.k === "w") ? q.k : "", wk });
+    return [...quests(s.td.d).map((q, i) => mk(q, s.td.v[q.k], s.td.ok[i], 0)), ...WEEK.map((q, i) => mk(q, s.tw.v[q.k], s.tw.ok[i], 1))];
+  }
+  // 現在打一場積分賽,贏或輸至少可以拿到幾抽(參加獎、靠這場就會完成的任務、升聯盟)。用複本試算,不會動到存檔
+  function nextTk(s, win) {
+    const z = JSON.parse(JSON.stringify({ td: s.td, tw: s.tw })); z.tk = { g: win ? PLAYTK.w : PLAYTK.l, e: 0 }; z.xp = 0; tally(z, { g: 1, w: win ? 1 : 0 });
+    if (win) z.tk.e += UPTK * Math.max(0, leagueOf(s.pts + LEAGUE[leagueOf(s.pts)].win + 1) - s.up); return z.tk;
+  }
   // 打完一場積分賽送一般池:贏 3 次,輸球、和局 2 次(中途離開沒有);升上新的聯盟送菁英池 10 次(跟升聯盟經驗一樣,同一季每個聯盟只送一次)
   const PLAYTK = { w: 3, l: 2, d: 2 }, UPTK = 10, REGTK = 5, REFTK = 1;   // REGTK:Google 註冊送的菁英池次數;REFTK:推薦成功,雙方各得到的菁英池次數
   function addResult(s, m, me, own, at) {   // own:搭檔賽時自己派上場的球員編號,個人成績只記自己的人;at:搭檔賽打的聯盟(比較高的那一位),積分照那個聯盟算,兩個人都拿完整一份
@@ -642,7 +652,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
