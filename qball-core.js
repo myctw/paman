@@ -228,12 +228,13 @@ const QC = (() => {
   const CLUB = { 1: { k: "P", own: 1, n: ["台中黃象", "台北赤龍", "桃園紅猿", "新北藍將", "高雄綠鷹", "台南橘獅"] }, 2: { k: "J", n: ["關西黃虎", "札幌戰士", "大阪鐵牛", "橫濱藍星", "福岡黑鷹", "東京巨兵"] },
     3: { k: "T", n: ["傑城大蝦", "羅城紅翼", "糖城牛仔", "德城鬥牛", "諾城海潮", "奧城彗星"] }, 4: { k: "M", n: ["密城釀手", "亞城勇者", "費城紅鐘", "洛城道騎", "坦帕陽光", "紐約洋雞"] } };
   // 積分賽抽對手。有正式球隊的聯盟是輪流,全部遇過才重複,順序記在存檔 s.foe(換聯盟就重排);其他聯盟隨機,不會抽到自己選的隊(also:搭檔的隊)
-  function nextFoe(s, lg, rnd, also) {
+  // peek:只看下一隊是誰,不算遇過;隨機的聯盟回傳 null
+  function nextFoe(s, lg, rnd, also, peek) {
     const C = CLUB[lg], me = C && !C.own ? -1 : s.team; if (me < 0) also = -1; if (C && s.foel !== lg) { s.foel = lg; s.foe = []; }
-    const can = [0, 1, 2, 3, 4, 5].filter(t => t !== me && t !== also); if (!C) return can[Math.floor(rnd() * can.length)];
+    const can = [0, 1, 2, 3, 4, 5].filter(t => t !== me && t !== also); if (!C) return peek ? null : can[Math.floor(rnd() * can.length)];
     let l = Array.isArray(s.foe) ? s.foe.filter(t => can.includes(t) || t === also) : [], i = l.findIndex(t => t !== also);
     if (i < 0) { const n = [0, 1, 2, 3, 4, 5].filter(t => t !== me && !l.includes(t)); for (let j = n.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [n[j], n[k]] = [n[k], n[j]]; } if (n[0] === s.foe1 && n.length > 1) n.push(n.shift()); l = [...l, ...n]; i = l.findIndex(t => t !== also); }
-    const t = l.splice(i, 1)[0]; s.foe = l; s.foe1 = t; return t;
+    if (peek) { s.foe = l; return l[i]; } const t = l.splice(i, 1)[0]; s.foe = l; s.foe1 = t; return t;
   }
   function npcSide(lg, team, rnd, plain) {                           // plain:不用正式球隊的名字和球衣(全壘打大賽)
     // 聯盟越高,越常派出陣中最強的人;整體水準再平移到這個聯盟的 lv,所以遇到哪一隊難度都一樣
