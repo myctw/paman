@@ -223,7 +223,7 @@
   const lockBtn = (c, re) => B(c.lk ? "解除鎖定" : "鎖定", () => lockCard(c, re), "sm", { "aria-pressed": String(!!c.lk) });
   // UR 預告:還抽不到,只在選秀會露出剪影。人物用同隊同背號球員的造型整個塗黑
   const UR = [
-    { t: 2, num: "98", n: "98 號", sub: "雷鳴隊", sk: "神威", run: true, at: [70, 142, .17, .98], P: { turn: .85, hip: [-2, -26], lean: 10, head: [0, -4, 0], feet: [[-42, -13], [35, -7]], knee: [4, -6], hands: [[-39, -39], [42, -42]], bend: [-6, 10], z: [0, 2] } },
+    { t: 2, num: "98", n: "阿宸", sub: "雷鳴隊 98 號", sk: "神威", run: true, at: [70, 142, .17, .98], P: { turn: .85, hip: [-2, -26], lean: 10, head: [0, -4, 0], feet: [[-42, -13], [35, -7]], knee: [4, -6], hands: [[-39, -39], [42, -42]], bend: [-6, 10], z: [0, 2] } },
     { t: 5, num: "24", n: "阿獻", sub: "橘虎隊 24 號", sk: "安靜", say: "隨機兩位場上球員，這場比賽狀態變成「好」。", at: [52, 160, 0, 1.06], P: { turn: .85, lean: 5, feet: [[-12, 0], [12, 0]], hands: [[-33, -40], [38, -33]], bend: [-10, 9], z: [0, 2] } }   // 張著嘴一直講話,旁邊擠滿對話框
   ];
   function paintUR(c, w, u) {                                           // 跟一般卡片同樣大小 150 × 210,橘色金屬邊框
@@ -684,9 +684,9 @@
   SC.draft = () => {
     const pool = (k, p, key) => { const x = QC.POOL[k], left = sv.tk[k], btns = [1, left > 1 ? Math.min(10, left) : 10], l = QC.PLAYERS.filter(q => q.r === p && q.start >= 0), who = l[(sv.day * 7 + p * 13) % l.length];   // 不到 10 次就一次抽完剩下的
       return h("div", { cls: "pool " + k }, h("div", { cls: "phd" }, h("h2", {}, x.n), B("看球員", () => { st = { pool: k, r: p, t: sv.team }; go("roster", true); }, "see", { "aria-label": `看${x.n}裡有哪些球員` })), h("div", { cls: "rate" }, x.rate.map((v, i) => v ? h("span", {}, QC.RAR[i] + " ", h("b", {}, +(v * 100).toFixed(1) + "%")) : null)),
-        h("div", { cls: "pmid" }, canvas(166, 176, c => QB.draw(c, 86, 171, 1.24, { ...who.look, team: kk(who.t), pose: "cheer", face: "joy", noShadow: true })), h("div", { cls: "left" }, left ? ["剩 ", h("b", {}, left), " 次"] : [h("b", {}, "0"), " 次"]), h("p", { cls: "pkey" }, left ? key : "每天 09:00 補充")),
+        h("div", { cls: "pmid" }, canvas(160, 170, c => QB.draw(c, 82, 165, 1.2, { ...who.look, team: kk(who.t), pose: "cheer", face: "joy", noShadow: true })), h("div", { cls: "left" }, left ? ["剩 ", h("b", {}, left), " 次"] : [h("b", {}, "0"), " 次"]), h("p", { cls: "pkey" }, left ? key : "每天 09:00 補充")),
         h("div", { cls: "row pgo" }, btns.map(n => B(n === 1 ? "抽 1 次" : `抽 ${n} 次`, () => { const r = QC.draw(sv, k, n, R); if (!r) return toast(sv.cards.length + n > QC.MAXCARDS ? "卡片滿了，先合成一些" : "次數不夠，明天 09:00 補充"); save(); pull(r, () => go("draft", true)); }, n > 1 ? "gold" : "", { disabled: left < n })))); };
-    return [topbar("選秀會", B("說明", draftInfo, "dinfo")), h("div", { cls: "body two drf" }, pool("g", 1, ["抽 10 次", h("br"), "必有 R 卡"]), pool("e", 3, ["再 ", h("b", {}, QC.PITY - sv.pity), " 次", h("br"), "必出 SSR"]), h("div", { cls: "urt" }, h("h2", {}, "UR 預告"), UR.map(u => h("button", { type: "button", "aria-label": `UR 預告：${u.sub} ${u.n}，技能${u.sk}，敬請期待`, onclick: () => { QM.snd("tap"); urBox(u); } }, urCard(u, 122))), h("span", {}, "敬請期待")))];
+    return [topbar("選秀會", B("說明", draftInfo, "dinfo")), h("div", { cls: "body two drf" }, pool("g", 1, "抽 10 次必有 R 卡"), pool("e", 3, ["再 ", h("b", {}, QC.PITY - sv.pity), " 次必出 SSR"]), h("div", { cls: "urt" }, h("h2", {}, "UR 預告"), UR.map(u => h("button", { type: "button", "aria-label": `UR 預告：${u.sub} ${u.n}，技能${u.sk}，敬請期待`, onclick: () => { QM.snd("tap"); urBox(u); } }, urCard(u, 122))), h("span", {}, "敬請期待")))];
   };
   // 次數怎麼來、保底怎麼算:平常不用看,收在右上角的「說明」
   function draftInfo() {
