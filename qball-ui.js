@@ -490,7 +490,20 @@
     try { localStorage.setItem(NEWS, JSON.stringify(newsNow().map(q => q.id))); } catch (_) {}
     document.querySelectorAll(".news").forEach(e => e.sync && e.sync());
   }
-  function help() { modal(h("div", { cls: "box how" }, h("h2", {}, "怎麼玩"), h("ol", {}, ["比賽累積經驗升級", "三張同稀有度、同星數的卡可以升一星", "同隊球員越多，能力越高", "上場會消耗體力，累了會變弱，記得輪流上場", "每日 09:00：補充抽卡次數，更新球員狀態"].map(t => h("li", {}, t))), h("div", { cls: "row" }, B("知道了", close, "go")))); }
+  // 玩法:每項一句話,點開才有詳細說明,一次只開一項。數字都從 QC 拿,規則改了這裡會跟著變
+  const HOW = () => { const B = QC.BATEN, E = QC.SPEN; return [
+    ["比賽累積經驗升級", ["上場的球員都有經驗，最高 10 級。", "贏球和完成任務會拿到球隊經驗，可以分給任何球員。"]],
+    ["三張同稀有度、同星數的卡可以升一星", ["最高五星，每顆星都會加能力。", "當材料的卡會消失，練過的經驗退回球隊經驗。", "不想被用掉的卡，記得先鎖定。"]],
+    ["同隊球員越多，能力越高", [`每多一位同隊的隊友，能力 +${((QC.synergy(2) - 1) * 100).toFixed(1)}%。`, `11 人都同隊是 +${((QC.synergy(11) - 1) * 100).toFixed(0)}%。`]],
+    ["打者上場會累，記得輪流", [`每場積分賽體力 -${B.on}，捕手 -${B.C}，指定打擊 -${B.DH}。`, `沒上場 +${B.off}，休假 +${B.rest}，每週四早上 9:00 全部回滿。`, "體力 69 以下，每 10 點打擊、跑速、守備少 5%，最多 20%。", "體力 30 以下，狀態一定是差。", "練習戰、週末賽、好友對戰不會累。"]],
+    ["先發投手投完要休息", [`休一場回到 ${E[2]}，兩場 ${E[1]}，三場全滿；沒休息只有 ${E[3]}。`, "養三位以上先發輪流最好，後援不受影響。", "先發沒恢復，開打前會建議換誰，按一下就換好。"]],
+    ["投手在比賽中會越投越累", ["體力條剩一半，球速和控球開始掉。", "體力低的投手大約第二局就累，高的能撐完三局。", "累了可以換後援，一場只能換一次。", "抗壓高的投手，壘上有人、三壞球或落後時更穩。"]],
+    ["狀態不好，可以讓他休假", ["狀態有好、普、差，會影響全部能力，每天早上 9:00 更新。", `休假要休 ${QC.RESTG} 場積分賽，回來一定是「好」。`]],
+    ["每天早上 9:00 換日", ["補充抽卡次數、更新每日任務和球員狀態。"]]]; };
+  function help() {
+    const l = HOW().map(([t, d]) => { const a = h("ul", { hidden: true }, d.map(x => h("li", {}, x))), b = h("button", { type: "button", "aria-expanded": "false", onclick: () => { QM.snd("tap"); const on = a.hidden; l.forEach(x => { x.a.hidden = true; x.b.setAttribute("aria-expanded", "false"); }); a.hidden = !on; b.setAttribute("aria-expanded", String(on)); if (on) { const e = b.parentNode, z = e.parentNode; z.scrollTop = Math.min(e.offsetTop, Math.max(z.scrollTop, e.offsetTop + e.offsetHeight - z.clientHeight)); } } }, h("span", {}, t), h("i", {})); return { a, b }; });
+    modal(h("div", { cls: "box how", "aria-label": "怎麼玩" }, h("h2", {}, "怎麼玩"), h("div", { cls: "hl", tabindex: 0 }, l.map(x => h("section", {}, x.b, x.a))), h("div", { cls: "row" }, B("知道了", close, "go"))));
+  }
   // 音樂、音效的大小:拉桿調整,點左邊的圖示直接開關
   function volRow(k) {
     const n = k === "m" ? "音樂" : "音效", cv = canvas(34, 34, () => {}), num = h("b", {}), bar = h("input", { type: "range", min: 0, max: 100, step: 5, "aria-label": n + "大小", oninput: () => { QS.set(k, bar.value); sync(); }, onchange: () => { if (k === "s") QM.snd("good"); } });
