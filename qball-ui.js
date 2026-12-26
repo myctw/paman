@@ -873,7 +873,7 @@
   // 先發還沒恢復:建議換休息夠的人,按一下就換好開打
   function askSp(next) {
     const a = cardOf(sv.line.SP), b = QC.nextSP(sv); if (!b || QC.lineError(sv)) return next(); const it = (c, t) => h("div", { cls: "spr" }, cardEl(c, 104), h("small", {}, t), h("b", { cls: QC.tiredOf(c) ? "dn" : "up" }, `體力 ${QC.spEn(c)}`));
-    say("先發投手還沒恢復", [h("div", { cls: "sprs" }, it(a, "原本的先發"), h("i", {}, "→"), it(b, "建議換上")), h("p", { cls: "note" }, "先發過的投手，休一場回到 40，兩場 80，三場全滿。")], [B("照原本的", () => { close(); next(); }), B("換人先發", () => { close(); QC.setSlot(sv, "SP", b.id); save(); next(); }, "go")]);
+    say("先發投手還沒恢復", [h("div", { cls: "sprs" }, it(a, "原本的先發"), h("i", {}, "→"), it(b, "建議換上")), h("p", { cls: "note" }, "先發過的投手，休一場回到 40，兩場 80，三場全滿。每週四 09:00 全部恢復。")], [B("照原本的", () => { close(); next(); }), B("換人先發", () => { close(); QC.setSlot(sv, "SP", b.id); save(); next(); }, "go")]);
   }
   function solo(rank, lv, ok) {
     if (rank && resume()) return; if (rank && !ok) return askSp(() => solo(rank, lv, 1)); const lg = rank ? QC.leagueOf(sv.pts) : lv, t = rank ? QC.nextFoe(sv, lg, R) : anyFoe(lg); const my = QC.ready(QC.side(sv, rank), R), npc = QC.npcSide(lg, t, R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); ctx = { rank, lv };
