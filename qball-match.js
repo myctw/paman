@@ -4,9 +4,11 @@ const QM = (() => {
   const H = 540, INK = QB.INK, FONT = '"Huninn","Microsoft JhengHei","PingFang TC",system-ui,sans-serif', ZX = QC.ZX, ZY = QC.ZY, ZCY = 350, SWING = 110;
   let W = 960, cv, c, M = null, bg = {}, raf = 0, S = null;           // S:這場比賽;M:比賽狀態(core)
   const R = Math.random, clamp = QC.clamp, ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-  // P:職棒聯盟的電腦隊,顏色跟玩家那六隊一樣、隊徽不同。J:日本聯盟的電腦隊,自己的顏色。後面再加 2:兩隊顏色太像時,客隊穿白色
-  const JP = { Y: { main: "#ffd21f", dark: "#2b2b33", light: "#ffeb8f", ink: "#2b2230" }, R: { main: "#5ab4e6", dark: "#2b78ad", light: "#a9dcf7", ink: "#fff" }, C: { main: "#22315f", dark: "#131d3d", light: "#5f73ad", ink: "#ffd976" }, B: { main: "#0b5cb8", dark: "#073e80", light: "#6fb2f2", ink: "#fff" }, G: { main: "#3a3a45", dark: "#202028", light: "#7a7a88", ink: "#ffd21f" }, O: { main: "#f47a20", dark: "#33303a", light: "#ffb277", ink: "#fff" } };
-  Object.keys(QB.TEAM).filter(k => k.length === 1).forEach(k => { const t = QB.TEAM[k]; QB.TEAM[k + "P"] = { ...t, ch: k + "P" }; QB.TEAM[k + "J"] = { ...t, ...JP[k], ch: k + "J" }; ["", "P", "J"].forEach(j => { const t = QB.TEAM[k + j]; QB.TEAM[k + j + "2"] = { ...t, main: "#f5efe2", dark: t.main, light: "#fff", pants: t.light, ink: t.dark, ch: t.ch + "2" }; }); });
+  // P:職棒聯盟的電腦隊,顏色跟玩家那六隊一樣、隊徽不同。J 日本、T 高階、M 大聯盟的電腦隊:自己的顏色。後面再加 2:兩隊顏色太像時,客隊穿白色
+  const OWN = { J: { Y: { main: "#ffd21f", dark: "#2b2b33", light: "#ffeb8f", ink: "#2b2230" }, R: { main: "#5ab4e6", dark: "#2b78ad", light: "#a9dcf7", ink: "#fff" }, C: { main: "#2b3f80", dark: "#18254f", light: "#6a80c0", ink: "#ffd976" }, B: { main: "#0b5cb8", dark: "#073e80", light: "#6fb2f2", ink: "#fff" }, G: { main: "#3a3a45", dark: "#202028", light: "#7a7a88", ink: "#ffd21f" }, O: { main: "#f47a20", dark: "#33303a", light: "#ffb277", ink: "#fff" } },
+    T: { Y: { main: "#f5877a", dark: "#c4544a", light: "#ffc0b6", ink: "#fff" }, R: { main: "#d92b34", dark: "#9c1a22", light: "#ff8a86", ink: "#fff" }, C: { main: "#7a4e2c", dark: "#52321a", light: "#b5835a", ink: "#ffd976" }, B: { main: "#1f6fc4", dark: "#134a87", light: "#7fb4ee", ink: "#fff" }, G: { main: "#17939c", dark: "#0d646b", light: "#6fd0d4", ink: "#fff" }, O: { main: "#4b3fa3", dark: "#30276f", light: "#968bdd", ink: "#ffd976" } },
+    M: { Y: { main: "#f0b429", dark: "#1d2c56", light: "#ffdc85", ink: "#1d2c56" }, R: { main: "#c8202f", dark: "#1c2b52", light: "#f08088", ink: "#fff" }, C: { main: "#7a1f33", dark: "#50111f", light: "#b7596d", ink: "#fff" }, B: { main: "#1558b0", dark: "#0c3873", light: "#74a9ec", ink: "#fff" }, G: { main: "#8cc4ee", dark: "#24467c", light: "#c6e3fa", ink: "#1f3b6b" }, O: { main: "#2f4379", dark: "#1a2748", light: "#6f82b8", ink: "#fff" } } };
+  Object.keys(QB.TEAM).filter(k => k.length === 1).forEach(k => { const t = QB.TEAM[k]; QB.TEAM[k + "P"] = { ...t, ch: k + "P" }; Object.keys(OWN).forEach(j => { QB.TEAM[k + j] = { ...t, ...OWN[j][k], ch: k + j }; }); ["", "P", ...Object.keys(OWN)].forEach(j => { const t = QB.TEAM[k + j]; QB.TEAM[k + j + "2"] = { ...t, main: "#f5efe2", dark: t.main, light: "#fff", pants: t.light, ink: t.dark, ch: t.ch + "2" }; }); });
 
   // ---------- 聲音(都在 qball-sound.js) ----------
   const Q = typeof QS === "undefined" ? null : QS, snd = k => { if (Q) Q.snd(k); };
@@ -17,7 +19,7 @@ const QM = (() => {
   // 雷鳴隊進攻、二壘或三壘有人:換成他們的應援曲。不管是玩家還是對手,換局或壘上清空就換回這半局的歌
   const POOL = ["march", "funk", "surf", "latin", "chip"]; let deck = [], played = "";
   const nextSong = () => { if (!deck.length) { deck = POOL.slice(); for (let i = deck.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } if (deck[0] === played) deck.push(deck.shift()); } return played = deck.shift(); };
-  const song = () => { const k = M.inn + "-" + M.half; if (S.sk !== k) { S.sk = k; S.song = !S.bp && M.inn >= QC.INN && Math.abs(M.sides[0].score - M.sides[1].score) <= 2 ? "match" : nextSong(); } return kit0(M.half)[0] === "C" && kit0(M.half)[1] !== "J" && !S.bp && (M.bases[1] != null || M.bases[2] != null) ? "thunder" : S.song; }, tune = () => { if (Q) { Q.music(song()); Q.heat(tense()); } };
+  const song = () => { const k = M.inn + "-" + M.half; if (S.sk !== k) { S.sk = k; S.song = !S.bp && M.inn >= QC.INN && Math.abs(M.sides[0].score - M.sides[1].score) <= 2 ? "match" : nextSong(); } return ["C", "CP"].includes(kit0(M.half)) && !S.bp && (M.bases[1] != null || M.bases[2] != null) ? "thunder" : S.song; }, tune = () => { if (Q) { Q.music(song()); Q.heat(tense()); } };
 
   // ---------- 投影:打擊畫面(低鏡頭)和全景(高鏡頭) ----------
   const near = (x, y) => { const d = Math.max(3, y + 8.33); return { x: W / 2 + x * 400 / d, y: 130 + 2899 / d, s: .92 * Math.pow(26.3 / d, .78), m: 400 / d }; };
