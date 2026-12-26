@@ -48,7 +48,8 @@ const QC = (() => {
     kam: { n: "神威", t: "守備範圍、跑速能力提高 15%。" }, quiet: { n: "安靜", t: "比賽開始時，隨機讓兩位球員變成最佳狀態。" },
     fans: { n: "百萬球迷", t: "每局第一個打席，對方投手控球下降 10%，我方打者打擊技巧提高 25%。" }, wall: { n: "一壘鐵壁", t: "守一壘時，守備提高 15%，打擊技巧提高 10%。" }
   };
-  const URSET = { on: false, rate: [0, .69, .25, .05, .01], pity: 100 };   // on:開放抽 UR(false 的時候機率、保底都照舊)
+  // open:開放抽 UR 的時間(台灣 2026/12/27 早上 8:00),時間到了 on 自動變成 true,沒到之前機率、保底都照舊。on 可以直接指定 true/false(測試用),設成 null 就回到看時間
+  let urOn = null; const URSET = { open: Date.UTC(2026, 11, 27, 0), at: t => t >= URSET.open, get on() { return urOn == null ? URSET.at(Date.now()) : urOn; }, set on(v) { urOn = v; }, rate: [0, .69, .25, .05, .01], pity: 100 };
   const URS = [[2, "98", "阿晨", "kam"], [5, "24", "阿憲", "quiet"], [0, "9", "一棒宸", "fans"], [3, "46", "阿國", "wall"]].map(([t, num, nick, sk]) => {
     const b = PLAYERS.find(p => p.t === t && p.num === num && p.r === 3), p = { ...b, i: 5000 + b.who, r: 4, nick, sk, tag: nick, name: TEAMS[t].s + " " + nick, look: sk === "wall" ? { ...b.look, like: { ...b.look.like, mane: "curl" } } : b.look };
     [...KEYS.bat, "men"].forEach(k => { p[k] = clamp(p[k] + BASE[4] - BASE[3], 15, 99); }); return BY[p.i] = p;
@@ -154,6 +155,8 @@ const QC = (() => {
   // ---------- 選秀會 ----------
   const POOL = { g: { n: "一般池", rate: [.7, .25, .05, 0] }, e: { n: "菁英池", rate: [0, .72, .25, .03] } }, PITY = 30, MAXCARDS = 1000;
   const rateOf = k => k === "e" && URSET.on ? URSET.rate : POOL[k].rate, urLeft = s => URSET.pity - (s.upn || 0);   // s.upn:連續幾抽沒有 UR,跟 SSR 的保底分開算
+  // 慶祝 UR 開放:開放後七天內進遊戲,每個人送一次菁英池 10 抽。s.urg 記領過了
+  const URGIFT = 10, urGiftOf = (s, now) => !s.urg && URSET.at(now) && now < URSET.open + 7 * 864e5, urGift = (s, now) => { if (!urGiftOf(s, now)) return 0; s.urg = 1; s.tk.e += URGIFT; return URGIFT; };
   function draw(s, pool, n, rnd) {
     if (s.tk[pool] < n || s.cards.length + n > MAXCARDS) return null;
     const out = [];
@@ -738,7 +741,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();

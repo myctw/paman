@@ -1,6 +1,7 @@
 // Q 版棒球規則檢查:node scripts/test-qball.cjs
 const fs = require("fs"), path = require("path"), rd = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), QC = new Function(rd("qball-players.js") + rd("qball-looks.js") + rd("qball-core.js") + ";return QC;")();
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("✗ " + m); } }, R = QC.seeded(7), T0 = Date.UTC(2026, 11, 23, 5);
+{ const o = QC.URSET.open; ok(new Date(o).toISOString() === "2026-12-27T00:00:00.000Z" && !QC.URSET.at(o - 1) && QC.URSET.at(o), "UR 在台灣 12/27 早上 8:00 開放"); ok(QC.URSET.on === (Date.now() >= o), "沒有指定時看時間"); const g = { tk: { g: 0, e: 3 } }; ok(!QC.urGift(g, o - 1) && g.tk.e === 3 && QC.urGift(g, o) === 10 && g.tk.e === 13 && !QC.urGift(g, o + 1) && g.tk.e === 13 && !QC.urGift({ tk: { e: 0 } }, o + 7 * 864e5), "慶祝 UR 開放送 10 抽,一人一次"); QC.URSET.on = false; }   // 其他檢查先固定成還沒開放
 // 同一個檔案裡最外層的函式不能重名:後面的會默默蓋掉前面的
 fs.readdirSync(path.join(__dirname, "..")).filter(f => /^qball-.*\.js$/.test(f)).forEach(f => { const l = [...rd(f).matchAll(/^  (?:async )?function (\w+)/gm)].map(m => m[1]); ok(new Set(l).size === l.length, f + " 函式重名 " + l.filter((x, i) => l.indexOf(x) !== i)); });
 // 時間
