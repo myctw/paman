@@ -1,5 +1,5 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "fetch": "node scripts/fetch-rates.js", "seo": "node scripts/seo/build.js", "test:baseball": "node scripts/test-baseball.cjs" }
+  "scripts": { "fetch": "node scripts/fetch-rates.js", "seo": "node scripts/seo/build.js", "csp": "node scripts/csp.js", "test:baseball": "node scripts/test-baseball.cjs" }
 }
