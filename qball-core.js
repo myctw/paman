@@ -102,6 +102,9 @@ const QC = (() => {
     quests(s.td.d).forEach((q, i) => { if (!s.td.ok[i] && (v[q.k] || 0) >= q.n) { s.td.ok[i] = 1; w.q = (w.q || 0) + 1; s.xp += QXP; give(q.t, "g", DAYTK.one); } }); if (full(s.td)) give(`每日完成 ${QALL} 個`, "e", DAYTK.all, 1);
     WEEK.forEach((q, i) => { if (!s.tw.ok[i] && (w[q.k] || 0) >= q.n) { s.tw.ok[i] = 1; give("每週：" + q.t, "e", WEEKTK.one); } }); if (full(s.tw)) give("每週全部完成", "e", WEEKTK.all, 1); return out;
   }
+  // 跟朋友一起打完一場(對戰、搭檔積分賽都算,輸贏都有)送一般池 PALTK.g 抽;搭檔打贏電腦再送菁英池 PALTK.e 抽。要兩個人都登入 Google,由畫面那邊判斷
+  const PALTK = { g: 2, e: 1 };
+  function addPal(s, npcWin) { const k = { g: PALTK.g, e: npcWin ? PALTK.e : 0 }; s.tk.g += k.g; s.tk.e += k.e; return k; }
   function addNet(s) { const x0 = s.xp, qs = tally(s, { net: 1 }); return { qs, xp: s.xp - x0 }; }   // 連線對戰打完一場
   function quests(d) { const n = QUEST.length - 1, a = d % n, b = (a + 1 + Math.floor(d / n) % (n - 1)) % n; return [QUEST[0], QUEST[1 + a], QUEST[1 + b], QNET]; }
   const newRec = () => ({ w: 0, l: 0, d: 0, rs: 0, ra: 0, p: {} });  // 積分賽統計;p[球員] = 個人成績
@@ -652,7 +655,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
