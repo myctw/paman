@@ -231,4 +231,11 @@ const N = +process.env.N || 250; for (const [nm, sk] of [["完美", { aim: .001,
     const m2 = QC.loadMatch(JSON.parse(JSON.stringify(QC.packMatch(m)))); ok(QC.fansOn(m2), "接著打也有"); for (let i = 0; i < 9; i++) QC.apply(m, { k: "strike" }); ok(m.half === 1 && !m.led && !QC.fansOn(m), "對方進攻時沒有"); for (let i = 0; i < 9; i++) QC.apply(m, { k: "strike" }); ok(m.inn === 2 && QC.fansOn(m), "下一局又有"); }
   { const e = (u, k) => { const d = QC.newMatch(team([[u, k]]), team([])).sides[0], c = d.bats.find(b => b.pos === k); return [QC.effOf(d, c), QC.eff(c, QC.mates(d.all, QC.P(c).t))]; }, near = (a, b) => Math.abs(a - b) < .001; let [x, y] = e(wal, "1B"); ok(near(x.fld / y.fld, 1.15) && near(x.con / y.con, 1.1), "一壘鐵壁"); [x, y] = e(wal, "DH"); ok(near(x.fld, y.fld) && near(x.con, y.con), "不守一壘就沒有"); [x, y] = e(kam, "CF"); ok(near(x.spd / y.spd, 1.15) && near(x.fld, y.fld), "神威"); }
   QC.URSET.on = false; }
+// 投手的準確度、體力、抗壓都要有作用
+{ const mk = () => QC.newMatch(QC.npcSide(2, 0, R, true), QC.npcSide(2, 1, R, true)), set = (m, k, v) => { const p = QC.P(QC.pitcher(m)); set.u.push([p, k, p[k]]); p[k] = v; }; set.u = []; const undo = () => { set.u.splice(0).reverse().forEach(([p, k, v]) => { p[k] = v; }); };
+  const same = JSON.stringify(mk()), men = (v, f) => { const m = JSON.parse(same); QC.pitcher(m).lv = null; set(m, "men", v); if (f) f(m); const x = QC.pitStat(m).ctl; undo(); return x; }, r2 = m => { m.bases[1] = 3; }, r1 = m => { m.bases[0] = 3; };
+  ok(Math.abs(men(99) - men(10)) < 1e-9, "沒有壓力時抗壓不影響投球"); ok(men(99, r2) > men(99) && men(10, r2) < men(10) && men(10, r1) < men(10) && men(10, r2) < men(10, r1), "壘上有人,抗壓才有作用,得點圈更明顯");
+  const m = mk(), d = QC.def(m); d.en = 5; ok(QC.subPitcher(m, 1 - m.half) && d.en === 75 && !QC.subPitcher(m, 1 - m.half), "後援上場體力 75,只能換一次");
+  const mid = v => { const m = mk(); QC.pitcher(m).lv = null; set(m, "ctl", v); let n = 0; for (let i = 0; i < 4000; i++) { const p = QC.makePitch(m, "FB", .9, .9, R); if (Math.abs(p.x) < .4 && Math.abs(p.y) < .4) n++; } undo(); return n / 4000; }, lo = mid(25), hi = mid(95); ok(lo > .1 && hi < .02, "準確度低才會失投到正中間", lo + " " + hi);
+}
 console.log(bad ? bad + " 項有問題" : "✓ 規則檢查全部通過"); process.exitCode = bad ? 1 : 0;
