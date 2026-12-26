@@ -224,7 +224,7 @@
   // UR 預告:還抽不到,只在選秀會露出剪影。人物用同隊同背號球員的造型整個塗黑
   const UR = [
     { t: 2, num: "98", n: "阿宸", sub: "雷鳴隊 98 號", sk: "神威", say: "守備範圍、跑壘速度提高 15%。", run: true, at: [70, 142, .17, .98], P: { turn: .85, hip: [-2, -26], lean: 10, head: [0, -4, 0], feet: [[-42, -13], [35, -7]], knee: [4, -6], hands: [[-39, -39], [42, -42]], bend: [-6, 10], z: [0, 2] } },
-    { t: 5, num: "24", n: "阿獻", sub: "橘虎隊 24 號", sk: "安靜", say: "隨機兩位場上球員，這場比賽狀態變成「好」。", at: [52, 160, 0, 1.06], P: { turn: .85, lean: 5, feet: [[-12, 0], [12, 0]], hands: [[-33, -40], [38, -33]], bend: [-10, 9], z: [0, 2] } }   // 張著嘴一直講話,旁邊擠滿對話框
+    { t: 5, num: "24", n: "阿獻", sub: "橘虎隊 24 號", sk: "安靜", say: "比賽開始時，隨機讓兩位球員變成最佳狀態。", at: [52, 160, 0, 1.06], P: { turn: .85, lean: 5, feet: [[-12, 0], [12, 0]], hands: [[-33, -40], [38, -33]], bend: [-10, 9], z: [0, 2] } }   // 張著嘴一直講話,旁邊擠滿對話框
   ];
   function paintUR(c, w, u) {                                           // 跟一般卡片同樣大小 150 × 210,橘色金屬邊框
     const z = w / 150, F = (t, x, y, s, f, al) => { c.font = `900 ${s}px "Huninn","Microsoft JhengHei",sans-serif`; c.textAlign = al || "center"; c.textBaseline = "middle"; c.fillStyle = f; c.fillText(t, x, y); }, gr = (l, y1) => { const g = c.createLinearGradient(0, 0, y1 ? 0 : 150, 210); l.forEach(([k, o]) => g.addColorStop(o, k)); return g; }; c.save(); c.scale(z, z);
