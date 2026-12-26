@@ -165,6 +165,11 @@ var WEB3FORMS_KEY = "128e9bcf-e037-42e3-b6e0-843f672eef92";
     o.selected = true;
   }
   pickPage();
+  // 職棒背號王的帳號暫停畫面過來的:帶入帳號 ID 和代碼,玩家只要補上說明
+  var lock = /^#lock=([A-Za-z0-9]{0,64})\.([A-Z]\d)$/.exec(decodeURIComponent(location.hash));
+  if (lock) {
+    form.type.value = "問題回報"; ta.value = "【帳號暫停回報】\n帳號 ID：" + (lock[1] || "（不知道）") + "\n代碼：" + lock[2] + "\n\n我的說明：\n"; count.textContent = ta.value.length + " / 2000";
+  }
 
   // 登入過 Google 的人自動帶入 Email,可以改、可以清空;沒登入過就不載入 Firebase,也不會建立帳號
   var account = "", hint = document.getElementById("emailHint"), typed = false;

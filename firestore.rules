@@ -247,6 +247,15 @@ service cloud.firestore {
         && request.resource.data.rev is int
         && request.resource.data.at == request.time;
     }
+    // Q 版棒球的帳號暫停:管理員在 Firebase 控制台新增,文件 ID 是玩家的帳號 ID,欄位 on(boolean)。
+    // true:暫停(不能比賽、抽卡、上排行榜);false:查過沒問題,遊戲的自動檢查也略過。玩家只能看自己的,誰都不能從網頁改
+    match /qballBan/{u} {
+      allow get: if signedIn() && request.auth.uid == u;
+    }
+    function qballOk() {
+      let p = /databases/$(db)/documents/qballBan/$(request.auth.uid);
+      return !exists(p) || get(p).data.get('on', false) != true;
+    }
     // Q 版棒球的推薦紀錄:文件 ID 是被推薦的人,一個 Google 帳號只能被推薦一次,不能改、不能刪。
     // from 是推薦人;推薦人只能查自己的,領獎時把 paid 從 false 改成 true(只能改一次)。
     match /qballInvites/{u} {
@@ -272,9 +281,9 @@ service cloud.firestore {
     match /qballSeasons/{season}/players/{u} {
       allow read: if signedIn();
       allow delete: if signedIn() && request.auth.uid == u;
-      allow create: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
+      allow create: if signedIn() && request.auth.uid == u && qballOk() && validQball(request.resource.data)
         && season.matches('^[0-9]{4}$') && seasonOpen(int(season)) && qballPace(int(season), request.resource.data);
-      allow update: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
+      allow update: if signedIn() && request.auth.uid == u && qballOk() && validQball(request.resource.data)
         && season.matches('^[0-9]{4}$') && seasonOpen(int(season)) && qballPace(int(season), request.resource.data)
         && qballStep(resource.data, request.resource.data);
     }
@@ -294,7 +303,7 @@ service cloud.firestore {
     match /qballDerby/{week}/players/{u} {
       allow read: if signedIn();
       allow delete: if signedIn() && request.auth.uid == u;
-      allow create, update: if signedIn() && request.auth.uid == u && validDerby(request.resource.data)
+      allow create, update: if signedIn() && request.auth.uid == u && qballOk() && validDerby(request.resource.data)
         && week.matches('^[0-9]{4}$')
         && request.time.toMillis() >= int(week) * 7 * 86400000 + 3600000 - 300000
         && request.time.toMillis() < (int(week) + 1) * 7 * 86400000 + 3600000;

@@ -242,4 +242,32 @@ const N = +process.env.N || 250; for (const [nm, sk] of [["完美", { aim: .001,
   const m = mk(), d = QC.def(m); d.en = 5; ok(QC.subPitcher(m, 1 - m.half) && d.en === 75 && !QC.subPitcher(m, 1 - m.half), "後援上場體力 75,只能換一次");
   const mid = v => { const m = mk(); QC.pitcher(m).lv = null; set(m, "ctl", v); let n = 0; for (let i = 0; i < 4000; i++) { const p = QC.makePitch(m, "FB", .9, .9, R); if (Math.abs(p.x) < .4 && Math.abs(p.y) < .4) n++; } undo(); return n / 4000; }, lo = mid(25), hi = mid(95); ok(lo > .1 && hi < .02, "準確度低才會失投到正中間", lo + " " + hi);
 }
+// 存檔檢查:老實玩家怎麼勤勞都不能被鎖;不可能的資料要抓到
+{ const D = 864e5, T = Date.UTC(2026, 11, 23, 2), old = QC.URSET.on; let far = [0, 0, 0];
+  const play = (seed, days, per, winp) => {                          // 每天打 per 場,抽到沒有次數,能合成就合成,簽到、週末賽、推薦獎都拿
+    const r = QC.seeded(seed); let t = T; const s = QC.newSave("a", seed % 6, t); s.tk.e += 5;
+    for (let d = 0; d < days; d++) { t = T + d * D; QC.URSET.on = QC.URSET.at(t); QC.daily(s, t, r); QC.settle(s, t, r); QC.sign(s, t); QC.urGift(s, t); s.tk.e += 3; QC.wkOf(s, t); QC.wkWin(s); QC.addPal(s, true); QC.autoLine(s);
+      for (let g = 0; g < per; g++) { const w = r() < winp, box = {}; QC.lineCards(s).filter(Boolean).forEach(c => { box[c.p] = QC.P(c).pos === "P" ? { pso: 3 } : { ab: 4, h: 2, hr: r() < .5 ? 1 : 0, sb: r() < .3 ? 1 : 0 }; });
+        QC.addResult(s, { sides: [{ score: w ? 8 : 1, team: 0 }, { score: w ? 1 : 4, npc: 1 + g % 4, team: g % 6 }], box: [box, {}] }, 0); const a = QC.audit(s, t + g * 277e3); if (a) return `第 ${d} 天第 ${g} 場 ${a}`; }
+      for (let k = 0; k < 400; k++) { const p = s.tk.e >= 1 ? "e" : "g", n = Math.min(10, s.tk[p]); if (!n || !QC.draw(s, p, n, r)) break; if (s.cards.length > 700) for (;;) { let any = 0; for (const c of s.cards.slice()) { if (!s.cards.includes(c) || (c.s || 1) >= 5) continue; const m = QC.mats(s, c); if (m.length >= 2 && QC.starUp(s, c.id, [m[0].id, m[1].id])) any = 1; } if (!any) break; } }
+      t += per * 277e3; const a = QC.audit(s, t); if (a) return `第 ${d} 天抽卡後 ${a}`; const x = JSON.parse(JSON.stringify(s)); QC.upgrade(x); if (QC.audit(x, t)) return "存檔讀回來"; }
+    const dd = days; far = [Math.max(far[0], (s.pulls + s.tk.g + s.tk.e) / (1000 + dd * 1500)), Math.max(far[1], (s.xp + s.cards.reduce((q, c) => q + QC.spent(c), 0)) / (2e4 + dd * 15e4)), Math.max(far[2], s.cards.filter(c => QC.P(c).r === 3).length / (15 + s.pulls * .25))]; return "";
+  };
+  [[1, 200, 5, .5], [2, 60, 40, .8], [3, 12, 312, 1], [4, 12, 312, .3], [5, 200, 0, 0]].forEach(([k, d, g, w]) => { const a = play(k, d, g, w); ok(!a, `老實玩家被誤鎖(${d} 天,每天 ${g} 場)` + a); }); console.log("存檔檢查:最勤勞的玩家用到上限的", far.map(v => (v * 100).toFixed(0) + "%").join(" "), "(抽卡、經驗、SSR 張數)");
+  for (let k = 0; k < 300; k++) { const r = QC.seeded(900 + k), s = QC.newSave("a", 0, T + 5 * D); QC.URSET.on = true; for (let i = 0; i < 40; i++) { s.tk.e = 10; QC.draw(s, "e", 10, r); const a = QC.audit(s, T + 5 * D); if (a) { ok(false, "運氣好被誤鎖 " + a); break; } } }   // 三百個人各抽 400 次,每十連都查一次
+  { const s = QC.newSave("a", 0, T); s.cards.forEach(c => { delete c.l; c.s = 0; }); s.xp = undefined; ok(!QC.audit(QC.upgrade(s), T), "舊版存檔不能被鎖"); }
+  const now = T + 10 * D, bad1 = (m, code, f) => { const s = QC.newSave("a", 0, T); f(s); const a = QC.audit(s, now); ok(a === code, `${m}:應該是 ${code},結果 ${a || "沒抓到"}`); }, id = r => (r === 4 ? QC.URS : QC.PLAYERS.filter(p => p.r === r))[0].i;
+  bad1("抽卡次數改成 99999", "C1", s => { s.tk.e = 99999; }); bad1("次數變小數", "A1", s => { s.tk.g = 1.5; }); bad1("經驗改成 999 萬", "C2", s => { s.xp = 9999999; }); bad1("星數 9", "B1", s => { s.cards[0].s = 9; }); bad1("等級 99", "B1", s => { s.cards[0].l = 99; });
+  bad1("全部改五星", "B3", s => { s.cards.forEach(c => { c.s = 5; }); }); bad1("自己加卡片", "B1", s => { s.cards.push({ ...s.cards[0] }); }); bad1("自己加卡片、編號也改", "B2", s => { for (let i = 0; i < 20; i++) s.cards.push({ ...s.cards[0], id: ++s.nid }); });
+  bad1("整隊換成 SSR", "B5", s => { s.nid = 40; s.pulls = 28; for (let i = 13; i <= 40; i++) s.cards.push({ id: i, p: id(3), l: 1, x: 0, s: 1, c: 1, r: 0 }); }); bad1("五星 UR", "B5", s => { s.nid = 100; s.pulls = 88; s.cards[0].p = id(4); s.cards[0].s = 5; });
+  bad1("三天 9999 勝", "D1", s => { s.rec.w = 9999; }); bad1("積分 9999", "D1", s => { s.pts = 9999; }); { const s = QC.newSave("a", 0, T); s.cards[0].p = id(4); ok(QC.audit(s, QC.URSET.open - 6e4) === "B4" && !QC.audit(s, QC.URSET.open), "開放前有 UR"); }
+  // 遊玩時間
+  const long = (hours, days, minute = 60) => { const s = QC.newSave("a", 0, T); for (let d = 0; d < days; d++) for (let h = 0; h < hours; h++) if (QC.played(s, minute * 60, T + d * D + h * 36e5)) return `第 ${d + 1} 天第 ${h + 1} 小時`; return ""; };
+  ok(!long(14, 30), "每天玩 14 小時不鎖 " + long(14, 30)); ok(!long(24, 30, 30), "每小時玩一半不鎖"); ok(long(24, 1) === "第 1 天第 18 小時", "一天操作 18 小時 " + long(24, 1)); ok(/第 3 天/.test(long(16, 5)), "連三天每天 16 小時 " + long(16, 5));
+  { const s = QC.newSave("a", 0, T); for (let h = 0; h < 200; h++) QC.played(s, 9999, T + h * 36e5); ok(Object.keys(s.pt).length <= 72 && Object.values(s.pt).every(v => v <= 3600), "只留三天,一小時最多 3600 秒"); s.pt = {}; s.fl = "E1"; ok(QC.audit(s, now) === "E1", "標記過的一直有效"); }
+  // 固定節奏:連點程式抓得到,真人(手的誤差最少也有 4%)抓不到
+  { const G = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), run = (mk, o, n) => { const f = QC.rhythm(...o); for (let i = 1; i <= n; i++) if (f(mk(i))) return i; return 0; }, r = QC.seeded(77);
+    ok(run(() => 1000, QC.TAPS, 500) === 120, "固定 1 秒按一下"); ok(run(() => 350 + 3 * G(r), QC.TAPS, 5000) > 0, "連點程式有一點誤差"); ok(run(i => i % 30 ? 800 + G(r) : 5000, QC.TAPS, 5000) === 0, "中間有停就重新算");
+    [150, 200, 400, 1000, 3000].forEach(m => ok(!run(() => m * (1 + .04 * G(r)) + 9 * G(r), QC.TAPS, 400000), `真人每 ${m} 毫秒按一下被誤鎖`)); ok(!run(() => 2500 + 400 * G(r), QC.GAPS, 400000), "真人很快開下一場被誤鎖"); ok(run(() => 3000 + 60 * G(r), QC.GAPS, 100) === 20, "程式固定 3 秒開下一場"); }
+  QC.URSET.on = old; }
 console.log(bad ? bad + " 項有問題" : "✓ 規則檢查全部通過"); process.exitCode = bad ? 1 : 0;
