@@ -402,6 +402,7 @@ const QC = (() => {
   }
   // 電腦打者:要不要揮、揮在哪
   function npcSwing(m, pt, lg, rnd) {
+    if (pt.po) return null;
     if (npcBunt(m, rnd)) return Math.max(Math.abs(pt.x), Math.abs(pt.y)) < 1.25 || squeeze(m) ? { bunt: 1, cx: pt.x + gauss(rnd) * .27, cy: pt.y + gauss(rnd) * .24 - .1, bx: pt.x, by: pt.y, dt: 0 } : null;
     const L = LEAGUE[lg], b = batStat(m), k = Math.max(Math.abs(pt.x), Math.abs(pt.y)), two = m.s === 2, z = inZone(pt.x, pt.y);
     const p = z ? .66 + (two ? .22 : 0) + (m.b === 3 && !two ? -.25 : 0) : clamp((two ? .55 : .4) - (k - 1) * .7 - L.eye * .3, .02, .6); if (rnd() > p) return null;
@@ -417,6 +418,9 @@ const QC = (() => {
   function npcPitch(m, lg, rnd) { const a = aimPitch(m, lg, rnd); return makePitch(m, a.type, a.x, a.y, rnd); }
   // 投手累了:球速、準度下降,也會失投到好球帶中間
   // hb:球往打者身上飛的時候躲不躲得開(越深越難躲)。出手時就決定,這樣畫面才能先閃開或被打到
+  // 外吊球:一壘有人時,故意把直球投到離打者很遠的外側,捕手先站出去接,可以很快傳二壘。代價是多一個壞球
+  const POUT = .32, canOut = m => m.bases[0] != null;                    // POUT:跑者盜壘成功率少多少
+  function pitchOut(m, rnd) { const p = makePitch(m, "FB", 0, 0, rnd); return { ...p, x: (batL(m) ? -1 : 1) * (1.86 + rnd() * .1), y: -.42 + rnd() * .2, hb: 0, po: 1 }; }
   function makePitch(m, type, x, y, rnd) { const o = pitStat(m); if (o.tired && rnd() < o.tired * 1.3) { x *= .25; y *= .25; } const [px, py] = scatter(o.ctl, x, y, rnd); const X = clamp(px, -2, 2), Y = clamp(py, -2, 2), h = bodyHit(X, Y, batL(m)); return { tired: o.tired, type, x: X, y: Y, hb: h > 0 && rnd() < .06 + h / 75 ? 1 : 0, vel: o.vel + (m.wk === "fast" ? 20 : 0), km: kmh(o.vel, type) + (m.wk === "fast" ? 15 : 0) }; }
 
   // 球被打出去之後:算落點、守備員、傳球、跑壘。結果包含整段動畫需要的時間點(秒、公尺)
@@ -655,7 +659,7 @@ const QC = (() => {
     else { const h = contact(sw, batStat(m), rnd); if (!h) ev = { k: "strike" }; else { const p = resolve(m, h, rnd, st ? st.l : null); ev = { k: p.kind === "foul" ? "foul" : "play", play: p }; } if (sw.bunt) ev.bunt = 1; }
     if (st) ev.steal = st; if (ev.k !== "ball" && ev.k !== "strike") return ev;
     // 捕手沒接好:挖地瓜和偏很遠的球最容易(暴投,2 = 捕逸:球沒那麼偏,是捕手的問題)。捕手守備好就擋得住
-    const far = Math.max(0, pt.y - .95) * 1.3 + Math.max(0, Math.abs(pt.x) - 1.25) * .8 + Math.max(0, -1.4 - pt.y), c = fielder(m, "C").fld, k3 = ev.k === "strike" && m.s === 2, w = clamp(1.7 - c / 75, .35, 1.4); if (rnd() > (far * .13 + .002) * w * (k3 ? 4 : 1)) return ev;
+    const far = Math.max(0, pt.y - .95) * 1.3 + Math.max(0, Math.abs(pt.x) - 1.25) * .8 + Math.max(0, -1.4 - pt.y), c = fielder(m, "C").fld, k3 = ev.k === "strike" && m.s === 2, w = clamp(1.7 - c / 75, .35, 1.4); if (pt.po && ev.k === "ball") return ev; if (rnd() > (far * .13 + .002) * w * (k3 ? 4 : 1)) return ev;
     const kind = far > .25 ? 1 : 2; if (k3) { if (m.bases[0] == null || m.o === 2) { ev.d3 = rnd() < clamp(.3 + (batStat(m).spd - 60) * .006, .1, .6) ? kind : -1; } } else if ((!st || st.l[0] === 2) && m.bases.some(x => x != null) && !(ev.k === "ball" && m.b === 3)) { ev.wp = kind; delete ev.steal; }   // 強迫取分遇到暴投:跑者直接回來得分
     return ev;
   }
@@ -702,5 +706,5 @@ const QC = (() => {
 
   return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
-    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
+    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
