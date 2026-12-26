@@ -463,7 +463,12 @@
   };
   // 七天簽到:今天還沒領的話,回到主畫面會自動跳一次
   let signAsk = -1;
-  function signBtn() { const o = QC.signOf(sv, QT.now()); setTimeout(() => { const d = QC.dayKey(QT.now()); if (sv && screen === "home" && $("modal").hidden && !QM.live() && QC.urGiftOf(sv, QT.now())) return urGiftBox(); if (sv && screen === "home" && $("modal").hidden && !QM.live() && signAsk !== d && QC.signOf(sv, QT.now()).can) { signAsk = d; signBox(); } }, 700); return B([canvas(30, 30, c => ART.cal(c)), h("span", {}, "簽到")], signBox, "news" + (o.can ? " dot" : ""), { "aria-label": o.can ? "簽到，今天還沒領" : "簽到" }); }
+  function signBtn() { const o = QC.signOf(sv, QT.now()); setTimeout(() => { const d = QC.dayKey(QT.now()); if (sv && screen === "home" && $("modal").hidden && !QM.live() && QC.suppOf(sv)) return suppBox(); if (sv && screen === "home" && $("modal").hidden && !QM.live() && QC.urGiftOf(sv, QT.now())) return urGiftBox(); if (sv && screen === "home" && $("modal").hidden && !QM.live() && signAsk !== d && QC.signOf(sv, QT.now()).can) { signAsk = d; signBox(); } }, 700); return B([canvas(30, 30, c => ART.cal(c)), h("span", {}, "簽到")], signBox, "news" + (o.can ? " dot" : ""), { "aria-label": o.can ? "簽到，今天還沒領" : "簽到" }); }
+  // 體力制的補給:舊帳號回到主畫面自動跳出來,領兩位投手、一位捕手
+  function suppBox() {
+    const l = QC.suppOf(sv); if (!l) return; modal(h("div", { cls: "box urg sup", "aria-label": "球隊補給" }, h("h2", {}, "球隊補給送到了"), h("p", {}, "選手現在會累，送你 ", h("b", {}, "2 位投手"), "、", h("b", {}, "1 位捕手"), " 輪流上場。"), h("div", { cls: "ugs" }, l.map((p, i) => h("div", {}, cardEl({ p: p.i }, 118), h("span", {}, ["先發投手", "後援投手", "捕手"][i])))),
+      h("div", { cls: "row" }, B("領取 3 位球員", () => { const n = QC.supply(sv); close(); if (!n) return; save(); QM.snd("good"); go("home", true); toast("補給領好了，在隊伍管理可以看到"); }, "go"))));
+  }
   // 慶祝 UR 開放的禮物:回到主畫面自動跳出來,領完直接去選秀會
   function urGiftBox() {
     modal(h("div", { cls: "box urg", "aria-label": "慶祝傳奇卡正式啟用" }, h("h2", {}, "慶祝傳奇卡正式啟用"), h("div", { cls: "ugs" }, QC.URS.map(u => cardEl({ p: u.i }, 118))), h("p", {}, "送你菁英池 ", h("b", {}, QC.URGIFT + " 抽"), "，把傳奇球員抽回家！"), h("div", { cls: "row" }, B(`領取 ${QC.URGIFT} 抽`, () => { const n = QC.urGift(sv, QT.now()); close(); if (!n) return; save(); QM.snd("good"); go("draft"); toast(`拿到菁英 ${n} 抽`); }, "go"))));

@@ -117,7 +117,7 @@ const QC = (() => {
   function wkWin(s) { const i = s.wk.w++, p = WKP[i]; if (!p) return []; s.tk[p[0]] += p[1]; return [["週末賽贏 " + (i + 1) + " 場", p[0], p[1]]]; }
   function newSave(name, team, now) {
     const s = { v: 3, rev: 1, name, team, nid: 0, cards: [], line: {}, bat: POS.slice(), day: dayKey(now), tk: { g: DAILY.g, e: DAILY.e }, pity: 0, pulls: 0, pts: 0, season: seasonKey(now), rec: newRec(), hist: [], tut: 0, xp: 0, up: 0, td: newDay(dayKey(now)), tw: newWeek(weekOf(dayKey(now))) };
-    PLAYERS.filter(p => p.t === team && p.start === p.r).forEach(p => { const c = addCard(s, p.i); if (p.pos === "P") c.lk = 1; });   // 每隊 9 位打者、5 位投手(三位先發輪流、兩位後援),強度六隊一樣。投手先鎖定,才不會一開始就被合成掉
+    PLAYERS.filter(p => p.t === team && p.start === p.r).forEach(p => { const c = addCard(s, p.i); if (p.pos === "P" || p.pos === "C") c.lk = 1; });   // 每隊 10 位打者(兩位捕手)、5 位投手(三位先發輪流、兩位後援),強度六隊一樣。投手、捕手先鎖定,才不會一開始就被合成掉
     s.p5 = 1; autoLine(s); return s;
   }
   // 舊存檔:補上等級和經驗,以前的星數從 0 開始,現在從 1 開始
@@ -125,9 +125,13 @@ const QC = (() => {
   const RENAME = 864e5, cleanName = t => { let o = ""; for (const x of String(t == null ? "" : t).replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu, "").replace(/\s+/g, " ").trim()) { if (o.length + x.length > 8) break; o += x; } return o.trim(); };
   const renameAt = (s, now) => s.nmAt ? Math.min(s.nmAt, now) + RENAME : 0;      // 什麼時候可以再改;手機時間調回來也不會被鎖超過一天
   function rename(s, t, now) { const n = cleanName(t); if (!n || n === s.name || renameAt(s, now) > now) return false; s.name = n; s.nmAt = now; return true; }
-  // 投手開始輪值以前的帳號:補上現在開局才有的那兩位投手(整隊的開局名單排序後補自己沒有的,都有就補原本那兩位),只補一次
-  function giveP(s) { if (s.p5) return 0; s.p5 = 1; const l = PLAYERS.filter(p => p.t === s.team && p.start === p.r && p.pos === "P"), have = new Set(s.cards.map(c => P(c).who)), z = [...l.filter(p => !have.has(p.who)), ...l.filter(p => have.has(p.who)).reverse()].slice(0, 2); z.forEach(p => { addCard(s, p.i).lk = 1; }); return z.length; }
-  function upgrade(s) { s.cards.forEach(c => { if (!c.l) c.s = Math.min(MAXSTAR, (c.s || 0) + 1); c.l = lvOf(c); c.x = c.x || 0; c.s = c.s || 1; }); s.xp = s.xp || 0; if (s.up == null) s.up = leagueOf(s.pts); if (!s.td) s.td = newDay(s.day); if (!s.tw) s.tw = newWeek(weekOf(s.day)); if (!Array.isArray(s.tw.ok)) { const o = s.tw.ok ? 1 : 0; s.tw.ok = [o, o, o]; s.tw.all = o; } giveP(s); return s; }   // 舊版每週任務只記「全部完成」,已經領過的不再送
+  // 體力制以前就有的帳號:送兩位投手、一位捕手,補成跟現在開局一樣(先挑自己沒有的,都有就送開局名單裡 N 卡那幾位),只送一次。suppOf 只看會送誰
+  function suppOf(s) {
+    if (s.p5) return null; const have = new Set(s.cards.map(c => P(c).who)), get = (pos, n) => { const l = PLAYERS.filter(p => p.t === s.team && p.start === p.r && p.pos === pos).sort((a, b) => a.r - b.r); return [...l.filter(p => !have.has(p.who)), ...l.filter(p => have.has(p.who))].slice(0, n); };
+    return [...get("P", 2).sort((a, b) => b.sta - a.sta), ...get("C", 1)];
+  }
+  function supply(s) { const l = suppOf(s); if (!l) return null; s.p5 = 1; l.forEach(p => { addCard(s, p.i).lk = 1; }); return l; }
+  function upgrade(s) { s.cards.forEach(c => { if (!c.l) c.s = Math.min(MAXSTAR, (c.s || 0) + 1); c.l = lvOf(c); c.x = c.x || 0; c.s = c.s || 1; }); s.xp = s.xp || 0; if (s.up == null) s.up = leagueOf(s.pts); if (!s.td) s.td = newDay(s.day); if (!s.tw) s.tw = newWeek(weekOf(s.day)); if (!Array.isArray(s.tw.ok)) { const o = s.tw.ok ? 1 : 0; s.tw.ok = [o, o, o]; s.tw.all = o; } return s; }   // 舊版每週任務只記「全部完成」,已經領過的不再送
 
   // ---------- 每日任務、每週任務 ----------
   // 每日四個:贏一場、兩個輪流換的(這三個只算積分賽)、跟朋友連線打完一場。每週三個
@@ -202,7 +206,7 @@ const QC = (() => {
     const int = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max, days = Math.max(0, now - OPENED) / DAY + 1, sum = (l, f) => l.reduce((a, c) => a + f(c), 0), C = s.cards, r = s.rec;
     if (![s.nid, s.pulls, s.pts, s.tk.g, s.tk.e, r.w, r.l, r.d].every(v => int(v)) || !(s.xp >= 0 && s.xp < 1e9)) return "A1";                       // 不是正常的數字
     if (C.length > MAXCARDS + 50 || C.some(c => !int(c.id, s.nid) || !c.id || !int(c.s, MAXSTAR) || !int(c.l, MAXLV) || !(c.x >= 0)) || new Set(C.map(c => c.id)).size !== C.length) return "B1";   // 卡片編號、星數、等級
-    if (s.hist.length < 12 && s.nid > 18 + s.pulls + s.hist.length * 2) return "B2";                      // 卡片比抽過的還多
+    if (s.hist.length < 12 && s.nid > 19 + s.pulls + s.hist.length * 2) return "B2";                      // 卡片比抽過的還多
     if (sum(C, starOf) > s.nid) return "B3";                         // 星數比拿過的卡還多
     const ur = C.filter(c => P(c).r === 4); if (ur.length && !URSET.at(now)) return "B4";                  // 還沒開放就有 UR
     if (sum(ur, c => 3 ** (starOf(c) - 1)) > 8 + s.pulls * .06 || C.filter(c => P(c).r === 3).length > 15 + s.pulls * .25) return "B5";   // UR、SSR 比抽卡次數能抽到的多太多
@@ -811,6 +815,6 @@ const QC = (() => {
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, giveP, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
