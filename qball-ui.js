@@ -751,7 +751,7 @@
   }
   const best1 = p => { const c = sv.cards.filter(c => c.p === p).sort((a, b) => QC.power(b) - QC.power(a))[0] || { p }; return { l: QC.lvOf(c), s: QC.starOf(c), c: c.c == null ? 1 : c.c }; };
   function derby(i) {
-    let t; do t = Math.floor(R() * 6); while (t === sv.team); const m = QC.newMatch(QC.side(sv), QC.npcSide(2, t, R)), cd = m.sides[0].bats[i]; m.sides[0].idx = i; ctx = { dy: 1 };
+    let t; do t = Math.floor(R() * 6); while (t === sv.team); const m = QC.newMatch(QC.side(sv), QC.npcSide(2, t, R, 1)), cd = m.sides[0].bats[i]; m.sides[0].idx = i; ctx = { dy: 1 };
     enter({ match: m, me: 0, lg: 2, bp: 1, derby: 1, onEnd: o => {
       const z = QC.derbyEnd(sv, Date.now(), { ...o, p: cd.p }), d = sv.dy, nx = QC.DERBY.prize.find((q, i) => !d.ok[i]); save(); leave("play"); if (z.best) dyPush(); const sum = k => z.gets.reduce((a, q) => a + (q[1] === k ? q[2] : 0), 0);
       modal(h("div", { cls: "box", style: "width:640px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, h("div", {}, cardEl(cd, 170)), h("div", {}, h("h2", {}, z.best ? "本週新紀錄！" : "全壘打大賽"), h("p", { cls: "dyr" }, h("b", {}, o.hr), " 支全壘打"), h("p", {}, o.far ? `最遠 ${o.far} 公尺` : "這次沒有打出去，再試一次！"),
@@ -817,8 +817,8 @@
   }
   const dareOut = () => { leave(sv ? "play" : "pick"); if (!sv) cloudLoad(); };   // 打的時候才連上雲端的老玩家,打完再讀一次存檔
   function dareGo(d) {
-    const t = (d.team + 1 + Math.floor(R() * 5)) % 6, my = QC.npcSide(2, d.team, R), cd = { p: d.p, l: d.l, s: d.s, c: d.c }; my.name = sv ? sv.name : "你"; my.team = d.team; my.bats[0] = { pos: "DH", ...cd }; ctx = { dy: 1, dare: d };
-    enter({ match: QC.newMatch(my, QC.npcSide(2, t, R)), me: 0, lg: 2, bp: 1, derby: 1, goal: d.hr, onEnd: o => {
+    const t = (d.team + 1 + Math.floor(R() * 5)) % 6, my = QC.npcSide(2, d.team, R, 1), cd = { p: d.p, l: d.l, s: d.s, c: d.c }; my.name = sv ? sv.name : "你"; my.team = d.team; my.bats[0] = { pos: "DH", ...cd }; ctx = { dy: 1, dare: d };
+    enter({ match: QC.newMatch(my, QC.npcSide(2, t, R, 1)), me: 0, lg: 2, bp: 1, derby: 1, goal: d.hr, onEnd: o => {
       const z = o.hr ? QSH.beat(o, d) : -1; dareOut(); const who = (n, x, w) => h("div", { cls: w ? "win" : "" }, h("span", {}, n), h("b", {}, x.hr), h("small", {}, x.far ? `最遠 ${x.far} 公尺` : "–")), me = { ...o, ...cd, name: sv ? sv.name : "朋友", team: d.team };
       const show = () => { modal(h("div", { cls: "box dabox" }, h("h2", {}, z > 0 ? `你贏過 ${d.name} 了！` : z ? `輸給 ${d.name} 了` : "平手！"), h("div", { cls: "davs" }, who("你", o, z > 0), h("i", {}, "："), who(d.name, d, z < 0)), h("p", { cls: "note" }, sv ? "挑戰賽用的是對方的球員，不算每週成績。" : `建立自己的球隊，每天都能免費抽球員，一起比每週排名。`),
         h("div", { cls: "row" }, B(sv ? "回選單" : "先不要", close), B("再挑戰一次", () => { close(); dareGo(d); }, sv && z <= 0 ? "go" : ""), o.hr ? B(z > 0 ? "回敬對方" : "分享成績", () => shareDerby(me, show), sv && z > 0 ? "go" : "") : null, sv ? null : B("建立我的球隊", close, "go")))); }; show(); if (z > 0) QM.snd("good");
