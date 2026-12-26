@@ -664,10 +664,17 @@
 
   // ---------- 選秀會 ----------
   SC.draft = () => {
-    const pool = (k, bg, fg, p, note) => { const x = QC.POOL[k], left = sv.tk[k], btns = [1, left > 1 ? Math.min(10, left) : 10];   // 不到 10 次就一次抽完剩下的
-       return h("div", { cls: "pool", style: `background:${bg};color:${fg}` }, canvas(236, 262, c => { const l = QC.PLAYERS.filter(q => q.r === p && q.start >= 0); QB.draw(c, 124, 262, 1.75, { ...l[(sv.day * 7 + p * 13) % l.length].look, team: kk(l[(sv.day * 7 + p * 13) % l.length].t), pose: "cheer", face: "joy", noShadow: true }); }), h("h2", {}, x.n), h("button", { type: "button", cls: "see", "aria-label": `看${x.n}裡有哪些球員`, onclick: () => { QM.snd("tap"); st = { pool: k, r: p, t: sv.team }; go("roster", true); } }, h("span", {}, `看池內 ${QC.WHO.length} 位球員 ›`)), h("div", { cls: "rate" }, x.rate.map((v, i) => v ? h("span", {}, QC.RAR[i] + " ", h("b", {}, +(v * 100).toFixed(1) + "%")) : null)), h("div", { cls: "left" }, "剩 ", h("b", {}, sv.tk[k]), " 次"), h("p", { style: "font-size:16px;max-width:290px" }, note), h("div", { cls: "row" }, btns.map(n => B(n === 1 ? "抽 1 次" : `抽 ${n} 次`, () => { const r = QC.draw(sv, k, n, R); if (!r) return toast(sv.cards.length + n > QC.MAXCARDS ? "卡片滿了，先合成一些" : "次數不夠，明天 09:00 補充"); save(); pull(r, () => go("draft", true)); }, n > 1 ? "gold" : "", { disabled: sv.tk[k] < n })))); };
-    return [topbar("選秀會", ...tks()), h("div", { cls: "body two", style: "grid-template-columns:1fr 1fr;height:auto" }, pool("g", "#bfe3f5", "#2b2230", 1, `每天給 ${QC.DAILY.g} 次，最多存 ${QC.DAILY.gMax} 次。積分賽每場送 ${QC.PLAYTK.l} 次，贏球送 ${QC.PLAYTK.w} 次，每日任務每個 ${QC.DAYTK.one} 次。一次抽滿 10 次，至少有一張 R。`), pool("e", "#3a2c52", "#fff", 3, `每天給 ${QC.DAILY.e} 次，最多存 ${QC.DAILY.eMax} 次。連續 ${QC.PITY - 1} 次沒有 SSR，第 ${QC.PITY} 次一定是 SSR。再 ${QC.PITY - sv.pity} 次就保底。積分賽晉級送 ${QC.UPTK} 次，完成任務也會送。`))];
+    const pool = (k, p, key) => { const x = QC.POOL[k], left = sv.tk[k], btns = [1, left > 1 ? Math.min(10, left) : 10], l = QC.PLAYERS.filter(q => q.r === p && q.start >= 0), who = l[(sv.day * 7 + p * 13) % l.length];   // 不到 10 次就一次抽完剩下的
+      return h("div", { cls: "pool " + k }, h("div", { cls: "phd" }, h("h2", {}, x.n), B("看球員", () => { st = { pool: k, r: p, t: sv.team }; go("roster", true); }, "see", { "aria-label": `看${x.n}裡有哪些球員` })), h("div", { cls: "rate" }, x.rate.map((v, i) => v ? h("span", {}, QC.RAR[i] + " ", h("b", {}, +(v * 100).toFixed(1) + "%")) : null)),
+        h("div", { cls: "pmid" }, canvas(200, 206, c => QB.draw(c, 104, 200, 1.5, { ...who.look, team: kk(who.t), pose: "cheer", face: "joy", noShadow: true })), h("div", { cls: "left" }, left ? ["剩 ", h("b", {}, left), " 次"] : [h("b", {}, "0"), " 次"]), h("p", { cls: "pkey" }, left ? key : "每天 09:00 補充")),
+        h("div", { cls: "row pgo" }, btns.map(n => B(n === 1 ? "抽 1 次" : `抽 ${n} 次`, () => { const r = QC.draw(sv, k, n, R); if (!r) return toast(sv.cards.length + n > QC.MAXCARDS ? "卡片滿了，先合成一些" : "次數不夠，明天 09:00 補充"); save(); pull(r, () => go("draft", true)); }, n > 1 ? "gold" : "", { disabled: left < n })))); };
+    return [topbar("選秀會", B("說明", draftInfo, "dinfo")), h("div", { cls: "body two drf" }, pool("g", 1, ["抽 10 次", h("br"), "必有 R 卡"]), pool("e", 3, ["再 ", h("b", {}, QC.PITY - sv.pity), " 次", h("br"), "必出 SSR"]))];
   };
+  // 次數怎麼來、保底怎麼算:平常不用看,收在右上角的「說明」
+  function draftInfo() {
+    const D = QC.DAILY, t = (n, a, b) => h("tr", {}, h("th", {}, n), h("td", {}, a), h("td", {}, b));
+    modal(h("div", { cls: "box drbox", "aria-label": "選秀會說明" }, h("h2", {}, "抽卡次數怎麼拿"), h("table", {}, t("", "一般池", "菁英池"), t("每天 09:00", `${D.g} 次`, `${D.e} 次`), t("最多累積到", `${D.gMax} 次`, `${D.eMax} 次`), t("積分賽", `贏 ${QC.PLAYTK.w} 次，輸 ${QC.PLAYTK.l} 次`, `升聯盟 ${QC.UPTK} 次`), t("任務", `每日任務每個 ${QC.DAYTK.one} 次`, "每日全部完成、每週任務"), t("其他", "七天簽到、週末限定賽", "簽到、週末賽、收滿隊徽"), t("保底", "一次抽 10 次，至少一張 R", `最多 ${QC.PITY} 次，一定有 SSR`)), h("div", { cls: "row" }, B("關閉", close, "go"))));
+  }
   // 卡池裡有哪些球員:點卡池就會展開
   const KIND = { all: ["全部", () => true], P: ["投手", p => p.pos === "P"], C: ["捕手", p => p.poss && p.poss.includes("C")], IF: ["內野", p => p.poss && p.poss.some(k => /B$|SS/.test(k))], OF: ["外野", p => p.poss && p.poss.some(k => /F$/.test(k))] };
   SC.roster = () => {
