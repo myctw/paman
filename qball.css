@@ -206,6 +206,7 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .mpad.on { background: rgba(43,34,48,.42); cursor: grabbing; } .mpad.on i { background: rgba(255,216,77,.85); transition: none; }
 .mpick { position: absolute; left: 14px; bottom: 240px; display: grid; gap: 8px; }
 .mpick .mt { padding: 0 16px; min-height: 48px; }
+.mpick.pk2 { grid-template-columns: auto auto; }
 .mpick[hidden] { display: none; }
 .mtip:empty { display: none; }
 .mtop { position: absolute; right: calc(12px + var(--r, 0px)); top: 10px; display: flex; gap: 8px; }
