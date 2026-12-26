@@ -394,7 +394,7 @@
     const s = seen();
     modal(h("div", { cls: "box nws", "aria-label": "公告" }, h("h2", {}, "公告"), h("div", { cls: "nl", tabindex: 0 }, QN.map(q => h("section", {}, h("h3", {}, !s.includes(q.id) && h("em", {}, "新"), h("span", {}, q.title), h("time", {}, q.date)), h("ul", {}, q.list.map(x => h("li", {}, x)))))), h("div", { cls: "row" }, B("知道了", close, "go"))));
     try { localStorage.setItem(NEWS, JSON.stringify(QN.map(q => q.id))); } catch (_) {}
-    document.querySelectorAll(".news").forEach(e => e.sync());
+    document.querySelectorAll(".news").forEach(e => e.sync && e.sync());
   }
   function help() { modal(h("div", { cls: "box how" }, h("h2", {}, "怎麼玩"), h("ol", {}, ["比賽累積經驗升級", "三張同稀有度、同星數的卡可以升一星", "同隊球員越多，能力越高", "每日 09:00：補充抽卡次數，更新球員狀態"].map(t => h("li", {}, t))), h("div", { cls: "row" }, B("知道了", close, "go")))); }
   // 音樂、音效的大小:拉桿調整,點左邊的圖示直接開關
