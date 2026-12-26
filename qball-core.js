@@ -80,11 +80,15 @@ const QC = (() => {
   }
   const synergy = n => 1 + Math.max(0, n - 1) * .012;               // 同隊每多一人 +1.2%,11 人全同隊 +12%
   // 比賽中的能力:狀態 × 同隊加成 × 抗壓(落後、兩好球、三壞球時才有影響)
+  // 打者體力:c.e(沒有這個欄位就是全滿)。積分賽上場扣 BATEN.on(捕手、指定打擊不一樣),沒上場補 off,休假補 rest;每週四 09:00 全滿
+  // 69 以下每 10 點力量、技巧、跑速、守備扣 5%,最多扣 20%(40 以下);30 以下狀態一定是「差」。比賽用的資料帶的是 t(扣幾級)
+  const BATEN = { on: 9, C: 12, DH: 5, off: 25, rest: 35 }, batEn = c => c.e == null ? 100 : c.e, tierOf = c => c.t != null ? c.t : clamp(Math.ceil((69.5 - batEn(c)) / 10), 0, 4), condOf = c => batEn(c) <= 30 ? 0 : c.c == null ? 1 : c.c, weak = c => 1 - .05 * tierOf(c);
   function eff(c, mates, press) {
-    const o = stats(c), m = COND[c.c == null ? 1 : c.c].m * synergy(mates || 1) * (press ? 1 + clamp((o.men - 55) / 45, -1, 1) * .1 * press : 1);
+    const o = stats(c), m = COND[c.c == null ? 1 : c.c].m * synergy(mates || 1) * (press ? 1 + clamp((o.men - 55) / 45, -1, 1) * .1 * press : 1) * weak(c);
     Object.keys(o).forEach(k => { if (k !== "men") o[k] *= m; });
     return o;
   }
+  const powNow = c => Math.round(power(c) * weak(c));                // 扣掉疲勞後的能力
   const power = c => { const o = stats(c); return Math.round(P(c).pos === "P" ? (o.vel + o.ctl) * .4 + o.sta * .2 : (o.pow + o.con) * .35 + o.spd * .12 + o.fld * .18); };
 
   // ---------- 存檔 ----------
@@ -155,7 +159,7 @@ const QC = (() => {
   const dayStart = d => d * DAY + HOUR;
   function daily(s, now, rnd) {                                      // 換日:補抽卡次數、重擲狀態、休假的人回來。回傳是否換日
     const d = dayKey(now), n = d - s.day; if (n <= 0) return false;
-    if (dyWeek(dayStart(d)) !== dyWeek(dayStart(s.day))) s.cards.forEach(c => { delete c.f; });   // 跨過週四 09:00:全部選手體力恢復
+    if (dyWeek(dayStart(d)) !== dyWeek(dayStart(s.day))) fresh(s);   // 跨過週四 09:00:全部選手體力恢復
     s.day = d; s.tk.e = Math.max(s.tk.e, Math.min(DAILY.eMax, s.tk.e + DAILY.e * n)); s.tk.g = Math.max(s.tk.g, Math.min(DAILY.gMax, s.tk.g + DAILY.g * n));
     s.wd = 0; s.td = newDay(d); if (s.tw.k !== weekOf(d)) s.tw = newWeek(weekOf(d)); s.cards.forEach(c => { if (!home(c)) { const u = rnd(); c.c = u < .2 ? 0 : u < .75 ? 1 : 2; } });
     return true;
@@ -238,7 +242,22 @@ const QC = (() => {
   // 先發輪值:在積分賽先發過,投一休二:休 0 場就再先發只有 SPEN[3],休一場 SPEN[2],休兩場 SPEN[1],休三場全滿。c.f = 還要休幾場才全滿;同一位球員的每張卡都算。每週四 09:00 全部選手恢復(跟全壘打大賽同一個時間)
   // 後援不受影響;練習戰、週末賽、好友對戰不算也不扣。SPCUT:編隊算戰力時,累的先發扣幾分
   const SPEN = [100, 80, 40, 20], SPCUT = [0, 4, 24, 34], tiredOf = c => clamp(c && c.f | 0, 0, 3), spEn = c => SPEN[tiredOf(c)];
-  function tire(s, p) { s.cards.forEach(c => { if (c.f && !--c.f) delete c.f; }); if (p != null) s.cards.forEach(c => { if (P(c).who === P({ p }).who) c.f = 3; }); }
+  // 打完一場積分賽:d 是自己那一隊(m.sides[me]),own 是搭檔賽時自己派上場的球員編號。同一位球員的每張卡一起累
+  function tire(s, d, own) {
+    const my = c => c && (!own || own.includes(c.p)), sp = d && my(d.sp) ? P(d.sp).who : -1, use = {}; if (d) d.bats.filter(my).forEach(b => { use[P(b).who] = BATEN[b.pos] || BATEN.on; });
+    s.cards.forEach(c => {
+      const w = P(c).who; if (P(c).pos === "P") { if (w === sp) c.f = 3; else if (c.f && !--c.f) delete c.f; return; }
+      const e = clamp(batEn(c) + (use[w] ? -use[w] : c.r ? BATEN.rest : BATEN.off), 0, 100); if (e < 100) c.e = e; else delete c.e;
+    });
+  }
+  const fresh = s => s.cards.forEach(c => { delete c.f; delete c.e; });
+  // 開打前建議換誰:先發投手照 nextSP;累的打者(69 以下)換成沒在場上、體力 70 以上、換上去比較強的人。只算不動存檔
+  function nextLine(s) {
+    const out = [], b = nextSP(s), on = new Set(lineCards(s).filter(Boolean).map(c => P(c).who)); if (b) out.push({ k: "SP", a: s.cards.find(c => c.id === s.line.SP), b });
+    POS.map(k => [k, s.cards.find(c => c.id === s.line[k])]).filter(([, a]) => a && tierOf(a)).sort((x, y) => batEn(x[1]) - batEn(y[1])).forEach(([k, a]) => {
+      const c = s.cards.filter(c => !c.r && canPlay(P(c), k) && !tierOf(c) && !on.has(P(c).who)).sort((x, y) => slotScore(y, k) - slotScore(x, k))[0]; if (c && slotScore(c, k) > slotScore(a, k)) { on.add(P(c).who); out.push({ k, a, b: c }); }
+    }); return out;
+  }
   // 先發還沒恢復的話,建議換哪一位:沒在場上、體力比較多、扣掉疲勞後最強的投手。沒有更好的就是 null
   function nextSP(s) {
     const a = s.cards.find(c => c.id === s.line.SP); if (!tiredOf(a)) return null; const on = lineCards(s).filter(c => c && c !== a).map(c => P(c).who);
@@ -249,7 +268,7 @@ const QC = (() => {
   const lineCards = s => SLOTS.map(k => s.cards.find(c => c.id === s.line[k]));
   const mates = (cards, t) => cards.filter(c => c && P(c).t === t).length;
   function slotScore(c, slot, team) {
-    const o = stats(c), p = P(c), m = COND[c.c].m, b = p.t === team ? 7 : 0;
+    const o = stats(c), p = P(c), m = COND[condOf(c)].m * weak(c), b = p.t === team ? 7 : 0;
     return (p.pos === "P" ? slot === "SP" ? (o.vel + o.ctl) * .37 + o.sta * .26 : (o.vel + o.ctl) * .46 + o.sta * .08 : (o.pow + o.con) * .36 + o.spd * .12 + (slot === "DH" ? 0 : o.fld * posFit(p, slot) * .34)) * m + b - (slot === "SP" ? SPCUT[tiredOf(c)] : 0) - (canPlay(p, slot) && p.pos !== "P" && posFit(p, slot) < 1 ? 6 : 0);
   }
   function autoLine(s, team) {
@@ -281,11 +300,11 @@ const QC = (() => {
   function rest(s, id) { const c = s.cards.find(x => x.id === id); if (!c || c.r) return false; c.r = s.day; c.rg = RESTG; SLOTS.forEach(k => { if (s.line[k] === id) delete s.line[k]; }); return true; }
   function lineError(s) { const l = lineCards(s); const k = SLOTS.find((_, i) => !l[i]); return k ? "「" + (k === "SP" ? "先發投手" : k === "RP" ? "後援投手" : POSN[k]) + "」還沒有人" : l.some(c => c.r) ? "先發名單裡有人在休假" : ""; }
   // 出賽用的隊伍資料(也用來傳給連線對手、放到排行榜)
-  const side = (s, rank) => { const sp = s.cards.find(x => x.id === s.line.SP), g = k => { const c = s.cards.find(x => x.id === s.line[k]); return { p: c.p, l: lvOf(c), s: starOf(c), c: c.c }; }; return { name: s.name, team: s.team, bats: s.bat.map(k => ({ pos: k, ...g(k) })), sp: { ...g("SP"), ...(rank && tiredOf(sp) ? { f: tiredOf(sp) } : {}) }, rp: g("RP") }; };   // rank:積分賽才帶先發的疲勞
+  const side = (s, rank) => { const sp = s.cards.find(x => x.id === s.line.SP), g = k => { const c = s.cards.find(x => x.id === s.line[k]); return { p: c.p, l: lvOf(c), s: starOf(c), c: rank ? condOf(c) : c.c, ...(rank && tierOf(c) ? { t: tierOf(c) } : {}), ...(rank && batEn(c) <= 30 ? { x: 1 } : {}) }; }; return { name: s.name, team: s.team, bats: s.bat.map(k => ({ pos: k, ...g(k) })), sp: { ...g("SP"), ...(rank && tiredOf(sp) ? { f: tiredOf(sp) } : {}) }, rp: g("RP") }; };   // rank:積分賽才帶疲勞;x:累到狀態固定是「差」
   // 比賽開始前:隊上有「安靜」就隨機挑兩位狀態不是「好」的球員變成最佳狀態(b:1,只有這場有效)。連線時由自己這邊挑好再傳給對方,兩邊才會一樣
-  function ready(d, rnd) { const all = [...d.bats, d.sp, d.rp]; if (all.some(c => P(c).sk === "quiet")) { const l = all.filter(c => c.c !== 2); for (let n = 0; n < 2 && l.length; n++) Object.assign(l.splice(Math.floor(rnd() * l.length), 1)[0], { c: 2, b: 1 }); } return d; }
+  function ready(d, rnd) { const all = [...d.bats, d.sp, d.rp]; if (all.some(c => P(c).sk === "quiet")) { const l = all.filter(c => c.c !== 2 && !c.x); for (let n = 0; n < 2 && l.length; n++) Object.assign(l.splice(Math.floor(rnd() * l.length), 1)[0], { c: 2, b: 1 }); } return d; }
   function cleanSide(d) {                                            // 對手傳來的資料先檢查
-    const card = c => c && Number.isInteger(c.p) && BY[c.p] && (BY[c.p].r < 4 || URSET.on) ? { p: c.p, l: clamp(c.l | 0, 1, MAXLV), s: clamp(c.s | 0, 1, MAXSTAR), c: clamp(c.c | 0, 0, 2), ...(c.b && c.c === 2 ? { b: 1 } : {}) } : null;
+    const card = c => c && Number.isInteger(c.p) && BY[c.p] && (BY[c.p].r < 4 || URSET.on) ? { p: c.p, l: clamp(c.l | 0, 1, MAXLV), s: clamp(c.s | 0, 1, MAXSTAR), c: clamp(c.c | 0, 0, 2), ...(c.b && c.c === 2 ? { b: 1 } : {}), ...(c.t > 0 ? { t: clamp(c.t | 0, 1, 4) } : {}), ...(c.x ? { x: 1 } : {}) } : null;
     if (!d || !Array.isArray(d.bats) || d.bats.length !== 9) return null;
     const bats = d.bats.map(b => { const c = card(b); return c && POS.includes(b.pos) && P(c).pos !== "P" ? { pos: b.pos, ...c } : null; }), sp = card(d.sp), rp = card(d.rp); if (sp && tiredOf(d.sp)) sp.f = tiredOf(d.sp);
     if (bats.includes(null) || new Set(bats.map(b => b.pos)).size !== 9 || !sp || !rp || P(sp).pos !== "P" || P(rp).pos !== "P") return null;
@@ -378,7 +397,7 @@ const QC = (() => {
     const now = leagueOf(s.pts), xp0 = s.xp, lv = [], add = (t, n) => { s.xp += n; gets.push([t, n]); }, gets = [], tk = { g: PLAYTK[w], e: 0 };
     if (w === "w") add("贏球", WINXP[lz]); for (; s.up < now; s.up++) add("升上" + LEAGUE[s.up + 1].n, UPXP[s.up + 1]), tk.e += UPTK; s.tk.g += tk.g; s.tk.e += tk.e;
     lineCards(s).forEach((c, i) => { if (!c || (SLOTS[i] === "RP" && !m.box[me][c.p])) return; const n = gain(s, c, GAMEXP); if (n) lv.push(c); });
-    const sp = m.sides[me].sp; tire(s, sp && (!own || own.includes(sp.p)) ? sp.p : null);   // 搭檔賽是隊友的人先發,自己的投手就只休息
+    tire(s, m.sides[me].bats ? m.sides[me] : null, own);
     const bd = badge(s, m, me), o = {}, sum = k => Object.values(m.box[me]).reduce((t, o) => t + (o[k] || 0), 0); [["g", 1], ["w", w === "w" ? 1 : 0], ["r", a], ...["h", "hr", "sb", "pso"].map(k => [k, sum(k)])].forEach(([k, n]) => { o[k] = n; }); const qs = [...(bd ? bd.qs : []), ...tally(s, o)], back = s.cards.filter(c => c.r && (restLeft(c) > 1 ? (c.rg--, false) : home(c))).length;
     return { w, d: s.pts - before, up: now - leagueOf(before), tk, gets, lv, qs, bd, back, xp: s.xp - xp0 };
   }
@@ -792,6 +811,6 @@ const QC = (() => {
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, giveP, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, tire, nextSP, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, giveP, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
