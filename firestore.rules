@@ -272,8 +272,22 @@ service cloud.firestore {
     match /qballSeasons/{season}/players/{u} {
       allow read: if signedIn();
       allow delete: if signedIn() && request.auth.uid == u;
-      allow create, update: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
-        && season.matches('^[0-9]{4}$') && seasonOpen(int(season));
+      allow create: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
+        && season.matches('^[0-9]{4}$') && seasonOpen(int(season)) && qballPace(int(season), request.resource.data);
+      allow update: if signedIn() && request.auth.uid == u && validQball(request.resource.data)
+        && season.matches('^[0-9]{4}$') && seasonOpen(int(season)) && qballPace(int(season), request.resource.data)
+        && qballStep(resource.data, request.resource.data);
+    }
+    // 防作弊(擋誇張的假成績):一場比賽實際上最快也要將近 5 分鐘
+    // 整季:開季先給 60 勝,之後每天最多再多 100 勝(每天連打 8 小時以上才會到);全壘打、盜壘平均每場最多 30
+    function qballPace(k, d) {
+      return d.w * 1440 <= 60 * 1440 + (request.time.toMillis() - seasonStart(k).toMillis()) / 60000 * 100
+        && d.l <= 100000 && d.d <= 100000
+        && d.hr <= (d.w + d.l + d.d) * 30 && d.sb <= (d.w + d.l + d.d) * 30;
+    }
+    // 跟上一次送的比:每過 90 秒最多多 1 勝(先給 2 勝)。沒網路時打的,過的時間夠久就送得上去;重新開始的新球隊勝場變少,不受影響
+    function qballStep(a, b) {
+      return b.w <= a.w || (b.w - a.w - 2) * 90000 <= request.time.toMillis() - a.at.toMillis();
     }
     // Q 版棒球的全壘打大賽:每一週一個集合(週數跟 qball-core.js 的 dyWeek 一樣,每週四臺灣 09:00 換週),
     // 只能寫自己的、而且只能寫這一週的,過了就不能改,前三名才不會變
@@ -285,11 +299,12 @@ service cloud.firestore {
         && request.time.toMillis() >= int(week) * 7 * 86400000 + 3600000 - 300000
         && request.time.toMillis() < (int(week) + 1) * 7 * 86400000 + 3600000;
     }
+    // hr 上限 90:模擬裡高手用滿級球員打幾百次,最高 52 支
     function validDerby(d) {
       return d.keys().hasOnly(['name', 'team', 'hr', 'far', 's', 'p', 'at'])
         && validName(d.name, 8)
         && d.team is int && d.team >= 0 && d.team <= 5
-        && d.hr is int && d.hr >= 1 && d.hr <= 150 && d.far is int && d.far >= 60 && d.far <= 250
+        && d.hr is int && d.hr >= 1 && d.hr <= 90 && d.far is int && d.far >= 60 && d.far <= 250
         && d.s == d.hr * 1000 + d.far && d.p is int && d.at == request.time;
     }
     function validQball(d) {
