@@ -161,6 +161,9 @@ const mk = lv => { const s = QC.newSave("a", 0, T0), d = QC.side(s); [...d.bats,
 // 投手體力:先發大約投 25~50 球(真實的三分之一)會見底,球速和控球要一起慢慢掉;換局恢復一點;牽制不能百分之百成功
 { const l = []; for (let lg = 0; lg < 5; lg++) for (let t = 0; t < 6; t++) { const m = QC.newMatch(QC.npcSide(lg, t, R), QC.npcSide(lg, (t + 1) % 6, R)), a = QC.pitStat(m); let n = 0, pv = a.vel, pc = a.ctl, mid = null; while (m.sides[1].en > 20 && n < 99) { m.inn = 1 + Math.floor(n / 15); if (m.inn > 3) m.inn = 3; QC.usePitch(m); n++; const z = QC.pitStat(m); if (m.sides[1].ip > 1) { ok(z.vel <= pv + 1e-9 && z.ctl <= pc + 1e-9, "越投越累"); } pv = z.vel; pc = z.ctl; if (n === 24) mid = z; } l.push([a.sta, n]); const z = QC.pitStat(m); ok(QC.kmh(a.vel, "FB") - QC.kmh(z.vel, "FB") >= 4 && z.ctl < a.ctl * .75, "累了球速控球要掉 " + QC.kmh(a.vel, "FB") + "→" + QC.kmh(z.vel, "FB")); m.bases = [3, null, null]; ok(QC.pickP(m, 0, true) < .6 && QC.pickP(m, 0, true) > QC.pickP(m, 0, false), "離壘遠牽制機率"); }
   l.sort((a, b) => a[0] - b[0]); console.log("先發投到快見底的球數(體力:球數) " + l.filter((_, i) => i % 5 === 0 || i === l.length - 1).map(x => x[0].toFixed(0) + ":" + x[1]).join(" ")); ok(l[0][1] >= 20 && l[0][1] < 40 && l[l.length - 1][1] > l[0][1] + 8, "體力差別"); }
+// 低體力第一局正常、第二局開始掉,高體力三局都不太掉(一局 15 球)
+{ const f = sta => { const m = QC.newMatch(QC.npcSide(2, 0, R), QC.npcSide(2, 1, R)), c = QC.pitcher(m), p = QC.P(c), old = p.sta, lv = c.lv; c.lv = null; c.l = 1; c.s = 1; p.sta = sta; const v0 = QC.pitStat(m).vel, o = []; for (let i = 1; i <= 3; i++) { m.inn = i; for (let n = 0; n < 15; n++) QC.usePitch(m); o.push(v0 - QC.pitStat(m).vel); } p.sta = old; c.lv = lv; return o; }, lo = f(30), mid = f(60), hi = f(95);
+  console.log("每局投完掉多少球速(能力值) 體力30/60/95:", [lo, mid, hi].map(l => l.map(v => v.toFixed(1)).join(" ")).join(" | ")); ok(lo[0] < 4 && lo[1] > 8, "低體力第二局開始掉 " + lo); ok(mid[0] < 1 && mid[1] < lo[1] - 3 && mid[2] > 5, "中等體力第三局開始掉 " + mid); ok(hi[2] < 2, "高體力撐完三局 " + hi); }
 // ---------- 模擬比賽 ----------
 // 玩家用「準心誤差、時間誤差」模擬;電腦照真的 AI
 function game(my, lg, sk, tot) {
@@ -239,7 +242,7 @@ const N = +process.env.N || 250; for (const [nm, sk] of [["完美", { aim: .001,
 { const mk = () => QC.newMatch(QC.npcSide(2, 0, R, true), QC.npcSide(2, 1, R, true)), set = (m, k, v) => { const p = QC.P(QC.pitcher(m)); set.u.push([p, k, p[k]]); p[k] = v; }; set.u = []; const undo = () => { set.u.splice(0).reverse().forEach(([p, k, v]) => { p[k] = v; }); };
   const same = JSON.stringify(mk()), men = (v, f) => { const m = JSON.parse(same); QC.pitcher(m).lv = null; set(m, "men", v); if (f) f(m); const x = QC.pitStat(m).ctl; undo(); return x; }, r2 = m => { m.bases[1] = 3; }, r1 = m => { m.bases[0] = 3; };
   ok(Math.abs(men(99) - men(10)) < 1e-9, "沒有壓力時抗壓不影響投球"); ok(men(99, r2) > men(99) && men(10, r2) < men(10) && men(10, r1) < men(10) && men(10, r2) < men(10, r1), "壘上有人,抗壓才有作用,得點圈更明顯");
-  const m = mk(), d = QC.def(m); d.en = 5; ok(QC.subPitcher(m, 1 - m.half) && d.en === 75 && !QC.subPitcher(m, 1 - m.half), "後援上場體力 75,只能換一次");
+  const m = mk(), d = QC.def(m); d.en = 5; ok(QC.subPitcher(m, 1 - m.half) && d.en === 55 && !QC.subPitcher(m, 1 - m.half), "後援上場體力 55,只能換一次");
   const mid = v => { const m = mk(); QC.pitcher(m).lv = null; set(m, "ctl", v); let n = 0; for (let i = 0; i < 4000; i++) { const p = QC.makePitch(m, "FB", .9, .9, R); if (Math.abs(p.x) < .4 && Math.abs(p.y) < .4) n++; } undo(); return n / 4000; }, lo = mid(25), hi = mid(95); ok(lo > .1 && hi < .02, "準確度低才會失投到正中間", lo + " " + hi);
 }
 // 存檔檢查:老實玩家怎麼勤勞都不能被鎖;不可能的資料要抓到
