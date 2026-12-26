@@ -642,7 +642,11 @@ const QC = (() => {
 // 現在按「盜壘」誰會跑:一壘或二壘有人就是那個人跑;一、二壘有人是雙盜壘;一、三壘有人只有一壘的跑;二、三壘有人是強迫取分(兩個都跑,打者短打)。l 從前面的跑者排起
   const stealPlan = m => { const [a, b, d] = m.bases.map(x => x != null); return b && d && !a ? { k: "sq", l: [2, 1] } : a && b && !d ? { k: "ds", l: [1, 0] } : b && !d ? { k: "st", l: [1] } : a && !b ? { k: "st", l: [0] } : null; };
   // 跑者起跑了,球沒有打出去的話會怎樣。捕手一次只能傳一個壘包:雙盜壘多半傳三壘;強迫取分沒碰到球,捕手拿著球等在本壘。out:被抓到的那個人,-1 是都安全
-  function runSteal(m, l, type, less, rnd) { const g = l.filter(i => m.bases[i] != null); if (!g.length) return null; const i = g.length > 1 && g[0] === 1 && rnd() > .7 ? g[1] : g[0]; return { l: g, out: rnd() < stealP(m, i, type) - (less || 0) ? -1 : i }; }
+  function runSteal(m, l, type, less, rnd) { const g = l.filter(i => m.bases[i] != null); if (!g.length) return null; const i = g.length > 1 && g[0] === 1 && rnd() > .7 ? g[1] : g[0], o = { l: g, out: rnd() < stealP(m, i, type) - (less || 0) ? -1 : i }; if (!g.includes(0) || o.out > 0) return o;
+    // 捕手傳二壘:g 是真正的時間差(秒),正的 = 手套先碰到(出局)。差不到 0.06 秒時壘審有時候會看錯,越接近越容易,全部加起來大約 8%
+    const near = rnd() < .4, a = near ? .012 + rnd() * .048 : .08 + rnd() * .17; o.g = +(o.out ? -a : a).toFixed(3); if (near && rnd() < .42 * (1 - a / .07)) o.out = o.out ? 0 : -1; return o;
+  }
+  const tagGap = s => s.g || (s.out === 0 ? .15 : -.15), tagBad = ev => tagGap(ev.steal) > 0 !== (ev.steal.out === 0), tagFlip = ev => ({ ...ev, steal: { ...ev.steal, out: ev.steal.out === 0 ? -1 : 0 } });   // tagBad:壘審看錯了;tagFlip:改判
 
   // 一球投完發生什麼事(打擊那一方判定)。sw 揮棒或 null;st 起跑的跑者(runSteal 的結果)或 null
   function pitchEvent(m, pt, sw, rnd, st) {
@@ -698,5 +702,5 @@ const QC = (() => {
 
   return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
-    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
+    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
