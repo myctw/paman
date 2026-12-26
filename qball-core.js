@@ -160,9 +160,9 @@ const QC = (() => {
   // 所以每多一星要三倍的卡:二星 3 張、三星 9 張、四星 27 張、五星 81 張。材料練過的經驗退回球隊經驗
   const STARN = 3, starOf = c => c.s || 1, isMat = (s, a, c) => c !== a && P(c).r === P(a).r && starOf(c) === starOf(a) && !inLine(s, c.id) && !c.lk;   // lk:玩家鎖定的卡不能當材料(當主卡可以,主卡不會消失)
   function lock(s, id) { const c = s.cards.find(x => x.id === id); if (!c) return null; if (c.lk) delete c.lk; else c.lk = 1; return !!c.lk; }
-  // N 卡一鍵合成:湊得到三星就做三星,不然做二星,都不行是 null。主卡先挑玩家選的球隊、有先發的、星數高的;材料先用別隊的。只算不動存檔,steps 照順序交給 starUp
-  function autoN(s) {
-    const own = c => P(c).t === s.team ? 1 : 0, on = new Set(Object.values(s.line)), n = s.cards.filter(c => P(c).r === 0), pw = new Map(n.map(c => [c, power(c)])), w = [1, 2].map(k => n.filter(c => starOf(c) === k && !on.has(c.id) && !c.lk).sort((x, y) => own(x) - own(y) || spent(x) - spent(y) || pw.get(x) - pw.get(y) || x.id - y.id));
+  // N 卡、R 卡(rar 0、1)一鍵合成:湊得到三星就做三星,不然做二星,都不行是 null。主卡先挑玩家選的球隊、有先發的、星數高的;材料先用別隊的。只算不動存檔,steps 照順序交給 starUp
+  function autoN(s, rar = 0) {
+    const own = c => P(c).t === s.team ? 1 : 0, on = new Set(Object.values(s.line)), n = s.cards.filter(c => P(c).r === rar), pw = new Map(n.map(c => [c, power(c)])), w = [1, 2].map(k => n.filter(c => starOf(c) === k && !on.has(c.id) && !c.lk).sort((x, y) => own(x) - own(y) || spent(x) - spent(y) || pw.get(x) - pw.get(y) || x.id - y.id));
     const main = n.sort((x, y) => own(y) - own(x) || on.has(y.id) - on.has(x.id) || starOf(y) - starOf(x) || pw.get(y) - pw.get(x) || x.id - y.id);
     for (const to of [3, 2]) for (const a of main) {
       if (starOf(a) >= to) continue; const one = w[0].filter(c => c !== a), two = to > 2 ? w[1].filter(c => c !== a).slice(0, 2) : [], low = starOf(a) === 1 ? 2 : 0, mk = to > 2 ? 2 - two.length : 0; if (one.length < low + mk * 3) continue;
