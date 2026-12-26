@@ -176,6 +176,35 @@ const QC = (() => {
     s.tk[pool] -= n; s.pulls += n; return out;
   }
 
+  // ---------- 存檔檢查 ----------
+  // 只抓「照正常方式玩絕對不可能出現」的資料,上限都留很寬,寧可漏抓也不能誤鎖。回傳代碼,沒問題是空字串。
+  // now 要是伺服器時間。舊版的合成規則不一樣(同一人合成、星數相加),所以星數只檢查到「每顆星至少用掉一張卡」
+  const OPENED = Date.UTC(2026, 11, 23), GAMEDAY = 312;               // 遊戲開始的日子;一天不睡覺最多打幾場(一場最快 277 秒)
+  // 遊玩時間:只算比賽裡真的有在操作的時間(兩次操作隔超過 IDLE 秒,超過的不算,掛著不動不會累積)。s.pt[第幾個小時] = 秒數,留三天
+  // 24 小時內操作滿 18 小時,或 72 小時內滿 45 小時,就不像一個人在玩
+  const IDLE = 60, LONG = [[24, 18 * 3600], [72, 45 * 3600]], hourOf = t => Math.floor(t / HOUR);
+  function played(s, sec, now) {
+    const h = hourOf(now), o = s.pt = s.pt || {}; Object.keys(o).forEach(k => { if (k <= h - 72 || k > h) delete o[k]; }); o[h] = Math.min(3600, Math.round((o[h] || 0) + sec)); return tooLong(s, now);
+  }
+  function tooLong(s, now) { const h = hourOf(now), o = s.pt || {}; return LONG.some(([n, max]) => Object.keys(o).reduce((a, k) => a + (k > h - n && k <= h ? +o[k] || 0 : 0), 0) >= max); }
+  // 節奏:連續 n 次間隔都跟平均差不到 tol 毫秒就是固定頻率(真人的手做不到)。回傳的函式每次給一個間隔,達到了回傳 true
+  function rhythm(n, tol) { let k = 0, sum = 0; return d => { if (k && Math.abs(d - sum / k) <= tol) { k++; sum += d; } else { k = 1; sum = d; } return k >= n; }; }
+  const TAPS = [120, 12], GAPS = [20, 300];                          // 操作:連續 120 下差不到 0.012 秒;開下一場:連續 20 次差不到 0.3 秒
+  function audit(s, now) {
+    if (s.fl) return String(s.fl).slice(0, 2);                       // 遊玩時間(E1)、固定節奏(E2)、程式操作(E3):記在存檔裡,等管理員處理
+    const int = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max, days = Math.max(0, now - OPENED) / DAY + 1, sum = (l, f) => l.reduce((a, c) => a + f(c), 0), C = s.cards, r = s.rec;
+    if (![s.nid, s.pulls, s.pts, s.tk.g, s.tk.e, r.w, r.l, r.d].every(v => int(v)) || !(s.xp >= 0 && s.xp < 1e9)) return "A1";                       // 不是正常的數字
+    if (C.length > MAXCARDS + 50 || C.some(c => !int(c.id, s.nid) || !c.id || !int(c.s, MAXSTAR) || !int(c.l, MAXLV) || !(c.x >= 0)) || new Set(C.map(c => c.id)).size !== C.length) return "B1";   // 卡片編號、星數、等級
+    if (s.hist.length < 12 && s.nid > 15 + s.pulls + s.hist.length * 2) return "B2";                      // 卡片比抽過的還多
+    if (sum(C, starOf) > s.nid) return "B3";                         // 星數比拿過的卡還多
+    const ur = C.filter(c => P(c).r === 4); if (ur.length && !URSET.at(now)) return "B4";                  // 還沒開放就有 UR
+    if (sum(ur, c => 3 ** (starOf(c) - 1)) > 8 + s.pulls * .06 || C.filter(c => P(c).r === 3).length > 15 + s.pulls * .25) return "B5";   // UR、SSR 比抽卡次數能抽到的多太多
+    if (s.pulls + s.tk.g + s.tk.e > 1000 + days * 1500) return "C1"; // 抽卡次數
+    if (s.xp + sum(C, spent) > 2e4 + days * 15e4) return "C2";       // 經驗
+    if (r.w > 60 + Math.max(0, now - Math.max(OPENED, seasonEnd(s.season - 1))) / DAY * GAMEDAY || s.pts > 1200 + r.w * 35 + r.d * 5) return "D1";                      // 勝場、積分
+    const t = teamStat(r), g = r.w + r.l + r.d; return (t.hr || 0) > g * 30 || (t.sb || 0) > g * 30 ? "D2" : "";
+  }
+
   // ---------- 合成 ----------
   const inLine = (s, id) => Object.values(s.line).includes(id);
   // 升星:主卡 + 兩張材料 → 主卡多一星,最高五星。材料要同稀有度、同星數,哪一位球員都可以;稀有度不會變
@@ -747,7 +776,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
