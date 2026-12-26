@@ -582,7 +582,7 @@ const QC = (() => {
     const kp = end(k).slice(1); if (out.drop) [1, 2, 3].forEach(b => { if (dist(kp, BP[b]) < 3.5) cov[b] = k; });
     const go = (q, p, v, r) => { if (f[q]) return; [pf, kp].forEach(z => { const d = dist(p, z); if (d < (v === .92 ? 1.6 : 4)) { const w = d > .5 ? [(p[0] - z[0]) / d, (p[1] - z[1]) / d] : [-side, 0], g = v === .92 ? 2 : 4; p = [z[0] + w[0] * g, z[1] + w[1] * g]; } });
       around(q, p, v, r); walk(q, inPark(p), v, r); }, u = unit(pf);
-    if (self || cov[1] === k) { const p = [16.6, 18.1], L = dist(pf, BP[1]) || 1, z = clamp(((p[0] - pf[0]) * (BP[1][0] - pf[0]) + (p[1] - pf[1]) * (BP[1][1] - pf[1])) / L, 0, L) / L; go("P", self && dist(p, [pf[0] + (BP[1][0] - pf[0]) * z, pf[1] + (BP[1][1] - pf[1]) * z]) > 2 ? p : [12.4, 15.2], .92); }   // 一壘手自己處理:投手還是跑到壘包旁邊,會擋到他回壘包的路就停在前面
+    if (self || cov[1] === k) { const L = dist(pf, BP[1]) || 1, gap = p => { const z = clamp(((p[0] - pf[0]) * (BP[1][0] - pf[0]) + (p[1] - pf[1]) * (BP[1][1] - pf[1])) / L, 0, L) / L; return dist(p, [pf[0] + (BP[1][0] - pf[0]) * z, pf[1] + (BP[1][1] - pf[1]) * z]); }; go("P", [[16.6, 18.1], [15.4, 21.6], [16.2, 16.2]].find(p => gap(p) > 2) || [16.6, 18.1], .92); }   // 一壘手自己處理:投手還是跑到壘包旁邊,會擋到他回壘包的路就換一側
     [1, 2, 3].forEach(b => go(cov[b], base(b, b === 2 ? (isOF ? pf : [0, 18]) : pf), .92, .3));
     const pb = home ? [-6.5 * side, -2.6] : last === 3 && isOF ? [-26, 15] : null;   // 投手到接球點的後面後援
     if (isOF) {
