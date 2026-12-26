@@ -154,15 +154,20 @@ const QM = (() => {
   function sub() { if (!act() || S.cur.st !== "ready" || meBat() || M.sides[S.me].pit !== "sp") return; seal(); QC.subPitcher(M, S.me); if (S.net) tx({ t: "sub" }); coTx({ t: "sub" }); snd("tap"); newPitch(); }
   // ---------- ABS 挑戰 ----------
   // 上一球沒揮棒、判決對自己不利時,下一球投出之前可以挑戰。S.last 記著那一球(落點、球種)、判決前的比賽狀態和結果
-  const canAbs = sd => { const l = S.last; return !!l && !l.after && ["res", "ready"].includes(S.cur.st) && l.side === sd && M.sides[sd].abs > 0; };
+  const canAbs = sd => { const l = S.last; return !!l && !l.after && ["res", "ready"].includes(S.cur.st) && !(l.tag && S.cur.st === "res" && now() - S.cur.t0 < CSCUT + CST.tell) && l.side === sd && M.sides[sd].abs > 0; };
   function challenge(sd, far) {                                      // far:對手提出的(連線)
     const l = S.last; if (!l || (!far && (!act() || !canAbs(sd)))) return; if (!far) coTx({ t: "abs", sd }); const f = l.q.fly, z = QC.gapZone(l.q.pt.x, l.q.pt.y), after = l.after || QC.snap(M), pre = l.snap.m;
     if (S.net) { S.ac++; if (!far) S.net.send({ t: "abs", n: l.n }); } QC.back(M, l.snap); S.pk = { ...l.pk }; S.last = null;
-    const ok = QC.wrong(l.q.pt, l.ev), ev = ok ? QC.flip(l.ev) : l.ev, t1 = 2100, t2 = t1 + 450 + f + 650, t3 = t2 + (450 + f) / SLOW + 700, tv = t3 + 800 + 1100;
+    if (l.tag) return tagAbs(sd, l, after); const ok = QC.wrong(l.q.pt, l.ev), ev = ok ? QC.flip(l.ev) : l.ev, t1 = 2100, t2 = t1 + 450 + f + 650, t3 = t2 + (450 + f) / SLOW + 700, tv = t3 + 800 + 1100;
     S.cur = { ...l.q, st: "abs", t0: now(), sw: null, ev: null, r: null, res: null, moves: [], cut: null, cs: null, abs: { sd, ok, ev, was: l.ev.k, r: l.r, after, z, t1, t2, t3, tv, end: tv + 2400, last: ev.k === "ball" ? pre.b === 3 : pre.s === 2, n: 0 } }; ui();
   }
+  // 盜二壘的判決也可以挑戰:同一個角度重播 → 慢動作,停在碰到的那一刻 → 鏡頭繞 360 度 → 推近看誰先碰到 → 宣布
+  function tagAbs(sd, l, after) {
+    const ok = QC.tagBad(l.ev), T = tagTime(l.q.cs), t1 = 2100, t2 = t1 + T.F + 520, t3 = t2 + TSLOW / TSP, t4 = t3 + 350 + SPIN, tv = t4 + 1900;
+    S.cur = { ...l.q, st: "abs", t0: now(), sw: null, ev: null, r: null, res: null, moves: [], cut: null, abs: { tag: 1, sd, ok, ev: ok ? QC.tagFlip(l.ev) : l.ev, was: l.q.cs.out ? "out" : "safe", r: l.r, after, z: 0, t1, t2, t3, t4, tv, end: tv + 2400, last: false, n: 0, T } }; ui();
+  }
   function stepAbs(d) {
-    const q = S.cur, a = q.abs, at = (i, t, k) => { if (a.n === i && d > t) { a.n++; snd(k); } }; at(0, 620, "tap"); at(1, 900, "tap"); at(2, 1180, "tap"); at(3, a.t1 + 450 + q.fly, "mitt"); at(4, a.t2 + (450 + q.fly) / SLOW, "mitt");
+    const q = S.cur, a = q.abs, at = (i, t, k) => { if (a.n === i && d > t) { a.n++; snd(k); } }; at(0, 620, "tap"); at(1, 900, "tap"); at(2, 1180, "tap"); if (a.tag) { at(3, a.t1 + a.T.tc, "mitt"); at(4, a.t3, "hit"); at(5, a.t3 + 350, "swing"); at(6, a.t4 + 200, "swing"); } else { at(3, a.t1 + 450 + q.fly, "mitt"); at(4, a.t2 + (450 + q.fly) / SLOW, "mitt"); }
     if (d > a.tv && !a.done) {                                       // 宣布結果:維持原判就回到判決後的狀態、扣一次;改判就用新的判決重算球數
       a.done = 1; a.n = 9; snd((a.sd === S.me) === a.ok ? "good" : "out"); if (!a.ok) { QC.back(M, a.after); M.sides[a.sd].abs--; } else if (!a.last) { a.r = QC.apply(M, a.ev); const i = a.after.m.inf; if (!S.net) M.inf = i; }
       if (S.net) M.inf = 0; a.b = M.b; a.s = M.s; if (!(a.ok && a.last)) keep();
@@ -184,9 +189,9 @@ const QM = (() => {
   function settle(ev, redo) {                                              // 收到這一球的結果
     if (S.bp) return bpSettle(ev); const q = S.cur; q.ev = ev; q.t0 = now(); keep(ev); const good = meBat() ? 1 : -1;
     if (ev.k === "play") { q.play = ev.play; q.st = "hit"; snd(ev.play.kind === "hr" || ev.play.ev > 150 ? "big" : "hit"); q.pre = { bases: M.bases.slice(), idx: QC.off(M).idx, o: M.o }; ui(); return; }
-    const v0 = { inn: M.inn, half: M.half, b: M.b, s: M.s, o: M.o, bases: M.bases.slice() }, b0 = M.bases.slice(), off = QC.off(M), w = off.idx, bc = QC.batter(M), pc = QC.pitcher(M), sd = M.half, tip = meBat() ? hint(q.sw) : "", close = !!ev.look && Math.abs(QC.gapZone(q.pt.x, q.pt.y)) < QC.NEAR, edge = redo ? "ABS 改判" : close ? "很接近邊線" : "沒有揮棒", pre = ev.look && !redo ? QC.snap(M) : null, r = QC.apply(M, ev); q.r = r; q.st = "res"; let dur = close ? 1500 : ev.look ? 1150 : 950;
+    const v0 = { inn: M.inn, half: M.half, b: M.b, s: M.s, o: M.o, bases: M.bases.slice() }, b0 = M.bases.slice(), off = QC.off(M), w = off.idx, bc = QC.batter(M), pc = QC.pitcher(M), sd = M.half, tip = meBat() ? hint(q.sw) : "", close = !!ev.look && Math.abs(QC.gapZone(q.pt.x, q.pt.y)) < QC.NEAR, edge = redo ? "ABS 改判" : close ? "很接近邊線" : "沒有揮棒", tg = !redo && !!ev.steal && ev.steal.l.includes(0) && ev.steal.out < 1, pre = (ev.look || tg) && !redo ? QC.snap(M) : null, r = QC.apply(M, ev); q.r = r; q.st = "res"; let dur = close ? 1500 : ev.look ? 1150 : 950;
     S.n++; S.last = pre && { n: S.n, q: { ...q }, ev, r, snap: pre, side: QC.absSide({ half: sd }, ev), pk: { ...S.pk } };
-    if (S.last && !S.net && act() && S.last.side !== S.me && M.sides[1 - S.me].abs > 0) { const key = pre.m.s === 2 || pre.m.b === 3, no = QC.wrong(q.pt, ev); q.npcAbs = R() < (no ? .45 + S.lg * .05 + (key ? .2 : 0) : close ? (key ? .16 : .05) : 0); }   // 電腦覺得判錯了也會挑戰,有時候會看錯
+    if (S.last && !ev.look) S.last = null; if (S.last && !S.net && act() && S.last.side !== S.me && M.sides[1 - S.me].abs > 0) { const key = pre.m.s === 2 || pre.m.b === 3, no = QC.wrong(q.pt, ev); q.npcAbs = R() < (no ? .45 + S.lg * .05 + (key ? .2 : 0) : close ? (key ? .16 : .05) : 0); }   // 電腦覺得判錯了也會挑戰,有時候會看錯
     const end = r.change || (r.over && r.outs) ? null : M.bases;                  // 跑者移動:用前後的壘包比對,動畫結束時一定剛好站在新的壘包上
     b0.forEach((x, i) => { if (x == null) return; const out = !!r.steal && r.steal.out === i, j = r.steal && r.steal.l.includes(i) ? i + 1 : end ? end.indexOf(x) : i; q.moves.push({ w: x, sd, a: i + 1, b: j < 0 ? 4 : j + 1, go: goes(q, i), out }); });
     const on1 = r.kind === "walk" || r.kind === "hbp" || r.d3 > 0; if (on1) { q.moves.push({ w, sd, a: 0, b: 1 }); dur = 1700; }
@@ -195,7 +200,8 @@ const QM = (() => {
     const T = { ball: ["壞球", "#8fe3a0"], strike: [ev.look ? "好球" : ev.bunt ? "短打落空" : "揮棒落空", "#ffd84d"], foul: ["界外球", "#fff"], walk: ["四壞球保送", "#8fe3a0"], k: r.d3 > 0 ? ["不死三振！", "#8fe3a0"] : ["三振！", "#ff8a78"], hbp: ["觸身球", "#8fe3a0"] }[r.kind], loose = k => k === 2 ? "捕逸" : "暴投"; q.res = { a: T[0], c: T[1], b: r.d3 > 0 ? loose(r.d3) + "，打者上一壘" + (r.runs ? "，得 1 分" : "") : r.wp ? loose(r.wp) + "，跑者推進" + (r.runs ? "，得 1 分" : "") : r.steal ? stealMsg(r.steal) : r.hb > 1 ? (r.hb > 2 ? "連續第三位！" : "摔球棒！") + (r.runs ? "擠回 1 分" : "") : on1 && r.runs ? "擠回 1 分" : r.kind === "strike" || r.kind === "foul" || r.kind === "k" ? tip || (ev.look && r.kind !== "foul" ? edge : "") : redo ? edge : r.kind === "ball" && close ? edge : "" };
     if (r.kind === "k" && !(r.d3 > 0)) { q.cut = { l: who(bc, sd, { face: "cry", hat: "helmet" }), r: who(pc, 1 - sd, { face: "joy" }), t: "三振！", sd, sub: r.fb ? "兩好球後短打成界外" : r.d3 ? "捕手漏接，傳一壘出局" : ev.look ? (redo ? edge : close ? "球" + edge + "，沒有揮棒" : edge) : "揮棒落空" }; dur = Math.max(dur, 1900); if (r.steal) q.cut.sub = stealMsg(r.steal); snd(sd === S.me ? "out" : "good"); } else { snd(ev.k === "ball" || ev.k === "hbp" ? "ball" : ev.k === "foul" ? "hit" : "strike"); if (ev.k !== "foul") snd("mitt"); }
     // 捕手傳二壘:先看捕手起身傳球,再切到二壘特寫,最後才宣布結果(比分板也等到那時候才變)
-    const st = r.steal; if (st && st.l.includes(0) && st.out !== 1 && st.out !== 2 && ["ball", "strike", "k"].includes(r.kind) && !r.d3 && !r.wp) { const D = M.sides[1 - sd], P = q.L ? "SS" : "2B"; q.cs = { out: st.out === 0, w: b0[0], v: v0, n: 0, pos: P, c: D.bats.find(b => b.pos === "C"), f: D.bats.find(b => b.pos === P), sub: r.kind === "k" ? "三振加" + (st.out === 0 ? "阻殺，一次抓到兩個！" : "盜壘成功") : (q.res.a === "好球" || q.res.a === "壞球" ? q.res.a + "，" : "") + stealMsg(st) }; q.cut = null; q.res.b = ""; dur = CSCUT + 2250; }
+    const st = r.steal; if (st && st.l.includes(0) && st.out !== 1 && st.out !== 2 && ["ball", "strike", "k"].includes(r.kind) && !r.d3 && !r.wp) { const D = M.sides[1 - sd], P = q.L ? "SS" : "2B"; q.cs = { out: st.out === 0, g: QC.tagGap(ev.steal), w: b0[0], v: v0, n: 0, pos: P, c: D.bats.find(b => b.pos === "C"), f: D.bats.find(b => b.pos === P), sub: r.kind === "k" ? "三振加" + (st.out === 0 ? "阻殺，一次抓到兩個！" : "盜壘成功") : (q.res.a === "好球" || q.res.a === "壞球" ? q.res.a + "，" : "") + stealMsg(st) }; q.cut = null; q.res.b = ""; dur = CSCUT + CSEND; q.npcAbs = 0;
+      S.last = pre && { n: S.n, tag: 1, q: { ...q }, ev, r, snap: pre, side: st.out === 0 ? sd : 1 - sd, pk: { ...S.pk } }; if (S.last && !S.net && act() && S.last.side !== S.me && M.sides[1 - S.me].abs > 0) q.npcAbs = R() < (QC.tagBad(ev) ? .6 + S.lg * .06 : Math.abs(q.cs.g) < .06 ? .12 : 0); }   // 這一球改成挑戰盜壘的判決
     q.dur = dur; ui();
   }
   function endPlay() {                                               // 全景動畫播完,才把結果套進比分
@@ -261,7 +267,7 @@ const QM = (() => {
     } else if (q.st === "hit") { if (d > 330) { q.st = S.bp ? "res" : "wide"; q.t0 = t; } }
     else if (q.st === "wide") { if (d / 1000 * 1.3 > q.play.T) endPlay(); }
     else if (q.st === "abs") stepAbs(d);
-    else if (q.st === "res") { if (q.cs) [[CST.rel - 60, "swing"], [CSCUT + (q.cs.out ? 300 : 440), "mitt"], [CSCUT + CST.tell, q.cs.out === (q.sd !== S.me) ? "good" : "out"]].forEach(([z, k], i) => { if (q.cs.n === i && d > z) { q.cs.n++; snd(k); } });
+    else if (q.st === "res") { if (q.cs) [[CST.rel - 60, "swing"], [CSCUT + tagTime(q.cs).tc, "mitt"], [CSCUT + CST.tell, q.cs.out === (q.sd !== S.me) ? "good" : "out"]].forEach(([z, k], i) => { if (q.cs.n === i && d > z) { q.cs.n++; snd(k); if (i === 2) ui(); } });
       if (q.npcAbs && d > (q.cs ? q.dur - 100 : Math.min(900, q.dur - 100))) challenge(1 - S.me); else if (d > q.dur) { if (q.hb > 2) { q.st = "brawl"; q.t0 = t; q.n = 0; q.cut = null; if (Q) Q.heat(2); ui(); } else adv(); } else if (q.hb > 1 && !q.slam && d > SLAM) { q.slam = 1; snd("hit"); } }
     else if (q.st === "brawl") { [900, 4300, 5100, 5900, 6700, 7500].forEach((z, i) => { if (q.n === i && d > z) { q.n++; snd(i ? "mitt" : "big"); } }); if (d > BRAWL) adv(); }
   }
@@ -290,7 +296,7 @@ const QM = (() => {
     [-1, 1].forEach(k => { const v = e / 500; if (v < 1) puff(x + g * 74 + k * (20 + v * 46), 508 - v * 14, 7 + v * 9, 1 - v); });
   }
   // ---------- 捕手傳二壘。前段(本壘後方看):接球 → 起身拉弓 → 出手,球飛向二壘;後段(CSCUT 之後):二壘特寫,跑者滑壘、內野手接球觸殺 ----------
-  const CSCUT = 1020, CST = { rise: 170, cock: 430, rel: 590, tell: 900 };
+  const CSCUT = 1020, CSEND = 2500, CST = { rise: 170, cock: 430, rel: 590, tell: 960 };
   const CC = { hip: [0, -11], lean: 0, head: [0, 4, 0], feet: [[-20, 0], [20, 0]], knee: [-9, 9], hands: [[-14, -40], [16, -24]], bend: [-6, 6], z: [0, 0], glove: 0 };
   const CK = { hip: [4, -17], lean: 9, head: [-2, 0, -4], feet: [[-19, 0], [17, 0]], knee: [-3, 4], hands: [[-27, -48], [36, -58]], bend: [-7, 11], z: [0, 2], glove: 0, ball: 1 };
   const CR = { hip: [-2, -17], lean: -7, head: [0, 0, 3], feet: [[-22, 0], [18, -2]], knee: [-4, 2], hands: [[-23, -27], [18, -89]], bend: [-7, 5], z: [0, 2], glove: 0 };
@@ -305,8 +311,15 @@ const QM = (() => {
   }
   const FT = { turn: .55, hip: [0, -16], lean: 4, feet: [[-19, 0], [15, 0]], knee: [4, -3], hands: [[-19, -25], [27, -47]], bend: [6, -5], z: [0, 2], glove: 1 }, FG = { ...FT, hip: [2, -12], lean: 30, head: [4, 3, 6], feet: [[-21, 0], [15, 0]], knee: [8, -8], hands: [[-19, -20], [43, -9]], bend: [6, 5], ballIn: 1 };
   const UMP0 = { hip: [0, -13], lean: 0, head: [0, 2, 0], feet: [[-15, 0], [15, 0]], knee: [5, -5], hands: [[-13, -15], [13, -15]], bend: [7, -7], z: [2, 2] }, UOUT = { hip: [2, -16], lean: 10, turn: .3, feet: [[-17, 0], [15, 0]], hands: [[-20, -22], [43, -62]], bend: [7, 12], z: [1, 2] }, USAFE = { hip: [0, -14], feet: [[-18, 0], [18, 0]], knee: [4, -4], hands: [[-47, -34], [47, -34]], bend: [2, -2], z: [1, 1] };
-  function bagScene(q, e) {
-    const cs = q.cs, o = cs.out, X = W / 2, tell = e >= CST.tell, tc = o ? 300 : 440, tg = o ? 470 : 740, foot = o ? 640 : 610, u = (a, b) => clamp((e - a) / (b - a), 0, 1), z = 1.1 - .1 * ease(u(0, 260)) + .05 * ease(u(foot - 90, foot + 60)) * (1 - ease(u(tell ? CST.tell : 9e9, CST.tell + 200))), hit = e - foot, sh = hit > 0 && hit < 200 ? Math.sin(hit / 14) * 5 * (1 - hit / 200) : 0;
+  // foot 腳碰到壘包、tt 手套碰到人、tc 接到球、F 先碰到的那一刻、end 跑者停在哪裡(差很多的出局:腳還沒到壘包就被擋下來)
+  function tagTime(cs) { const g = cs.g, near = Math.abs(g) < .07; if (near) { const tt = 620 - g * 2000; return { near, foot: 620, tt, tc: tt - 170, F: Math.min(620, tt), end: 92 }; } return g > 0 ? { foot: 640, tt: 470, tc: 300, F: 640, end: 152 } : { foot: 610, tt: 610 - g * 1000, tc: 440 - g * 600, F: 610, end: 92 }; }
+  function bagActors(q, e, tell) {
+    const cs = q.cs, o = cs.out, X = W / 2, T = tagTime(cs), u = (a, b) => clamp((e - a) / (b - a), 0, 1), s = 2.7, fx = X - 104, fy = 416, t0 = u(T.tc + 20, T.tt), tk = T.near ? t0 : ease(t0), FP = { ...QB.mix(FT, FG, tk), z: [0, 2], glove: 1, ballIn: e >= T.tc };
+    const end = X + T.end, k = u(200, T.foot), slide = k => X + 390 + (end - X - 390) * (T.near ? k : 1 - Math.pow(1 - k, 1.8)), rx = e < 200 ? W + 150 + (X + 390 - W - 150) * (e / 200) : slide(k), ry = 456, sl = ease(u(170, 300)), RP = { ...QB.mix({ ...QB.POSE.run, y: -Math.abs(Math.sin(e / 45)) * 5 }, QB.POSE.slide, sl), fx: k < 1 ? "dust" : null };
+    return { T, tk, slide, gx: fx + FP.hands[1][0] * s, gy: fy + FP.hands[1][1] * s, F: { o: who(cs.f, 1 - q.sd, { P: FP, face: tell ? (o ? "joy" : "sad") : "focus" }), x: fx, y: fy, s }, R: { o: who(M.sides[q.sd].bats[cs.w], q.sd, { P: RP, flip: true, hat: "helmet", face: tell ? (o ? "cry" : "joy") : "focus" }), x: rx, y: ry, s } };
+  }
+  function bagScene(q, e, rep) {                                     // rep:挑戰時重播,不顯示判決、不揚起擋住視線的塵土
+    const cs = q.cs, o = cs.out, X = W / 2, tell = !rep && e >= CST.tell, A = bagActors(q, e, tell), { T, tk, gx, gy, slide } = A, { tc, foot } = T, u = (a, b) => clamp((e - a) / (b - a), 0, 1), z = rep ? 1 : 1.1 - .1 * ease(u(0, 260)) + .05 * ease(u(foot - 90, foot + 60)) * (1 - ease(u(tell ? CST.tell : 9e9, CST.tell + 200))), hit = e - T.F, sh = !rep && hit > 0 && hit < 200 ? Math.sin(hit / 14) * 5 * (1 - hit / 200) : 0;
     c.save(); c.translate(X + sh, 400); c.scale(z, z); c.translate(-X, -400);
     // 背景:看台、全壘打牆、外野草地、二壘紅土
     c.fillStyle = "#3f3a5c"; c.fillRect(-60, -60, W + 120, 190); for (let r = 0; r < 5; r++) for (let i = -1; i < W / 26 + 1; i++) { const h = (i * 7 + r * 13 + 70) % 5; c.fillStyle = ["#e8594a", "#ffd84d", "#5b8fd9", "#f3ead8", "#7fc36b"][h]; const px = i * 26 + (r % 2) * 13, py = 14 + r * 25 - (tell ? Math.abs(Math.sin(e / 90 + i * 1.7 + r)) * 7 : 0); c.globalAlpha = .45; c.beginPath(); c.arc(px, py, 8.5, 0, 7); c.fill(); c.fillRect(px - 9, py + 8, 18, 14); } c.globalAlpha = 1;
@@ -316,17 +329,62 @@ const QM = (() => {
     const uk = ease(u(CST.tell - 60, CST.tell + 90)); by({ team: "ump", hat: "cap", face: "focus", P: { ...QB.mix(UMP0, o ? UOUT : USAFE, uk), z: tell ? (o ? UOUT : USAFE).z : UMP0.z } }, X - W * .33, 366, 1.95);
     // 壘包
     const bx = X - 26, by0 = 424; poly([[bx - 62, by0 - 4], [bx - 8, by0 - 24], [bx + 58, by0 - 8], [bx + 58, by0 + 6], [bx + 2, by0 + 28], [bx - 62, by0 + 10]], "#d9d2c4"); poly([[bx - 62, by0 - 4], [bx - 8, by0 - 24], [bx + 58, by0 - 8], [bx + 2, by0 + 14]], "#fff"); c.strokeStyle = INK; c.lineWidth = 4; c.lineJoin = "round"; c.beginPath(); c.moveTo(bx - 62, by0 - 4); c.lineTo(bx - 8, by0 - 24); c.lineTo(bx + 58, by0 - 8); c.lineTo(bx + 58, by0 + 6); c.lineTo(bx + 2, by0 + 28); c.lineTo(bx - 62, by0 + 10); c.closePath(); c.moveTo(bx - 62, by0 - 4); c.lineTo(bx + 2, by0 + 14); c.lineTo(bx + 58, by0 - 8); c.moveTo(bx + 2, by0 + 14); c.lineTo(bx + 2, by0 + 28); c.stroke();
-    // 內野手:接球 → 把手套往下壓
-    const s = 2.7, fx = X - 104, fy = 416, tk = ease(u(tc + 40, tg)), FP = { ...QB.mix(FT, FG, tk), z: [0, 2], glove: 1, ballIn: e >= tc }, gx = fx + FP.hands[1][0] * s, gy = fy + FP.hands[1][1] * s, F = who(cs.f, 1 - q.sd, { P: FP, face: tell ? (o ? "joy" : "sad") : "focus" });
-    // 跑者:跑兩步就滑進來;被觸殺時腳還差一點才碰到壘包
-    const end = X + (o ? 152 : 92), k = u(200, foot), rx = e < 200 ? W + 150 + (X + 390 - W - 150) * (e / 200) : X + 390 + (end - X - 390) * (1 - Math.pow(1 - k, 1.8)), ry = 456, sl = ease(u(170, 300)), run = { ...QB.POSE.run, y: -Math.abs(Math.sin(e / 45)) * 5 }, RP = { ...QB.mix(run, QB.POSE.slide, sl), fx: k < 1 ? "dust" : null }, RU = who(M.sides[q.sd].bats[cs.w], q.sd, { P: RP, flip: true, hat: "helmet", face: tell ? (o ? "cry" : "joy") : "focus" });
-    by(F, fx, fy, s); for (let i = 0; i < 9; i++) { const a = (e - 230 - i * 48) / 520; if (a > 0 && a < 1) { const px = X + 390 + (end - X - 390) * (1 - Math.pow(1 - Math.min(1, i * 48 / (foot - 200)), 1.8)); puff(px + 40 + a * 46, ry - 6 - a * 34 - i % 3 * 7, 12 + a * 20, .9 * (1 - a)); } }
-    by(RU, rx, ry, s);
-    if (tk > .3) { c.save(); c.beginPath(); c.arc(gx, gy, 40, 0, 7); c.clip(); by({ ...F, noShadow: true }, fx, fy, s); c.restore(); }   // 手套壓在跑者腳上,要畫在跑者前面
-    if (e < tc) { const v = e / tc, w = 1 - Math.pow(1 - v, 1.4), at = v => { const w = 1 - Math.pow(1 - Math.max(0, v), 1.4); return [X - 210 + (gx - X + 210) * w, H + 60 + (gy - H - 60) * w - Math.sin(w * Math.PI) * 60, 34 - 20 * w]; }; for (let i = 6; i > 0; i--) { const [a, b, r] = at(v - i * .05); c.globalAlpha = .1 * (7 - i); c.fillStyle = "#fff"; c.beginPath(); c.arc(a, b, r * (1 - i * .07), 0, 7); c.fill(); } c.globalAlpha = 1; QB.ball(c, ...at(v)); }
-    if (e >= tc && e < tc + 160) spark(gx, gy, 30, 1 - (e - tc) / 160); if (o && hit > 0) spark(gx + 14, gy + 6, 46 + hit / 8, 1 - hit / 260); if (!o && hit > 0 && hit < 260) for (let i = -1; i < 2; i += 2) puff(X - 20 + i * (30 + hit / 5), 440 - hit / 12, 12 + hit / 18, 1 - hit / 260);
-    c.restore(); const wh = e < 170 ? 1 - e / 170 : (e - 2250 + 150) / 150; if (wh > 0) { c.fillStyle = `rgba(255,255,255,${Math.min(1, wh)})`; c.fillRect(0, 0, W, H); }
+    // 內野手接球、把手套往下壓;跑者跑兩步就滑進來
+    const { F, R: Q } = A; by(F.o, F.x, F.y, F.s); for (let i = 0; i < 9; i++) { const a = (e - 230 - i * 48) / 520; if (a > 0 && a < 1) puff(slide(Math.min(1, i * 48 / (foot - 200))) + 40 + a * 46, Q.y - 6 - a * 34 - i % 3 * 7, 12 + a * 20, .9 * (1 - a)); }
+    by(Q.o, Q.x, Q.y, Q.s);
+    if (tk > .3) { c.save(); c.beginPath(); c.arc(gx, gy, 40, 0, 7); c.clip(); by({ ...F.o, noShadow: true }, F.x, F.y, F.s); c.restore(); }   // 手套壓在跑者腳上,要畫在跑者前面
+    if (e < tc) { const v = e / tc, at = v => { const w = 1 - Math.pow(1 - Math.max(0, v), 1.4); return [X - 210 + (gx - X + 210) * w, H + 60 + (gy - H - 60) * w - Math.sin(w * Math.PI) * 60, 34 - 20 * w]; }; for (let i = 6; i > 0; i--) { const [a, b, r] = at(v - i * .05); c.globalAlpha = .1 * (7 - i); c.fillStyle = "#fff"; c.beginPath(); c.arc(a, b, r * (1 - i * .07), 0, 7); c.fill(); } c.globalAlpha = 1; QB.ball(c, ...at(v)); }
+    if (e >= tc && e < tc + 160 && !rep) spark(gx, gy, 30, 1 - (e - tc) / 160);
+    if (T.near && !rep) { const h = e - T.F + 90; if (h > 0 && h < 520) for (let i = 0; i < 7; i++) { const a = h / 520; puff(X - 62 + i * 27 + (i - 3) * a * 16, 446 - (i * 37 % 26) - a * 26, 20 + i * 5 % 9 + a * 16, Math.min(1, h / 70) * (1 - a * a)); } }   // 差一點點的時候,塵土剛好擋住
+    else if (!rep) { if (cs.g > 0 && hit > 0) spark(gx + 14, gy + 6, 46 + hit / 8, 1 - hit / 260); if (cs.g < 0 && hit > 0 && hit < 260) for (let i = -1; i < 2; i += 2) puff(X - 20 + i * (30 + hit / 5), 440 - hit / 12, 12 + hit / 18, 1 - hit / 260); }
+    c.restore(); const wh = e < 170 ? 1 - e / 170 : (e - CSEND + 150) / 150; if (wh > 0 && !rep) { c.fillStyle = `rgba(255,255,255,${Math.min(1, wh)})`; c.fillRect(0, 0, W, H); }
     if (tell) { const j = clamp((e - CST.tell) / 130, 0, 1); c.save(); c.translate(X, 98); c.rotate(-.03); text(o ? "阻殺成功！" : "安全上壘！", 0, 0, 68 + (1 - j) * 50, o ? "#ffd84d" : "#8fe3a0"); c.restore(); text(cs.sub, X, 152, 30, "#fff"); }
+  }
+  // ---------- 360 度環繞:以壘包旁碰到的地方為中心,把特寫裡的東西放回立體的位置,再從 th 這個角度看。th = 0 時跟特寫完全重疊 ----------
+  const SPIN = 3800, TSP = .2, TSLOW = 230, FOC = 620, HOR = 172, CAM = 252, PX = 14, PZ = -40;
+  const lift = (x, y) => { const d = CAM * FOC / (y - HOR); return [(x - W / 2) * d / FOC, d - FOC]; };                    // 特寫畫面上的地面位置 → 立體位置
+  const spin = (x, z, th) => { const C = Math.cos(th), N = Math.sin(th), a = x - PX, b = z - PZ, d = FOC + PZ - a * N + b * C; return { x: W / 2 + (PX + a * C + b * N) * FOC / d, y: HOR + CAM * FOC / d, k: FOC / d, d }; };
+  function turned(o, th, tilt) {                                      // 把一個姿勢轉成從 th 角度看到的樣子
+    const f = o.flip ? -1 : 1, p = { hip: [0, -16], lean: 0, head: [0, 0, 0], knee: [0, 0], bend: [0, 0], z: [1, 1], turn: 0, ...o.P }, C = Math.cos(th), N = Math.sin(th), at = v => [v[0] * f * C, v[1] + v[0] * f * N * tilt], g = p.lean * f * Math.PI / 180, hx = 45 * Math.sin(g), hy = -45 * Math.cos(g), wx = hx * C, wy = hy + hx * N * tilt, l = Math.atan2(wx, -hy), face = Math.asin(p.turn) * f - th, hd = at(p.head);
+    return { ...o, flip: false, turn: Math.sin(face), back: Math.cos(face) < -.12, P: { ...p, fx: null, hip: at(p.hip), lean: l * 180 / Math.PI, head: [hd[0] + wx - 45 * Math.sin(l), hd[1] + wy + 45 * Math.cos(l), p.head[2] * f * C], feet: p.feet.map(at), hands: p.hands.map(at), knee: p.knee.map(v => v * f * C), bend: p.bend.map(v => v * f * (Math.abs(C) < .35 ? .35 * (C < 0 ? -1 : 1) : C)), z: p.z.map((z, i) => { const d = -p.hands[i][0] * f * N + (z === 2 ? -12 : z === 0 ? 12 : 0) * C; return d < -5 ? 2 : d > 5 ? 0 : 1; }) } };
+  }
+  function orbit(q, e, th, dim) {
+    const A = bagActors(q, e), cs = q.cs, C = Math.cos(th), N = Math.sin(th), col = [QB.TEAM[kit(q.sd)].main, QB.TEAM[kit(1 - q.sd)].main], far = (a, r) => { const x = PX + Math.sin(a - th) * r, d = FOC + PZ + Math.cos(a - th) * r; return d > 90 ? [W / 2 + x * FOC / d, FOC / d] : null; }, gp = (x, z) => { const p = spin(x, z, th); return p.d > 70 ? [p.x, p.y] : null; };
+    c.save(); c.globalAlpha = dim; const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0a1030"); bg.addColorStop(.32, "#1b2f6b"); bg.addColorStop(.33, "#0c1738"); bg.addColorStop(1, "#142a5c"); c.fillStyle = bg; c.fillRect(-W, -H, W * 3, H * 3);
+    // 四周的看台和燈柱,跟著鏡頭轉
+    for (let i = 0; i < 96; i++) { const a = i / 96 * 6.2832, p = far(a, 1500); if (!p) continue; for (let r = 0; r < 4; r++) { c.fillStyle = (i * 7 + r * 5) % 4 ? "#3f5fae" : col[(i + r) % 2]; c.globalAlpha = dim * .75; c.beginPath(); c.arc(p[0], HOR - (20 + r * 46 + (i % 2) * 14) * p[1] * 1.5, 26 * p[1], 0, 7); c.fill(); } if (i % 12 === 0) { c.globalAlpha = dim; c.fillStyle = "#6d86c9"; c.fillRect(p[0] - 5 * p[1], HOR - 345 * p[1], 10 * p[1], 150 * p[1]); c.fillStyle = "#fffbe0"; for (let k = 0; k < 6; k++) c.fillRect(p[0] + (k % 3 * 34 - 48) * p[1], HOR - (400 - (k > 2 ? 32 : 0)) * p[1], 26 * p[1], 24 * p[1]); const gl = c.createRadialGradient(p[0], HOR - 380 * p[1], 0, p[0], HOR - 380 * p[1], 210 * p[1]); gl.addColorStop(0, "rgba(255,250,210,.5)"); gl.addColorStop(1, "rgba(255,250,210,0)"); c.fillStyle = gl; c.fillRect(p[0] - 210 * p[1], HOR - 590 * p[1], 420 * p[1], 420 * p[1]); } }
+    // 地上的格線:一圈圈的圓和放射線
+    c.lineCap = "round"; const path = (l, w, a, s) => { c.strokeStyle = s; c.lineWidth = w; c.globalAlpha = dim * a; c.beginPath(); let on = false; l.forEach(p => { if (!p) { on = false; return; } on ? c.lineTo(...p) : c.moveTo(...p); on = true; }); c.stroke(); };
+    { const l = Array.from({ length: 48 }, (_, k) => gp(PX + Math.sin(k / 48 * 6.2832) * 150, PZ + Math.cos(k / 48 * 6.2832) * 150)); if (l.every(Boolean)) { c.beginPath(); l.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fillStyle = "#4b74c9"; c.fill(); } }
+    [150, 270, 420, 620, 900].forEach((r, i) => path(Array.from({ length: 73 }, (_, k) => gp(PX + Math.sin(k / 72 * 6.2832) * r, PZ + Math.cos(k / 72 * 6.2832) * r)), i ? 2 : 4, i ? .4 : .85, "#5fd4ff")); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832; path([150, 270, 420, 620, 900].map(r => gp(PX + Math.sin(a) * r, PZ + Math.cos(a) * r)), i % 6 ? 1.5 : 3.5, i % 6 ? .3 : .7, "#5fd4ff"); }
+    c.restore();
+    // 壘包:四個邊由遠到近,最後蓋上面
+    const bx = W / 2 - 26, top = [[-62, -4], [-8, -24], [58, -8], [2, 14]].map(([x, y]) => { const [a, z] = lift(bx + x, 424 + y + 14), p = spin(a, z, th); return { d: p.d, g: [p.x, p.y], t: [p.x, p.y - 14 * (z + FOC) / FOC * p.k] }; }); c.lineJoin = "round"; const pl = (l, f) => { c.beginPath(); l.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); };
+    [0, 1, 2, 3].map(i => [top[i], top[(i + 1) % 4]]).sort((a, b) => b[0].d + b[1].d - a[0].d - a[1].d).forEach(([a, b]) => pl([a.g, b.g, b.t, a.t], "#d9d2c4")); pl(top.map(p => p.t), "#fff");
+    // 人:由遠到近。壘審離鏡頭太近時淡出,才不會擋住
+    const act = [A.F, A.R, { o: { team: "ump", hat: "cap", face: "focus", P: UMP0 }, x: W / 2 - W * .33, y: 366, s: 1.95, ump: 1 }].map(m => { const [x, z] = lift(m.x, m.y), p = spin(x, z, th), s = m.s * (z + FOC) / FOC; return { ...m, p, k: s * p.k }; }).sort((a, b) => b.p.d - a.p.d), show = m => by(turned(m.o, th, CAM / m.p.d), m.p.x, m.p.y, m.k);
+    act.forEach(m => { if (m.ump) { const al = clamp((m.p.d - 480) / 160, 0, 1); if (al <= 0) return; c.globalAlpha = al; } show(m); c.globalAlpha = 1; });
+    const F = act.find(m => m.x === A.F.x && !m.ump), R2 = act.find(m => m.x === A.R.x && !m.ump), hand = (m, v) => { const f = m.o.flip ? -1 : 1; return [m.p.x + v[0] * f * C * m.k, m.p.y + (v[1] + v[0] * f * N * CAM / m.p.d) * m.k]; }, G = hand(F, A.F.o.P.hands[1]), T2 = hand(R2, [40, -10]);
+    if (C > .3 && F.p.d > R2.p.d) { c.save(); c.beginPath(); c.arc(...G, 15 * F.k, 0, 7); c.clip(); show({ ...F, o: { ...F.o, noShadow: true } }); c.restore(); }
+    return { G, T: T2 };
+  }
+  // 挑戰盜壘判決的畫面(拍帽子之後)
+  function tagScene(q, a, d) {
+    const T = a.T, slow = d >= a.t2, real = q.cs.g > 0; let deg = 0;
+    if (d < a.t3) { bagScene(q, slow ? T.F - TSLOW + (d - a.t2) * TSP : Math.max(0, d - a.t1), true); if (slow) { const k = (d - a.t2) / (a.t3 - a.t2); c.fillStyle = `rgba(16,24,66,${.4 * k})`; c.fillRect(0, 0, W, H); } }
+    else {
+      const v = clamp((d - a.t3 - 350) / SPIN, 0, 1), w = v < .5 ? 2 * v * v : 1 - 2 * (1 - v) * (1 - v), th = w * Math.PI * 2, dim = ease(clamp((d - a.t3) / 350, 0, 1)), zk = ease(clamp((d - a.t4) / 650, 0, 1)), zm = 1 + .16 * Math.sin(v * Math.PI) + 1.25 * zk; deg = Math.round(w * 360);
+      const cx = W / 2 + 26, cy = 412; c.save(); c.translate(W / 2 + 26 * (1 - zk), 412 + (300 - 412) * zk); c.scale(zm, zm); c.translate(-cx, -cy); if (dim < 1) { bagScene(q, T.F, true); c.fillStyle = "rgba(16,24,66,.4)"; c.fillRect(-60, -60, W + 120, H + 120); } const P = orbit(q, T.F, v >= 1 ? 0 : th, dim);
+      if (zk > .6) {                                                 // 先碰到的地方圈起來
+        const al = (zk - .6) / .4, pu = 1 + .12 * Math.sin(d / 110), ring = (p, r, col) => { c.globalAlpha = al; [[INK, 6], [col, 3]].forEach(([s, l]) => { c.strokeStyle = s; c.lineWidth = l; c.beginPath(); c.arc(...p, r * pu, 0, 7); c.stroke(); }); c.globalAlpha = 1; }, foot = [P.T[0] - 8, P.T[1] + 6]; if (real) ring(P.G, 27, "#ffd84d"); else ring(foot, 24, "#8fe3a0");
+      }
+      c.restore(); const fl = 1 - (d - a.t3) / 260; if (fl > 0) { c.fillStyle = `rgba(255,255,255,${fl})`; c.fillRect(0, 0, W, H); }
+      if (v > 0 && v < 1) { const x = W - (QM.inset || [0, 0])[1] - 74, y = 118; c.beginPath(); c.arc(x, y, 44, 0, 7); c.fillStyle = "rgba(12,20,50,.8)"; c.fill(); c.strokeStyle = "#33508f"; c.lineWidth = 9; c.stroke(); c.strokeStyle = "#5fd4ff"; c.beginPath(); c.arc(x, y, 44, -Math.PI / 2, -Math.PI / 2 + th); c.stroke(); text(deg + "°", x + 3, y + 1, 25, "#fff", INK, 0); }
+      if (zk >= 1) text((real ? "手套先碰到跑者" : "腳先碰到壘包") + "，早了 " + Math.max(.01, Math.abs(q.cs.g)).toFixed(2) + " 秒", W / 2, 462, 34, real ? "#ffd84d" : "#8fe3a0");
+    }
+    c.fillStyle = "rgba(24,20,38,.88)"; c.fillRect(0, H - 44, W, 44); text("原本判" + CALL[a.was][0] + "・盜二壘", W / 2, H - 21, 20, "#fff", INK, 0);
+    if (!a.done) { const s = d >= a.t4 ? "放大" : d >= a.t3 + 350 ? "360 度環繞" : slow ? "慢動作重播" : "重播"; c.fillStyle = "#e0322b"; c.beginPath(); c.roundRect(W / 2 - 92, 14, 184, 40, 20); c.fill(); if (Math.floor(d / 400) % 2) { c.fillStyle = "#fff"; c.beginPath(); c.arc(W / 2 - 74, 34, 6, 0, 7); c.fill(); } text(s, W / 2 + 10, 35, 21, "#fff", INK, 0); return; }
+    const j = clamp((d - a.tv) / 150, 0, 1), now2 = CALL[real ? "out" : "safe"]; c.fillStyle = `rgba(12,16,40,${.72 * j})`; c.fillRect(0, 60, W, 150); text(a.ok ? "改判！" : "維持原判", W / 2, 108, 78 + (1 - j) * 34, a.ok ? "#ffd84d" : "#fff"); text(a.ok ? CALL[a.was][0] + " → " + now2[0] : now2[0] + "・挑戰剩 " + M.sides[a.sd].abs + " 次", W / 2, 178, 36, now2[1]);
   }
   function drawNear(t) {
     const q = S.cur, d = t - q.t0; layer("near", bgNear); const sd = q.sd, def = 1 - sd, D = M.sides[def], O = M.sides[sd], list = [], live = !["intro", "over", "change"].includes(q.st);
@@ -474,17 +532,18 @@ const QM = (() => {
     say(.5, 3.4, "板凳清空！", "連續三位被觸身球，雙方球員衝進場內", "#ffd84d"); say(4.1, 6.6, "推擠！", "", "#ff7a5c", 488); say(T2 + .2, 11.1, "主審把雙方拉開", "警告兩隊，比賽繼續", "#fff");
   }
   // ABS 挑戰的畫面:拍帽子 → 正常速度重播 → 慢動作重播、定格 → 放大看有沒有壓到線 → 宣布結果
-  const TAP = { hip: [0, -16], feet: [[-13, 0], [13, 0]], hands: [[-24, -18], [33, -88]], bend: [4, 24], z: [1, 0] }, CALL = { ball: ["壞球", "#8fe3a0"], strike: ["好球", "#ffd84d"] };
+  const TAP = { hip: [0, -16], feet: [[-13, 0], [13, 0]], hands: [[-24, -18], [33, -88]], bend: [4, 24], z: [1, 0] }, CALL = { ball: ["壞球", "#8fe3a0"], strike: ["好球", "#ffd84d"], out: ["出局", "#ffd84d"], safe: ["安全", "#8fe3a0"] };
   function absScene(t) {
     const q = S.cur, a = q.abs, d = t - q.t0, bat = a.sd === q.sd, bar = (y, h) => { c.fillStyle = "rgba(24,20,38,.88)"; c.fillRect(0, y, W, h); };
     const rep = u => { const f = S.cur; S.cur = { ...q, rep: 1, going: null, lead: null, bunt: false, st: u < 0 ? "wind" : u < q.fly ? "fly" : "wait", t0: t - (u < 0 ? 850 + u : u) }; drawNear(t); S.cur = f; };
     if (d < a.t1) {                                                  // 拍帽子
-      rep(q.fly + 1); c.fillStyle = "rgba(24,20,38," + .72 * Math.min(1, d / 250) + ")"; c.fillRect(0, 0, W, H); const k = ease(clamp(d / 300, 0, 1)), up = ease(clamp((d - 320) / 260, 0, 1)), tap = d > 580 && d < 1420 ? Math.abs(Math.sin((d - 580) / 280 * Math.PI)) * 9 : 0, col = QB.TEAM[kit(a.sd)].main;
+      if (a.tag) bagScene(q, 1500, true); else rep(q.fly + 1); c.fillStyle = "rgba(24,20,38," + .72 * Math.min(1, d / 250) + ")"; c.fillRect(0, 0, W, H); const k = ease(clamp(d / 300, 0, 1)), up = ease(clamp((d - 320) / 260, 0, 1)), tap = d > 580 && d < 1420 ? Math.abs(Math.sin((d - 580) / 280 * Math.PI)) * 9 : 0, col = QB.TEAM[kit(a.sd)].main;
       c.save(); c.globalAlpha = k; c.beginPath(); c.moveTo(0, 150); c.lineTo(W, 110); c.lineTo(W, 440); c.lineTo(0, 480); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); c.restore();
-      const P = QB.mix({ ...TAP, hands: [TAP.hands[0], [30, -30]], bend: [4, 6] }, { ...TAP, hands: [TAP.hands[0], [33 + tap, -88 - tap * .6]] }, up), w0 = bat ? q.bc : q.pc, fist = g => { const [hx, hy] = P.hands[1]; g.beginPath(); g.arc(hx, hy, 6.4, 0, 7); g.fillStyle = QB.SKIN[QC.P(w0).look.skin || 0]; g.fill(); g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke(); };   /* 手臂在頭後面,拳頭在帽子前面 */ c.save(); c.beginPath(); c.rect(0, 0, W, 474); c.clip(); by(who(w0, a.sd, { P, over: fist, hat: bat ? "helmet" : "cap", face: "focus", noShadow: true }), W * .27 - (1 - k) * 300, 560, 4.1); c.restore();
+      const P = QB.mix({ ...TAP, hands: [TAP.hands[0], [30, -30]], bend: [4, 6] }, { ...TAP, hands: [TAP.hands[0], [33 + tap, -88 - tap * .6]] }, up), w0 = a.tag ? (bat ? M.sides[q.sd].bats[q.cs.w] : q.cs.f) : bat ? q.bc : q.pc, fist = g => { const [hx, hy] = P.hands[1]; g.beginPath(); g.arc(hx, hy, 6.4, 0, 7); g.fillStyle = QB.SKIN[QC.P(w0).look.skin || 0]; g.fill(); g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke(); };   /* 手臂在頭後面,拳頭在帽子前面 */ c.save(); c.beginPath(); c.rect(0, 0, W, 474); c.clip(); by(who(w0, a.sd, { P, over: fist, hat: bat ? "helmet" : "cap", face: "focus", noShadow: true }), W * .27 - (1 - k) * 300, 560, 4.1); c.restore();
       if (tap > 6) { c.strokeStyle = "#ffd84d"; c.lineWidth = 6; c.lineCap = "round"; const x = W * .27 + 168, y = 158; c.beginPath(); [-.9, -.35, .2].forEach(g => { c.moveTo(x + Math.cos(g) * 14, y + Math.sin(g) * 14); c.lineTo(x + Math.cos(g) * 36, y + Math.sin(g) * 36); }); c.stroke(); }
-      const j = clamp((d - 520) / 160, 0, 1); if (j > 0) { c.globalAlpha = j; text(bat ? "打者拍頭盔了！" : "投手拍帽子了！", W * .66, 238 + (1 - j) * 14, 50, "#fff"); c.globalAlpha = 1; } const v = clamp((d - 950) / 160, 0, 1); if (v > 0) { c.globalAlpha = v; text((bat ? "打擊" : "守備") + "方要挑戰！", W * .66, 312 + (1 - v) * 14, 58, "#ffd84d"); text("ABS 自動好球帶・原本判" + CALL[a.was][0], W * .66, 374, 26, "#fff"); c.globalAlpha = 1; } return;
+      const j = clamp((d - 520) / 160, 0, 1); if (j > 0) { c.globalAlpha = j; text(a.tag ? (bat ? "跑者拍頭盔了！" : QC.POSN[q.cs.pos] + "手拍帽子了！") : bat ? "打者拍頭盔了！" : "投手拍帽子了！", W * .66, 238 + (1 - j) * 14, 50, "#fff"); c.globalAlpha = 1; } const v = clamp((d - 950) / 160, 0, 1); if (v > 0) { c.globalAlpha = v; text((bat ? "打擊" : "守備") + "方要挑戰！", W * .66, 312 + (1 - v) * 14, 58, "#ffd84d"); text((a.tag ? "ABS 重播判定・原本判" : "ABS 自動好球帶・原本判") + CALL[a.was][0], W * .66, 374, 26, "#fff"); c.globalAlpha = 1; } return;
     }
+    if (a.tag) return tagScene(q, a, d);
     const k = ease(clamp((d - a.t3) / 800, 0, 1)), slow = d >= a.t2, [x, y] = zone(q.pt.x, q.pt.y), ex = W / 2 + clamp(q.pt.x, -1, 1) * ZX, ey = ZCY + clamp(q.pt.y, -1, 1) * ZY, hit = a.z <= 0;
     if (k <= 0) rep(slow ? (d - a.t2) * SLOW - 450 : d - a.t1 - 450);
     else {                                                           // 放大:用向量重畫好球帶和球,邊線外緣就是判定的線,球的外緣就是球的大小
