@@ -90,6 +90,8 @@ input { border: 3px solid var(--ink); border-radius: 14px; min-height: 48px; pad
 .pc .at { position: absolute; right: 3px; top: 30px; z-index: 2; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-size: 17px; font-weight: 700; line-height: 1.25; padding: 0 5px; border-radius: 8px; white-space: nowrap; }
 .pc .tag { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 16px; line-height: 1.25; padding: 2px 9px; border-radius: 8px; white-space: nowrap; }
 .ssr { overflow: hidden; box-shadow: 0 0 0 1px #b57aff, 0 0 14px 3px rgba(140, 60, 245, .8); }
+.urc { box-shadow: 0 0 0 1px #ffb347, 0 0 14px 3px rgba(255, 130, 20, .85); } .urc::before { filter: hue-rotate(120deg); }
+.skl { background: #7a2400; color: #fff; border-radius: 12px; padding: 7px 12px; font-size: 16px; line-height: 1.4; } .skl b { color: #ffd84d; font-size: 20px; margin-right: 8px; }
 .ssr::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 13px; pointer-events: none; background: linear-gradient(115deg, transparent 38%, rgba(214,160,255,.5) 45%, rgba(255,255,255,.75) 50%, rgba(190,130,255,.5) 55%, transparent 62%) 0 0 / 260% 100%; animation: shine 3.4s linear infinite; }
 @keyframes shine { from { background-position: 170% 0; } to { background-position: -90% 0; } }
 
@@ -394,7 +396,7 @@ textarea { display: block; width: 100%; height: 170px; resize: none; border: 3px
 /* 選秀會:說明收進「說明」,按鈕放大 */
 .drf { grid-template: 1fr 1fr / 1fr 288px; height: auto; bottom: 0; gap: 12px 14px; } .drf .urt { grid-area: 1 / 2 / 3 / 3; } .drf .pool { min-height: 0; padding: 10px 14px 12px 18px; display: grid; grid-template: auto auto 1fr / 1fr minmax(184px, 36%); gap: 2px 10px; background: #bfe3f5; color: var(--ink); } .drf .pool.e { background: #3a2c52; color: #fff; }
 .phd { display: flex; gap: 14px; align-items: center; } .phd .b { min-height: 48px; font-size: 19px; color: var(--ink); }
-.drf .rate { font-size: 17px; gap: 10px; white-space: nowrap; } .drf .rate b { font-size: 22px; }
+.drf .rate { font-size: 17px; gap: 10px; white-space: nowrap; } .drf .rate b { font-size: 22px; } .drf .rate.r4 { font-size: 14px; gap: 7px; } .drf .rate.r4 b { font-size: 18px; }
 .pmid { min-height: 0; position: relative; } .pmid canvas { right: -8px; bottom: -8px; } .pmid .left { font-size: 21px; line-height: 1; } .pmid .left b { font-size: 54px; }
 .pkey { display: inline-block; margin-top: 5px; padding: 2px 12px; white-space: nowrap; border-radius: 13px; background: #fff; color: var(--ink); font-size: 19px; font-weight: 700; line-height: 1.35; position: relative; } .pool.e .pkey { background: var(--gold); } .pkey b { font-size: 24px; }
 .pool .pgo { grid-area: 1 / 2 / 4 / 3; margin: 0; flex-direction: column-reverse; align-items: stretch; flex-wrap: nowrap; gap: 10px; } .pgo .b { flex: 1; min-height: 70px; font-size: 26px; font-weight: 700; padding: 6px; border-width: 4px; border-radius: 20px; white-space: nowrap; color: var(--ink); } .pgo .b.gold { flex: 1.45; font-size: 33px; }
