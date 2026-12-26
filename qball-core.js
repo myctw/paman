@@ -49,7 +49,7 @@ const QC = (() => {
     fans: { n: "百萬球迷", t: "每局第一個打席，對方投手控球下降 10%，我方打者打擊技巧提高 25%。" }, wall: { n: "一壘鐵壁", t: "守一壘時，守備提高 15%，打擊技巧提高 10%。" }
   };
   const URSET = { on: false, rate: [0, .69, .25, .05, .01], pity: 100 };   // on:開放抽 UR(false 的時候機率、保底都照舊)
-  const URS = [[2, "98", "阿宸", "kam"], [5, "24", "阿獻", "quiet"], [0, "9", "一棒宸", "fans"], [3, "46", "阿國", "wall"]].map(([t, num, nick, sk]) => {
+  const URS = [[2, "98", "阿晨", "kam"], [5, "24", "阿憲", "quiet"], [0, "9", "一棒宸", "fans"], [3, "46", "阿國", "wall"]].map(([t, num, nick, sk]) => {
     const b = PLAYERS.find(p => p.t === t && p.num === num && p.r === 3), p = { ...b, i: 5000 + b.who, r: 4, nick, sk, tag: nick, name: TEAMS[t].s + " " + nick, look: sk === "wall" ? { ...b.look, like: { ...b.look.like, mane: "curl" } } : b.look };
     [...KEYS.bat, "men"].forEach(k => { p[k] = clamp(p[k] + BASE[4] - BASE[3], 15, 99); }); return BY[p.i] = p;
   });
