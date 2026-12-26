@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { SITE, UPDATED, PAGES } from "./content.js";
+import { run as csp } from "../csp.js";
 
 const ROOT = new URL("../../", import.meta.url);
 const read = f => readFileSync(new URL(f, ROOT), "utf8");
@@ -162,4 +163,5 @@ write("llms-full.txt", `${intro}\n${PAGES.map(p => {
   else b += p.enDesc + "\n" + (p.guide ? `\n${p.guide.steps.map(([n, t], i) => `${i + 1}. ${n}:${t}`).join("\n")}\n\n${p.guide.faq.map(([q, x]) => `**${q}**\n${x}`).join("\n\n")}\n` : "");
   return b;
 }).join("\n")}`);
+csp();   // 內嵌程式的位置和內容可能變了,重算
 console.log("完成:" + PAGES.length + " 頁");
