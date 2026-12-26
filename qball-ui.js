@@ -223,7 +223,7 @@
   const lockBtn = (c, re) => B(c.lk ? "解除鎖定" : "鎖定", () => lockCard(c, re), "sm", { "aria-pressed": String(!!c.lk) });
   // UR 預告:還抽不到,只在選秀會露出剪影。人物用同隊同背號球員的造型整個塗黑
   const UR = [
-    { t: 2, num: "98", n: "阿宸", sub: "雷鳴隊 98 號", sk: "神威", run: true, at: [70, 142, .17, .98], P: { turn: .85, hip: [-2, -26], lean: 10, head: [0, -4, 0], feet: [[-42, -13], [35, -7]], knee: [4, -6], hands: [[-39, -39], [42, -42]], bend: [-6, 10], z: [0, 2] } },
+    { t: 2, num: "98", n: "阿宸", sub: "雷鳴隊 98 號", sk: "神威", say: "守備範圍、跑壘速度提高 15%。", run: true, at: [70, 142, .17, .98], P: { turn: .85, hip: [-2, -26], lean: 10, head: [0, -4, 0], feet: [[-42, -13], [35, -7]], knee: [4, -6], hands: [[-39, -39], [42, -42]], bend: [-6, 10], z: [0, 2] } },
     { t: 5, num: "24", n: "阿獻", sub: "橘虎隊 24 號", sk: "安靜", say: "隨機兩位場上球員，這場比賽狀態變成「好」。", at: [52, 160, 0, 1.06], P: { turn: .85, lean: 5, feet: [[-12, 0], [12, 0]], hands: [[-33, -40], [38, -33]], bend: [-10, 9], z: [0, 2] } }   // 張著嘴一直講話,旁邊擠滿對話框
   ];
   function paintUR(c, w, u) {                                           // 跟一般卡片同樣大小 150 × 210,橘色金屬邊框
@@ -287,6 +287,9 @@
   }
   const kitOf = (lg, t) => kk(t) + (QC.CLUB[lg] ? QC.CLUB[lg].k : ""), foeArt = () => { const f = foeNow(), t = f ? f.t : (sv.team + 3) % 6; return [t, f ? kitOf(f.lg, t) : kk(t)]; };
   const ART = {
+    park(c, w, hh) {                                                 // 設定裡的球場:巨蛋屋頂
+      c.fillStyle = "#6fc3e6"; c.fillRect(0, 0, w, hh); c.fillStyle = "#83bf50"; c.fillRect(0, 28, w, hh); c.fillStyle = "#e9ecef"; c.strokeStyle = QB.INK; c.lineWidth = 2.6; c.beginPath(); c.moveTo(5, 28); c.quadraticCurveTo(20, 0, 35, 28); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 1.5; [[13, 15], [20, 20], [27, 25]].forEach(([a, b]) => { c.beginPath(); c.moveTo(a, 28); c.quadraticCurveTo(b, 14, 20, 14); c.stroke(); });
+    },
     play(c, w, hh) {                                                 // 球場上投打對決
       const T = col(sv.team), l = QC.lineCards(sv).filter(Boolean), bat = l.find(x => P(x).pos !== "P"), [foe, fk] = foeArt(), pit = ace(foe, 3, true);
       c.fillStyle = T.light; c.fillRect(0, 0, w, hh); rays(c, w / 2, 74, 14, T.main); c.fillStyle = "#79c267"; c.beginPath(); c.ellipse(w / 2, hh + 46, w * .75, 104, 0, 0, 7); c.fill(); c.fillStyle = "#dc9c68"; c.beginPath(); c.ellipse(w / 2, hh + 34, w * .62, 66, 0, 0, 7); c.fill();
@@ -458,6 +461,7 @@
     const m = h("div", { cls: "gm", role: "dialog", "aria-label": "設定" },
       volBox(),
       it("acct", "帳號", h("small", {}, on ? u.name : "還沒註冊"), () => { QM.snd("tap"); m.shut(); acct(); }, guest() ? "dot" : ""),
+      (() => { const n = h("small", {}, PARKN[parkGet().m]); return it("park", "球場", n, () => { QM.snd("tap"); const p = parkGet(); p.m = (p.m + 1) % 3; parkPut(p); n.textContent = PARKN[p.m]; }); })(),
       it("say", "建議", h("small", {}, "回報給作者"), () => { QM.snd("tap"); m.shut(); feedback(); }),
       it("site", "作者網站", "", "./"));
     const out = e => { if (!m.contains(e.target) && !g.contains(e.target)) m.shut(); }, esc = e => { if (e.key === "Escape") { m.shut(); g.focus(); } };
@@ -775,7 +779,10 @@
     const t = QC.teamStat(sv.rec), l = Object.entries(sv.rec.p).map(([p, q]) => ({ p: P({ p }), q, r: QC.rates(q) })), bt = l.filter(x => x.p.pos !== "P").sort((a, b) => b.r.avg - a.r.avg).slice(0, 9), pt = l.filter(x => x.p.pos === "P").slice(0, 3), n = (q, k) => q[k] || 0, td = a => h("tr", {}, a.map(x => h("td", {}, x))), th = a => h("tr", {}, a.map(x => h("th", {}, x)));
     modal(h("div", { cls: "box", style: "width:760px" }, head, h("dl", { cls: "nums team" }, [["全壘打", n(t, "hr")], ["上壘率", n(t, "ab") ? QC.fmtAvg(n(t, "obp")) : "–"], ["盜壘", `${n(t, "sb")}/${n(t, "sb") + n(t, "cs")}`], ["三振", n(t, "pso")], ["失誤率", n(t, "ch") ? (n(t, "err") * 100).toFixed(1) + "%" : "–"]].map(x => h("div", {}, h("dt", {}, "全隊" + x[0]), h("dd", {}, x[1])))), h("table", {}, th(["打者", "打擊率", "打數", "安打", "全壘打", "打點", "盜壘", "失誤率"]), bt.map(x => td([x.p.name, QC.fmtAvg(x.r.avg), n(x.q, "ab"), n(x.q, "h"), n(x.q, "hr"), n(x.q, "rbi"), n(x.q, "sb"), n(x.q, "ch") ? (x.r.err * 100).toFixed(1) + "%" : "–"]))), pt.length ? h("table", { style: "margin-top:10px" }, th(["投手", "防禦率", "局數", "三振", "保送", "被安打"]), pt.map(x => td([x.p.name, x.r.era.toFixed(2), Math.floor(n(x.q, "out") / 3) + "." + n(x.q, "out") % 3, n(x.q, "pso"), n(x.q, "pbb"), n(x.q, "ph")]))) : null, foot));
   }
-  function enter(o) { cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; $("pz").hidden = !!(o.net || o.co); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...o }); }
+  // 比賽球場:只換畫面,不影響比賽。0 每場輪流、1 台北大巨蛋、2 戶外;last 是上一場有沒有在巨蛋,n、r 是戶外的晚上和下雨。接著打的比賽(有 pk)全部沿用
+  const PARK = "qbPark", PARKN = ["輪流", "大巨蛋", "戶外"], parkGet = () => { try { const p = JSON.parse(localStorage.getItem(PARK)); return { m: [0, 1, 2].includes(p.m) ? p.m : 0, last: p.last ? 1 : 0, n: p.n ? 1 : 0, r: p.r ? 1 : 0 }; } catch (_) { return { m: 0, last: 0 }; } }, parkPut = p => { try { localStorage.setItem(PARK, JSON.stringify(p)); } catch (_) {} };
+  const parkNext = keep => { const p = parkGet(); p.last = p.m ? +(p.m === 1) : keep ? p.last : 1 - p.last; if (!keep) { p.n = +(Math.random() < .45); p.r = +(Math.random() < .28); } parkPut(p); return { dome: !!p.last, night: !!p.n, rain: !!p.r }; };
+  function enter(o) { cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; $("pz").hidden = !!(o.net || o.co); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...parkNext(!!o.pk), ...o }); }
   function leave(k) { QM.stop(); QS.music("home"); $("match").hidden = true; $("screen").hidden = false; tick(); go(k); }
   // ---------- 積分賽打到一半離開:進度存在這台裝置(LIVE),下次打開遊戲問要不要接著打 ----------
   // 存檔裡只記 sv.live(1 是單人,搭檔賽是打的聯盟 + 2)和 sv.lid(這一場的編號),編號對得上才能接。i:{ me, lg, co, own }
