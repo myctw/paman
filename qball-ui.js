@@ -729,7 +729,7 @@
     say("上一場還沒打完", [rname(i) + `，${m.inn} 局${m.half ? "下" : "上"}`, h("div", { cls: "rsm" }, h("span", {}, a.name), h("b", {}, a.score), h("i", {}, "："), h("b", {}, b.score), h("span", {}, b.name)), h("p", { cls: "note" }, i.co ? "隊友那邊會自己打完，剩下的由你一個人打。" : "從離開的那一球接著打。")], [B("放棄，算輸", ok(() => { forfeit(); if (screen === "home" || screen === "play") go(screen, true); })), B("接著打", ok(() => { ctx = { rank: true, lv: i.lv }; ranked(m, i, { pk: d.pk, again: i.co ? null : () => solo(true) }); }), "go")]); return true;
   }
   function solo(rank, lv) {
-    if (rank && resume()) return; const lg = rank ? QC.leagueOf(sv.pts) : lv; let t; do t = Math.floor(R() * 6); while (t === sv.team); const my = QC.side(sv), npc = QC.npcSide(lg, t, R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); ctx = { rank, lv };
+    if (rank && resume()) return; const lg = rank ? QC.leagueOf(sv.pts) : lv, t = rank ? QC.nextFoe(sv, lg, R) : QC.nextFoe({ team: sv.team }, lg, R); const my = QC.side(sv), npc = QC.npcSide(lg, t, R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); ctx = { rank, lv };
     if (rank) { liveNew(1); return ranked(m, { me, lg }, { again: () => solo(true) }); }
     enter({ match: m, me, lg, title: "練習戰・" + QC.LEAGUE[lg].n, onEnd: (M, me) => { leave("play"); result(M, me, null, () => solo(false, lv)); } });
   }
@@ -862,7 +862,7 @@
     };
     const got = m => {
       if (m.t === "hi") { if (on) { next = m; return; } if (m.v === 5) return bad("朋友開的是「對戰」的房間，請約在同一種玩法"); const f = m.v === 6 && QC.cleanSide(m.side); if (!f) return bad("朋友的版本不同，請兩邊都重新整理"); pal = f; both = palOk(gk, m); if (!host) return;
-        const a = QC.cleanSide(mine), lg = Math.max(QC.leagueOf(sv.pts), QC.leagueOf(+m.pts || 0)); let t; do t = Math.floor(R() * 6); while (t === sv.team || t === f.team); const d = { t: "go", lg, me: R() < .5 ? 0 : 1, team: QC.coTeam(a, f, R), npc: QC.npcSide(lg, t, R) }; conn.send(d); open(JSON.parse(JSON.stringify(d))); }
+        const a = QC.cleanSide(mine), lg = Math.max(QC.leagueOf(sv.pts), QC.leagueOf(+m.pts || 0)), t = QC.nextFoe(sv, lg, R, f.team), d = { t: "go", lg, me: R() < .5 ? 0 : 1, team: QC.coTeam(a, f, R), npc: QC.npcSide(lg, t, R) }; conn.send(d); open(JSON.parse(JSON.stringify(d))); }
       else if (m.t === "go") { if (!host && !on && pal) open(m); } else if (on) { if (pipe.onmessage) pipe.onmessage(m); else buf.push(m); }
     };
     conn.onmessage = got; conn.send(hi); if (early) got(early); else if (!again) vsSet({ msg: "交換隊伍資料…" });

@@ -15,7 +15,8 @@ const QC = (() => {
   const seasonName = k => Math.floor(k / 4) + " 年 " + (k % 4 * 3 + 1) + "~" + (k % 4 * 3 + 3) + " 月";
 
   // ---------- 球隊與球員 ----------
-  const TEAMS = [{ k: "Y", n: "工匠隊", s: "工匠", city: "台中", c: "黃" }, { k: "R", n: "丸子隊", s: "丸子", city: "台北", c: "紅" }, { k: "C", n: "雷鳴隊", s: "雷鳴", city: "桃園", c: "深紅" }, { k: "B", n: "鐵盾隊", s: "鐵盾", city: "新北", c: "藍" }, { k: "G", n: "翠蛙隊", s: "翠蛙", city: "高雄", c: "綠" }, { k: "O", n: "橘虎隊", s: "橘虎", city: "台南", c: "橘" }];
+  // pro:職棒聯盟(LEAGUE 第 1 級)的電腦隊用的正式隊名;其他聯盟是「地名+隊名」
+  const TEAMS = [{ k: "Y", n: "工匠隊", s: "工匠", city: "台中", c: "黃", pro: "台中黃象" }, { k: "R", n: "丸子隊", s: "丸子", city: "台北", c: "紅", pro: "台北赤龍" }, { k: "C", n: "雷鳴隊", s: "雷鳴", city: "桃園", c: "深紅", pro: "桃園紅猿" }, { k: "B", n: "鐵盾隊", s: "鐵盾", city: "新北", c: "藍", pro: "新北藍將" }, { k: "G", n: "翠蛙隊", s: "翠蛙", city: "高雄", c: "綠", pro: "高雄綠鷹" }, { k: "O", n: "橘虎隊", s: "橘虎", city: "台南", c: "橘", pro: "台南橘獅" }];
   const RAR = ["N", "R", "SR", "SSR"], BASE = [42, 54, 61, 71];     // SR、SSR 只有表現好的球員才有,他們本來就比較強,所以平均起來是 67、80
   const POS = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"], POSN = { P: "投手", C: "捕手", "1B": "一壘", "2B": "二壘", "3B": "三壘", SS: "游擊", LF: "左外野", CF: "中外野", RF: "右外野", DH: "指定打擊" };
   // 球種。mul:飛行時間倍率(直球 = 1,球速就是反過來)。bx、by:從出手到本壘被旋轉和重力帶走的量(好球帶半寬 = 1,往右、往下為正,比真實略誇張)。
@@ -223,13 +224,21 @@ const QC = (() => {
   const WINXP = [60, 80, 100, 130, 160], UPXP = [0, 150, 250, 350, 500];   // 贏一場、每季第一次升上這個聯盟,拿到的球隊經驗
   const leagueOf = pts => { let i = 0; LEAGUE.forEach((l, k) => { if (pts >= l.at) i = k; }); return i; };
   const NPCN = ["夜市", "巷口", "河濱", "港口", "山頂", "車站", "校門", "榕樹下", "菜市場", "燈塔"];
+  // 積分賽抽對手,不會抽到自己選的隊(also:搭檔的隊)。職棒聯盟是五隊輪流,全部遇過才重複,順序記在存檔 s.foe;其他聯盟隨機
+  const PRO = 1;
+  function nextFoe(s, lg, rnd, also) {
+    const can = [0, 1, 2, 3, 4, 5].filter(t => t !== s.team && t !== also); if (lg !== PRO) return can[Math.floor(rnd() * can.length)];
+    let l = Array.isArray(s.foe) ? s.foe.filter(t => can.includes(t) || t === also) : [], i = l.findIndex(t => t !== also);
+    if (i < 0) { const n = [0, 1, 2, 3, 4, 5].filter(t => t !== s.team && !l.includes(t)); for (let j = n.length - 1; j > 0; j--) { const k = Math.floor(rnd() * (j + 1)); [n[j], n[k]] = [n[k], n[j]]; } if (n[0] === s.foe1 && n.length > 1) n.push(n.shift()); l = [...l, ...n]; i = l.findIndex(t => t !== also); }
+    const t = l.splice(i, 1)[0]; s.foe = l; s.foe1 = t; return t;
+  }
   function npcSide(lg, team, rnd) {
     // 聯盟越高,越常派出陣中最強的人;整體水準再平移到這個聯盟的 lv,所以遇到哪一隊難度都一樣
     const lv = LEAGUE[lg].lv, all = PLAYERS.filter(p => p.t === team && p.r === Math.min(p.top, lg)).map(p => [power({ p: p.i, lv }) + rnd() * (26 - lg * 4), p]).sort((a, b) => b[0] - a[0]).map(q => q[1]), used = new Set(), card = p => ({ p: p.i, lv: lv + Math.round(rnd() * 8 - 4), c: rnd() < .2 ? 0 : rnd() < .7 ? 1 : 2 });
     const bats = all.filter(p => p.pos !== "P"), ps = all.filter(p => p.pos === "P"), out = POS.map(k => { const p = bats.find(q => !used.has(q.who) && (k === "DH" || q.pos === k)) || bats.find(q => !used.has(q.who) && q.poss.includes(k)) || bats.find(q => !used.has(q.who)); used.add(p.who); return { pos: k, ...card(p) }; }), pt = [card(ps[0]), card(ps[1])];
     [out, pt].forEach(l => { const d = Math.round(l.reduce((a, c) => a + power(c) - c.lv, 0) / l.length); l.forEach(c => { c.lv -= d; }); });
     out.splice(0, 9, ...order(out, c => stats(c)));                 // 棒次跟真的球隊一樣:前兩棒上壘和跑速,三四五棒長打
-    return { name: NPCN[Math.floor(rnd() * NPCN.length)] + TEAMS[team].n, team, bats: out, sp: pt[0], rp: pt[1], npc: lg };
+    const nm = NPCN[Math.floor(rnd() * NPCN.length)] + TEAMS[team].n; return { name: lg === PRO ? TEAMS[team].pro : nm, team, bats: out, sp: pt[0], rp: pt[1], npc: lg };
   }
   // 賽季結算:超過三個月就把成績存進歷史、發獎勵、降一級重新開始。回傳結算內容或 null
   const PRIZE = [{ g: 5 }, { g: 10 }, { g: 10, r: 2 }, { g: 15, r: 2, n: 2 }, { g: 20, r: 3 }];
@@ -664,7 +673,7 @@ const QC = (() => {
   }
   function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = 100; s.pn = 0; s.ip = 0; return true; }
 
-  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { dayKey, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, PRO, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, daily, draw, starUp, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, resolve, stealP, pickP, stealPlan, runSteal, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
