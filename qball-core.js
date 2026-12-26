@@ -20,8 +20,9 @@ const QC = (() => {
   const POS = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"], POSN = { P: "投手", C: "捕手", "1B": "一壘", "2B": "二壘", "3B": "三壘", SS: "游擊", LF: "左外野", CF: "中外野", RF: "右外野", DH: "指定打擊" };
   // 球種。mul:飛行時間倍率(直球 = 1,球速就是反過來)。bx、by:從出手到本壘被旋轉和重力帶走的量(好球帶半寬 = 1,往右、往下為正,比真實略誇張)。
   // late:彎的時機,2 = 整路平均彎(拋物線),越大越晚才彎。col:球路線的顏色
+  // bx、by:整段飛行的橫移和下墜(好球帶半寬 21.9、半高 25.6 公分的倍數)。曲球照真實幅度:116 公里時重力加旋轉約掉 171 公分、橫移 24 公分
   const PIT = {
-    FB: { n: "直球", mul: 1, bx: -.3, by: .7, late: 2, spin: 0, col: "#ff6b5e" }, SL: { n: "滑球", mul: 1.12, bx: 3.6, by: 1.7, late: 2.6, spin: 1.5, col: "#ffd84d" }, CB: { n: "曲球", mul: 1.25, bx: 2.6, by: 12.5, late: 2, spin: -1.2, col: "#6db8ff" },
+    FB: { n: "直球", mul: 1, bx: -.3, by: .7, late: 2, spin: 0, col: "#ff6b5e" }, SL: { n: "滑球", mul: 1.12, bx: 3.6, by: 1.7, late: 2.6, spin: 1.5, col: "#ffd84d" }, CB: { n: "曲球", mul: 1.25, bx: 1.1, by: 6.7, late: 2, spin: -1.2, col: "#6db8ff" },
     CH: { n: "變速球", mul: 1.18, bx: -3, by: 4.2, late: 2.3, spin: .5, col: "#7fe08d" }, FK: { n: "指叉球", mul: 1.11, bx: 0, by: 4, late: 4.5, spin: .12, col: "#5fe0d8" }, SK: { n: "伸卡球", mul: 1.03, bx: -4.8, by: 1.6, late: 2.4, spin: .9, col: "#ffa552" }
   };
   const ARCH = { pow: { n: "長打型" }, con: { n: "巧打型" }, spd: { n: "快腿型" }, fld: { n: "守備型" }, all: { n: "全能型" }, fast: { n: "速球型" }, ctl: { n: "控球型" }, sta: { n: "耐投型" }, brk: { n: "變化型" } };
