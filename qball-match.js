@@ -4,7 +4,9 @@ const QM = (() => {
   const H = 540, INK = QB.INK, FONT = '"Huninn","Microsoft JhengHei","PingFang TC",system-ui,sans-serif', ZX = QC.ZX, ZY = QC.ZY, ZCY = 350, SWING = 110;
   let W = 960, cv, c, M = null, bg = {}, raf = 0, S = null;           // S:這場比賽;M:比賽狀態(core)
   const R = Math.random, clamp = QC.clamp, ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-  Object.keys(QB.TEAM).filter(k => k.length === 1).forEach(k => { const t = QB.TEAM[k]; QB.TEAM[k + "2"] = { ...t, main: "#f5efe2", dark: t.main, light: "#fff", pants: t.light, ink: t.dark }; QB.TEAM[k + "P"] = { ...t, ch: k + "P" }; });   // 兩隊同色時客隊穿白色;P:職棒聯盟的電腦隊,顏色一樣、隊徽不同
+  // P:職棒聯盟的電腦隊,顏色跟玩家那六隊一樣、隊徽不同。J:日本聯盟的電腦隊,自己的顏色。後面再加 2:兩隊顏色太像時,客隊穿白色
+  const JP = { Y: { main: "#ffd21f", dark: "#2b2b33", light: "#ffeb8f", ink: "#2b2230" }, R: { main: "#5ab4e6", dark: "#2b78ad", light: "#a9dcf7", ink: "#fff" }, C: { main: "#22315f", dark: "#131d3d", light: "#5f73ad", ink: "#ffd976" }, B: { main: "#0b5cb8", dark: "#073e80", light: "#6fb2f2", ink: "#fff" }, G: { main: "#3a3a45", dark: "#202028", light: "#7a7a88", ink: "#ffd21f" }, O: { main: "#f47a20", dark: "#33303a", light: "#ffb277", ink: "#fff" } };
+  Object.keys(QB.TEAM).filter(k => k.length === 1).forEach(k => { const t = QB.TEAM[k]; QB.TEAM[k + "P"] = { ...t, ch: k + "P" }; QB.TEAM[k + "J"] = { ...t, ...JP[k], ch: k + "J" }; ["", "P", "J"].forEach(j => { const t = QB.TEAM[k + j]; QB.TEAM[k + j + "2"] = { ...t, main: "#f5efe2", dark: t.main, light: "#fff", pants: t.light, ink: t.dark, ch: t.ch + "2" }; }); });
 
   // ---------- 聲音(都在 qball-sound.js) ----------
   const Q = typeof QS === "undefined" ? null : QS, snd = k => { if (Q) Q.snd(k); };
@@ -15,7 +17,7 @@ const QM = (() => {
   // 雷鳴隊進攻、二壘或三壘有人:換成他們的應援曲。不管是玩家還是對手,換局或壘上清空就換回這半局的歌
   const POOL = ["march", "funk", "surf", "latin", "chip"]; let deck = [], played = "";
   const nextSong = () => { if (!deck.length) { deck = POOL.slice(); for (let i = deck.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } if (deck[0] === played) deck.push(deck.shift()); } return played = deck.shift(); };
-  const song = () => { const k = M.inn + "-" + M.half; if (S.sk !== k) { S.sk = k; S.song = !S.bp && M.inn >= QC.INN && Math.abs(M.sides[0].score - M.sides[1].score) <= 2 ? "match" : nextSong(); } return M.sides[M.half].team === 2 && !S.bp && (M.bases[1] != null || M.bases[2] != null) ? "thunder" : S.song; }, tune = () => { if (Q) { Q.music(song()); Q.heat(tense()); } };
+  const song = () => { const k = M.inn + "-" + M.half; if (S.sk !== k) { S.sk = k; S.song = !S.bp && M.inn >= QC.INN && Math.abs(M.sides[0].score - M.sides[1].score) <= 2 ? "match" : nextSong(); } return kit0(M.half)[0] === "C" && kit0(M.half)[1] !== "J" && !S.bp && (M.bases[1] != null || M.bases[2] != null) ? "thunder" : S.song; }, tune = () => { if (Q) { Q.music(song()); Q.heat(tense()); } };
 
   // ---------- 投影:打擊畫面(低鏡頭)和全景(高鏡頭) ----------
   const near = (x, y) => { const d = Math.max(3, y + 8.33); return { x: W / 2 + x * 400 / d, y: 130 + 2899 / d, s: .92 * Math.pow(26.3 / d, .78), m: 400 / d }; };
@@ -63,8 +65,9 @@ const QM = (() => {
   }
 
   // ---------- 人物 ----------
-  const kit = sd => { const a = QC.TEAMS[M.sides[sd].team].k; return sd === 0 && M.sides[0].team === M.sides[1].team ? a + "2" : M.sides[sd].npc === QC.PRO ? a + "P" : a; };
-  const nameOf = (p, sd) => M.sides[sd].npc === QC.PRO ? QC.TEAMS[p.t].pro.slice(2) + " " + p.tag : p.name;   // 職棒聯盟的電腦隊:球員名字跟著隊名走,例如「綠鷹 98 號」
+  const club = sd => QC.CLUB[M.sides[sd].npc], rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), kit0 = sd => QC.TEAMS[M.sides[sd].team].k + (club(sd) ? club(sd).k : "");
+  const kit = sd => { const a = kit0(sd); if (sd) return a; const p = rgb(QB.TEAM[a].main), q = rgb(QB.TEAM[kit0(1)].main); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 58 ? a + "2" : a; };
+  const nameOf = (p, sd) => club(sd) ? club(sd).n[p.t].slice(2) + " " + p.tag : p.name;   // 有正式球隊的聯盟:電腦隊的球員名字跟著隊名走,例如「綠鷹 98 號」
   const who = (card, sd, o) => { const p = QC.P(card); return { ...p.look, num: p.num, team: kit(sd), ...o }; };
   const by = (o, x, y, s) => QB.draw(c, x, y, s, o);
   function batFace(card) { const o = QC.stats(card), b = QC.off(M).score < QC.def(M).score; return M.s === 2 ? (o.men < 50 ? "nervous" : o.men > 72 ? "fire" : "focus") : b && o.men < 42 ? "nervous" : QC.P(card).r === 3 ? "smirk" : QC.P(card).look.face === "happy" ? "happy" : "focus"; }
