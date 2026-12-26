@@ -18,7 +18,7 @@ const QS = (() => {
   const noise = cx => { let b = noiseB.get(cx); if (!b) { b = cx.createBuffer(1, cx.sampleRate, cx.sampleRate); const x = b.getChannelData(0); let s = 7; for (let i = 0; i < x.length; i++) { s = (s * 16807) % 2147483647; x[i] = s / 1073741823.5 - 1; } noiseB.set(cx, b); } return b; };
 
   // ---------- 音效 ----------
-  const BIG = { hr: 1.6, launch: 1.9, space: 2.6, boom: 1.6, rare: .9 }; let hushed = false;     // 這些音效響的時候,音樂先讓開
+  const BIG = { hr: 1.6, launch: 1.9, space: 2.6, boom: 1.6, burn: 2.2, rare: .9 }; let hushed = false;     // 這些音效響的時候,音樂先讓開
   function snd(k) {
     if (off || !vol.s || document.hidden || !boot()) return; if (ac.state !== "running") { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
     if (BIG[k] && !hushed) { const g = duckG.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.18, t, .05); g.setTargetAtTime(1, t + BIG[k], .5); }
@@ -30,7 +30,8 @@ const QS = (() => {
     // 抽卡動畫:心跳、眼神一閃、切畫面、蓄力、出手、火球、撞擊、煙火
     else if (k === "beat") { tone(78, 0, .2, "sine", .5, 38); tone(70, .17, .22, "sine", .32, 34); } else if (k === "glint") { [2093, 2637, 3136].forEach((f, i) => tone(f, i * .035, .5, "sine", .07)); } else if (k === "slash") { nz(0, .28, .7, 2600); tone(1400, 0, .2, "sawtooth", .06, 180); }
     else if (k === "rise") { tone(110, 0, .8, "sawtooth", .055, 660); tone(165, 0, .8, "triangle", .1, 990); } else if (k === "throw") { nz(0, .3, .8, 900); tone(300, 0, .26, "triangle", .22, 60); } else if (k === "zoom") { nz(0, .42, .75, 1500); tone(900, 0, .42, "sawtooth", .05, 240); }
-    else if (k === "crash") { nz(0, 1.1, .8, 260); tone(130, 0, .9, "sine", .5, 32); } else if (k === "pop") { nz(0, .5, .6, 700); tone(520, 0, .1, "triangle", .12, 160); }
+    else if (k === "crash") { nz(0, 1.1, .8, 260); tone(130, 0, .9, "sine", .5, 32); } else if (k === "fall") { nz(0, 1.1, .7, 700); tone(1500, 0, 1.1, "sawtooth", .06, 90); }
+    else if (k === "burn") { nz(0, 2.2, .8, 240); nz(.1, 1.9, .35, 900); for (let i = 0; i < 16; i++) nz(.15 + i * .12 + Math.random() * .07, .035, .5, 2200 + Math.random() * 2200); } else if (k === "pop") { nz(0, .5, .6, 700); tone(520, 0, .1, "triangle", .12, 160); }
     else if (k === "tap") tone(700, 0, .05, "sine", .06); else if (k === "card") tone(500, 0, .16, "triangle", .1, 1100); else if (k === "rare") [659, 784, 988, 1319].forEach((f, i) => tone(f, i * .09, .22, "triangle", .1));
   }
 

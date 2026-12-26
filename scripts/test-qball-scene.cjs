@@ -13,4 +13,7 @@ for (const bg of [0, 1, 2, 3, 4, 5, 6, "t0", "t1", "t2", "t3", "t4", "t5"]) for 
   } }
   for (let t = 0; t < 11000; t += 20) { where = `場景 ${bg} 背景 ${t}ms`; try { QBS.world(c, bg, t, at); } catch (e) { fail("背景動畫畫不出來", e.message); break; } if (depth) { fail("畫布狀態沒有還原"); depth = 0; } }
 }
+// 抽卡動畫:每一級從頭到尾、每種畫面寬度都要畫得出來
+{ const fs = require("fs"), QA = new Function("QB", fs.readFileSync(require("path").join(__dirname, "../qball-anim.js"), "utf8") + ";return QBA")(QB), look = { skin: 0, hair: "short" }; if (QA.END.length !== 5 || QA.CUE.length !== 5) fail("每一級都要有抽卡動畫", QA.END.length);
+  for (let r = 0; r < 5; r++) for (const W of [860, 960, 1200]) for (let t = r === 4 ? 0 : 3000; t <= QA.END[r] + 40; t += r === 4 ? 30 : 60) { n++; where = `抽卡動畫 ${r} 級 寬 ${W} ${t}ms`; try { QA.frame(c, t, { W, r, bat: { ...look, num: "1" }, team: "C", pit: { ...look, num: "2" }, pteam: "Y", bg: { top: "13,11,38" } }); } catch (e) { fail("抽卡動畫畫不出來", e.message); break; } if (depth) { fail("畫布狀態沒有還原"); depth = 0; } } }
 console.log(bad ? `✗ 共 ${bad} 個問題` : `✓ 主畫面動作檢查全部通過(${n} 個畫面)`); process.exitCode = bad ? 1 : 0;
