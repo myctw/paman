@@ -88,6 +88,7 @@ const QB = (() => {
   // 隊徽:麻糬(兩點一線)、飯糰
   // 六隊隊徽(都是自己畫的簡單造型,寬高約 18):工字、三色丸子串、L 字、盾牌、青蛙、老虎
   function emblem(k, x, y) {
+    if (k && k.length === 2 && k[1] === "P") return emblemP(k[0], x, y);
     if (!k || k.length > 1) return emblem0(k, x, y);
     c.save(); c.translate(x, y); c.lineJoin = "round"; const W = "#fff", rr = (a, b, w, h, r) => { c.beginPath(); c.roundRect(a, b, w, h, r); c.fill(); }, poly = (pts, col) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fillStyle = col; c.fill(); };
     if (k === "Y") { c.fillStyle = INK; rr(-7.5, -7.5, 15, 4.2, 1.2); rr(-2.2, -5, 4.4, 10, .5); rr(-9, 3.3, 18, 4.4, 1.2); }
@@ -96,6 +97,21 @@ const QB = (() => {
     if (k === "B") { const sh = (s, col) => { c.beginPath(); c.moveTo(0, -9 * s); c.quadraticCurveTo(4 * s, -6.6 * s, 8 * s, -6.6 * s); c.quadraticCurveTo(8.6 * s, 4 * s, 0, 9 * s); c.quadraticCurveTo(-8.6 * s, 4 * s, -8 * s, -6.6 * s); c.quadraticCurveTo(-4 * s, -6.6 * s, 0, -9 * s); c.fillStyle = col; c.fill(); }; sh(1, W); sh(.72, "#1b4a9b"); c.fillStyle = W; rr(-1.2, -5.4, 2.4, 10.4, .6); rr(-4.6, -2.6, 9.2, 2.4, .6); }
     if (k === "G") { oval(-4.7, -4.4, 3.5, 3.5, W); oval(4.7, -4.4, 3.5, 3.5, W); oval(0, 1.8, 9, 6.6, W); oval(-4.7, -4.2, 1.6, 1.6, INK); oval(4.7, -4.2, 1.6, 1.6, INK); oval(-1.3, -.6, .55, .55, INK); oval(1.3, -.6, .55, .55, INK); c.strokeStyle = INK; c.lineWidth = 1.5; c.lineCap = "round"; c.beginPath(); c.moveTo(-5, 2.6); c.quadraticCurveTo(0, 6.8, 5, 2.6); c.stroke(); }
     if (k === "O") { oval(-6, -5.6, 3, 3, W); oval(6, -5.6, 3, 3, W); oval(0, .6, 9, 7.8, W); c.strokeStyle = INK; c.lineCap = "round"; c.lineWidth = 1.7; c.beginPath(); [[0, -6.4, 0, -3.4], [-3, -5.8, -2.2, -3.6], [3, -5.8, 2.2, -3.6], [-8.2, .6, -5.8, 1], [8.2, .6, 5.8, 1], [-7.6, 3.6, -5.6, 3.2], [7.6, 3.6, 5.6, 3.2]].forEach(l => { c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); }); c.stroke(); oval(-3, 0, 1.1, 1.4, INK); oval(3, 0, 1.1, 1.4, INK); c.lineWidth = 1.3; c.beginPath(); c.moveTo(-2, 4.2); c.lineTo(2, 4.2); c.stroke(); }
+    c.restore();
+  }
+  // 職棒聯盟電腦隊的隊徽(也是自己畫的):象、龍、猿、武將頭盔、鷹、獅
+  function emblemP(k, x, y) {
+    c.save(); c.translate(x, y - .8); c.scale(.9, .9); c.lineJoin = c.lineCap = "round"; const W = "#fff", GOLD = "#ffd24a", eyes = (d, h, r = 1.15) => { oval(-d, h, r, r * 1.25, INK); oval(d, h, r, r * 1.25, INK); };
+    const shape = (d, col, w = 0) => { const p = new Path2D(d); if (w) { c.strokeStyle = INK; c.lineWidth = w; c.stroke(p); } c.fillStyle = col; c.fill(p); }, line = (d, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(new Path2D(d)); };
+    if (k === "Y") {
+      [-1, 1].forEach(s => { oval(s * 6.4, -2.4, 4.4, 5.6, W, 1.8); oval(s * 6.7, -2, 2.4, 3.5, "#ffc2cf"); });
+      line("M0 1 Q-.6 7.6 4.6 7.4", INK, 6.2); oval(0, -2.4, 5.7, 6, W, 1.8); line("M0 1 Q-.6 7.6 4.6 7.4", W, 4.2); line("M-1.6 3.6 L1.2 3.4 M-1 5.8 L1.4 5", INK, .8); eyes(2.8, -2.8);
+    }
+    if (k === "O") { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; oval(Math.cos(a) * 7.2, Math.sin(a) * 7, 2.9, 2.9, "#7a3410"); } oval(0, 0, 7.6, 7.4, "#7a3410"); [-1, 1].forEach(s => oval(s * 4.4, -4.6, 1.9, 1.9, W)); oval(0, .5, 5.9, 5.6, W); eyes(2.5, -.6, 1); shape("M-1.7 1.2 L1.7 1.2 L0 3 Z", INK); line("M-2.2 4 Q-1 4.9 0 3.2 Q1 4.9 2.2 4", INK, 1.1); }
+    if (k === "C") { [-1, 1].forEach(s => { oval(s * 7.4, .2, 2.9, 3.2, W); oval(s * 7.4, .2, 1.4, 1.7, "#f0b48c"); }); oval(0, -.6, 7.1, 7.8, W); shape("M0 -3.8 C-2 -6 -5.6 -4.6 -5 -.6 C-4.8 1.2 -5.6 2.4 -5 4.4 C-4 7.8 4 7.8 5 4.4 C5.6 2.4 4.8 1.2 5 -.6 C5.6 -4.6 2 -6 0 -3.8 Z", "#f0b48c"); eyes(2.3, -1.4, 1.1); oval(-.8, 2, .5, .6, INK); oval(.8, 2, .5, .6, INK); line("M-2.6 4.2 Q0 6.2 2.6 4.2", INK, 1.2); }
+    if (k === "B") { shape("M-6 0 L-10 7 L-5 6.4 Z M6 0 L10 7 L5 6.4 Z", "#cfe0f8"); shape("M-5.6 -1 L5.6 -1 L5 5 C4 9 -4 9 -5 5 Z", "#ffdcb8"); shape("M-7.4 -.6 C-7.6 -9 7.6 -9 7.4 -.6 Z", W); shape("M-8.8 -1.6 L8.8 -1.6 L8 1.2 L-8 1.2 Z", "#163470"); shape("M-1.4 -3 C-6 -3.2 -8.4 -6 -8.2 -10.4 C-6.4 -7 -3.6 -5.8 0 -5.8 C3.6 -5.8 6.4 -7 8.2 -10.4 C8.4 -6 6 -3.2 1.4 -3 Z", GOLD); oval(0, -4.2, 1.8, 1.8, "#e8483f"); line("M-3.8 2.2 L-1.4 3.1 M3.8 2.2 L1.4 3.1", INK, 1.2); eyes(2.3, 4, .8); line("M-1.4 6.4 L1.4 6.4", INK, 1.1); }
+    if (k === "R") { shape("M-4 -4 L-11 -5.4 L-7.6 -1.6 L-11.4 -.4 L-7.8 2 L-11 5 L-6 5.4 Z", GOLD); shape("M-1.6 -5 C-4 -6 -6.4 -7.4 -8.4 -10.4 C-3.6 -10 -.4 -8.4 1.6 -5 Z", GOLD); shape("M-3 -5.8 C-1 -6.6 1 -5.6 2 -4.2 L5.6 -4 C6.4 -5.8 9 -5.6 9.8 -3.6 C10.2 -2 9.8 -.4 9 .6 L8.2 3 L7 1 L5 1.2 L4.2 3 L3.2 1.4 L.6 2 L4 4.2 L4.8 2.8 L5.6 4.2 L8 3.8 C8 6.6 5 7.8 1 7 C-1 6.8 -1.6 7.6 -1.6 8.8 L-7.6 8.8 C-9 3 -8 -3.6 -3 -5.8 Z", W); line("M-2.4 -3.8 L1.8 -2.2", INK, 1.6); oval(.2, -1.7, 1.1, 1.1, INK); oval(7.8, -2.9, .7, .6, INK); }
+    if (k === "G") { shape("M-9.4 8.4 C-9.6 0 -7.4 -8.4 .6 -8.4 C4.4 -8.4 6.4 -6 6.6 -3 L2.4 2.4 C2.6 4 3.4 5.4 5 6.6 L1.4 6.2 L1.8 8.8 L-1.8 7 L-3 9.4 L-5.4 7.2 Z", W); shape("M3 -4.4 C7.4 -5.6 10.4 -2.4 9 3.4 C7.8 1.2 5.6 .8 2.4 1.4 Z", GOLD); line("M3 -1.2 L7.6 -.8", "#b57a00", 1); line("M-2 -5 L3.2 -3.6", INK, 1.7); oval(1, -2.6, 1.2, 1.2, INK); }
     c.restore();
   }
   function emblem0(k, x, y) {
