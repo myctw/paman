@@ -155,8 +155,9 @@ const QC = (() => {
   const dayStart = d => d * DAY + HOUR;
   function daily(s, now, rnd) {                                      // 換日:補抽卡次數、重擲狀態、休假的人回來。回傳是否換日
     const d = dayKey(now), n = d - s.day; if (n <= 0) return false;
+    if (dyWeek(dayStart(d)) !== dyWeek(dayStart(s.day))) s.cards.forEach(c => { delete c.f; });   // 跨過週四 09:00:全部選手體力恢復
     s.day = d; s.tk.e = Math.max(s.tk.e, Math.min(DAILY.eMax, s.tk.e + DAILY.e * n)); s.tk.g = Math.max(s.tk.g, Math.min(DAILY.gMax, s.tk.g + DAILY.g * n));
-    s.wd = 0; s.td = newDay(d); if (s.tw.k !== weekOf(d)) s.tw = newWeek(weekOf(d)); s.cards.forEach(c => { delete c.f; if (!home(c)) { const u = rnd(); c.c = u < .2 ? 0 : u < .75 ? 1 : 2; } });
+    s.wd = 0; s.td = newDay(d); if (s.tw.k !== weekOf(d)) s.tw = newWeek(weekOf(d)); s.cards.forEach(c => { if (!home(c)) { const u = rnd(); c.c = u < .2 ? 0 : u < .75 ? 1 : 2; } });
     return true;
   }
 
@@ -234,7 +235,7 @@ const QC = (() => {
 
   // ---------- 隊伍 ----------
   const SLOTS = [...POS, "SP", "RP"];
-  // 先發輪值:在積分賽先發過,投一休二:休 0 場就再先發只有 SPEN[3],休一場 SPEN[2],休兩場 SPEN[1],休三場全滿。c.f = 還要休幾場才全滿;同一位球員的每張卡都算。換日全部恢復
+  // 先發輪值:在積分賽先發過,投一休二:休 0 場就再先發只有 SPEN[3],休一場 SPEN[2],休兩場 SPEN[1],休三場全滿。c.f = 還要休幾場才全滿;同一位球員的每張卡都算。每週四 09:00 全部選手恢復(跟全壘打大賽同一個時間)
   // 後援不受影響;練習戰、週末賽、好友對戰不算也不扣。SPCUT:編隊算戰力時,累的先發扣幾分
   const SPEN = [100, 80, 40, 20], SPCUT = [0, 4, 24, 34], tiredOf = c => clamp(c && c.f | 0, 0, 3), spEn = c => SPEN[tiredOf(c)];
   function tire(s, p) { s.cards.forEach(c => { if (c.f && !--c.f) delete c.f; }); if (p != null) s.cards.forEach(c => { if (P(c).who === P({ p }).who) c.f = 3; }); }
