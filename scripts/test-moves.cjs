@@ -1,0 +1,20 @@
+// 徒手動作圖的檢查:骨頭長度、關節角度、有沒有穿過地面、手腳有沒有滑動、站著的重心。node scripts/test-moves.cjs
+const fs = require("fs"), path = require("path"), rd = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), { MB, MV } = new Function(rd("moves-body.js") + rd("moves-data.js") + ";return { MB, MV }")(); let bad = 0, n = 0; const ok = (c, m, x) => { n++; if (!c) { bad++; console.log("✗ " + m, x === undefined ? "" : JSON.stringify(x)); } };
+const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), ang = (a, b, c) => { const u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]]; return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v)))) * 180 / Math.PI; }, L = MB.LEN, near = (a, b, e = .3) => Math.abs(a - b) <= e;
+const lowest = s => { let y = 1e9; for (const m of s.matchAll(/d="([^"]+)"/g)) for (const q of m[1].matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) y = Math.min(y, -q[2]); return y; }, seen = new Set(), feet = ["squat", "calf-raise", "reverse-lunge", "split-squat"];
+MV.list.forEach(x => {
+  ok(!seen.has(x.id), "編號重複 " + x.id); seen.add(x.id); ok(x.zh && /^[A-Z][A-Za-z -]+$/.test(x.en) && MV.CAT[x.cat] && MV.LV[x.lv], x.zh + " 名稱、分類"); [...x.m1, ...x.m2].forEach(k => ok(MV.M[k], x.zh + " 沒有這條肌肉 " + k)); ok(!x.m1.some(k => x.m2.includes(k)), x.zh + " 肌群重複"); ok(x.how.length >= 3 && x.tip.length >= 3 && x.err.length && x.br && x.set, x.zh + " 說明要完整"); ok((x.show || x.f).length === x.lab.length, x.zh + " 圖的標題數量"); [...x.how, ...x.tip, ...x.err].forEach(t => ok(/[。]$/.test(t) && !/[,;:!?]/.test(t), x.zh + " 標點", t));
+  const F = x.f, fr = []; F.forEach((p, i) => { fr.push([p, i]); const N = F[i + 1] || (x.loop && F[0]); if (N) for (const t of [.2, .4, .6, .8]) fr.push([MB.lerp(p, N, t), i + t]); });
+  let w0 = null, a0 = null; fr.forEach(([p, i]) => {
+    const T = `${x.zh} 第 ${i} 格 `; if (x.view === "front") { const r = MB.front(p, {}), key = Number.isInteger(i); ok(!/NaN/.test(r.svg), T + "算不出來"); if (key) ok(lowest(r.svg) > -1.2, T + "穿過地面", lowest(r.svg)); r.o.legs.forEach(l => ok(near(D(l[0], l[1]), 44) && near(D(l[1], l[2]), 44), T + "腿長")); return; }
+    const { svg, o } = MB.side(p, {}, null); ok(!/NaN/.test(svg), T + "算不出來"); ok(lowest(svg) > -1.2, T + "穿過地面", lowest(svg));
+    if (p.arm.w && Number.isInteger(i)) ok(D(o.w1, p.arm.w) < .5, T + "手搆不到", [o.w1, p.arm.w]);
+    for (const k of ["1", "2"]) { ok(near(D(o.h, o["k" + k]), L.thigh) && near(D(o["k" + k], o["a" + k]), L.shank), T + "腿長(姿勢搆不到)", [D(o.h, o["k" + k]), D(o["k" + k], o["a" + k])]); const u = D(o.sh, o["e" + k]), f = D(o["e" + k], o["w" + k]); ok(u <= L.upper + .3 && f <= L.fore + .3 && u > 14 && f > 20, T + "手臂長(姿勢搆不到)", [u, f]); ok(ang(o.h, o["k" + k], o["a" + k]) > 38, T + "膝蓋彎太多", ang(o.h, o["k" + k], o["a" + k])); if (!o["g" + k].k || u > 30) ok(ang(o.sh, o["e" + k], o["w" + k]) > 34, T + "手肘彎太多");
+      // 膝蓋不能往前彎(反折):小腿相對大腿只能往後
+      const t = [o["k" + k][0] - o.h[0], o["k" + k][1] - o.h[1]], s = [o["a" + k][0] - o["k" + k][0], o["a" + k][1] - o["k" + k][1]]; ok(t[0] * s[1] - t[1] * s[0] < 44 * 44 * .09, T + "膝蓋反折"); }
+    if (feet.includes(x.id) && Number.isInteger(i)) {              // 身體各部位的重量比例算重心,要落在腳掌上(分腿的動作是兩腳之間)
+      const m = (a, b, t) => a[0] + (b[0] - a[0]) * t, W = [[.497, m(o.h, o.sh, .55)], [.081, o.hd != null ? o.c[0] + 3 : 0]]; ["1", "2"].forEach(k => W.push([.1, m(o.h, o["k" + k], .433)], [.0465, m(o["k" + k], o["a" + k], .433)], [.0145, o["a" + k][0] + 5], [.028, m(o.sh, o["e" + k], .436)], [.022, m(o["e" + k], o["w" + k], .6)])); const c = W.reduce((a, q) => a + q[0] * q[1], 0) / W.reduce((a, q) => a + q[0], 0), lo = Math.min(o.a1[0], o.a2[0]) - 4, hi = Math.max(o.a1[0], o.a2[0]) + 19; ok(c > lo && c < hi, T + "重心不在腳上", [c, lo, hi]); }
+    if (p.arm.w && F.every(q => q.arm.w && q.arm.w[0] === F[0].arm.w[0] && q.arm.w[1] === F[0].arm.w[1])) { w0 = w0 || o.w1; ok(D(o.w1, w0) < .2, T + "手會滑動"); } if (F.every(q => q.root && q.root.b === F[0].root.b && !q.root.p)) { a0 = a0 || o.a1; ok(D(o.a1, a0) < .2, T + "腳會滑動"); }
+  });
+});
+console.log(bad ? bad + " 項有問題" : `✓ 徒手動作檢查通過(${MV.list.length} 個動作,${n} 項)`); process.exitCode = bad ? 1 : 0;

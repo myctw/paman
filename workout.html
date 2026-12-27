@@ -76,6 +76,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .sets li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:2px solid var(--line)}.sets li b{margin-right:auto;font-weight:500;white-space:nowrap}.sets li .ic{margin-right:-8px}
 .wb.add{width:100%;margin-top:6px;border-style:dashed;color:var(--muted)}
 #addex{width:100%;margin-top:14px;border-color:var(--accent);color:var(--accent)}
+#mv{display:grid;place-items:center;margin-top:10px;color:var(--ink);text-decoration:none;font-weight:500}
 .opts{margin-top:20px;padding:6px 20px}
 .opt{display:flex;align-items:center;gap:14px;margin:0;padding:14px 0;color:var(--ink);font-size:1rem}.opt+.opt{border-top:2px solid var(--line)}
 .opt>span:first-child{flex:1}.opt small{display:block;color:var(--muted);font-size:.85rem;font-weight:400}
@@ -140,6 +141,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
     <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
     <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
     <a href="workout.html" aria-current="page" data-i18n="nav.workout">健身計時器</a>
+    <a href="moves.html" data-i18n="nav.moves">徒手動作查詢</a>
     <a href="units.html" data-i18n="nav.units">單位轉換</a>
     <a href="split.html" data-i18n="nav.split">分帳達人</a>
     <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
@@ -172,7 +174,8 @@ input[type=number]::-webkit-inner-spin-button{display:none}
     <div class="pl"><div><label for="pname">課表名稱</label><input type="text" id="pname" maxlength="24" autocomplete="off"></div><button type="button" class="wb" id="pdel">刪除課表</button></div>
     <div id="list"></div>
     <button type="button" class="wb" id="addex">＋ 加動作</button>
-    <datalist id="moves"><option value="槓鈴臥推"><option value="啞鈴臥推"><option value="上斜臥推"><option value="伏地挺身"><option value="深蹲"><option value="前蹲舉"><option value="腿推"><option value="弓箭步"><option value="硬舉"><option value="羅馬尼亞硬舉"><option value="臀推"><option value="引體向上"><option value="滑輪下拉"><option value="槓鈴划船"><option value="啞鈴划船"><option value="坐姿划船"><option value="肩推"><option value="側平舉"><option value="二頭彎舉"><option value="三頭下壓"><option value="腿後彎舉"><option value="腿伸展"><option value="提踵"><option value="仰臥起坐"></datalist>
+    <a class="wb" id="mv" href="moves.html">查徒手動作的做法</a>
+    <datalist id="moves"><option value="槓鈴臥推"><option value="啞鈴臥推"><option value="上斜臥推"><option value="伏地挺身"><option value="深蹲"><option value="前蹲舉"><option value="腿推"><option value="弓箭步"><option value="硬舉"><option value="羅馬尼亞硬舉"><option value="臀推"><option value="引體向上"><option value="滑輪下拉"><option value="槓鈴划船"><option value="啞鈴划船"><option value="坐姿划船"><option value="肩推"><option value="側平舉"><option value="二頭彎舉"><option value="三頭下壓"><option value="腿後彎舉"><option value="腿伸展"><option value="提踵"><option value="跪姿伏地挺身"><option value="派克伏地挺身"><option value="椅子撐體"><option value="徒手深蹲"><option value="後跨弓箭步"><option value="保加利亞分腿蹲"><option value="臀橋"><option value="捲腹"><option value="仰臥抬腿"><option value="死蟲式"><option value="鳥狗式"><option value="俯臥超人式"><option value="仰臥起坐"></datalist>
     <section class="card opts" aria-label="設定">
       <div class="opt"><span><label for="snd" style="display:inline;margin:0;font-size:1rem;color:inherit">聲音提醒</label><small>最後 3 秒倒數，時間到響三聲。</small></span><button type="button" class="wb" id="try">試聽</button><input type="checkbox" role="switch" class="sw" id="snd"></div>
       <label class="opt"><span>鎖定畫面計時<small id="lockT"></small></span><input type="checkbox" role="switch" class="sw" id="lock"></label>
