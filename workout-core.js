@@ -10,7 +10,7 @@ const WK = (() => {
     d = d && typeof d === "object" ? d : {}; const arr = v => Array.isArray(v) ? v : [], plans = arr(d.plans).slice(0, LIM.plans).map(p => ({ n: text(p && p.n, "課表"), ex: arr(p && p.ex).slice(0, LIM.ex).map(e => ({ n: text(e && e.n, ""), rest: num(e && e.rest, LIM.rest, 90), sets: arr(e && e.sets).slice(0, LIM.sets).map(s => ({ kg: num(s && s.kg, LIM.kg, 0, 1), reps: num(s && s.reps, LIM.reps, 10), ...(s && s.sec > 0 ? { sec: num(s.sec, LIM.sec, 30) } : {}) })) })).filter(e => e.sets.length) }));
     if (!plans.length) plans.push(sample()); const o = d.set || {}, r = d.run;
     const log = arr(d.log).filter(x => x && x.at > 0 && x.fin >= x.at).slice(0, LIM.log).map(x => ({ n: text(x.n, "課表"), at: +x.at, fin: +x.fin, sets: num(x.sets, [0, 9999], 0), kg: num(x.kg, [0, 1e9], 0), unit: x.unit === "lb" ? "lb" : "kg", ...(x.pk ? { pk: text(x.pk, "") } : {}) }));
-    return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg", hiit: HMIN(o.hiit), pack: Object.fromEntries(PACKS.map(p => [p.pk, packSet(o.pack && o.pack[p.pk])])) }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
+    return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, voice: o.voice !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg", hiit: HMIN(o.hiit), pack: Object.fromEntries(PACKS.map(p => [p.pk, packSet(o.pack && o.pack[p.pk])])) }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
   }
   // 沒註冊:最多 LIM.free 份課表,不能記重量(已經存的不會刪,註冊後就回來)
   const max = reg => reg ? LIM.plans : LIM.free, lite = p => ({ ...p, ex: p.ex.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, kg: 0 })) })) });
@@ -63,6 +63,24 @@ const WK = (() => {
   const mins = p => { const l = steps(p); return Math.round(l.reduce((a, q, i) => { const e = p.ex[q.x], s = e.sets[q.i]; return a + (s.sec || s.reps * 3) + (i < l.length - 1 ? e.rest : 0); }, READY) / 60); };
   // 這週(週一開始)有幾天做完套餐,做完一輪的組數就算
   function week(log, p, now) { const d = new Date(now), from = +new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7), all = steps(p).length; return new Set(log.filter(x => x.pk === p.pk && x.at >= from && x.at <= now && x.sets >= all).map(x => new Date(x.at).toDateString())).size; }
+  // ---------- 語音要說的話 ----------
+  // 括號唸出來會怪,換成停頓
+  const spoken = r => { const q = at(r); return (q.e.n || "還沒取名的動作").replace(/[（(]/g, "，").replace(/[）)]/g, "") + (q.n > 1 ? `，第 ${q.i + 1} 組` : ""); };
+  // 剛換到新階段時說的話:開始訓練、做完一組、全部做完。休息很短的話,馬上接著說下一個動作
+  function tell(r) {
+    if (r.ph === "done") return r.n === steps(r.plan).length ? "完成！今天的訓練全部做完了，辛苦了" : "";
+    if (!r.i) return timed(r) ? "" : r.ph === "rest" ? `準備開始，第一個動作是${spoken(r)}` : `開始，第一個動作是${spoken(r)}`;
+    if (r.ph !== "rest") return ""; const s = Math.round(r.all / 1000);
+    return "完成" + (s >= 8 ? `，休息 ${s} 秒` : "") + (s < 13 ? `，下一個動作是${spoken(r)}` : "");
+  }
+  // 倒數途中說的話 [剩幾毫秒, 內容]。做動作:開始後 5、10 秒,一半,後半每 5 秒(剩 30 秒以上改成每 30 秒);離一半太近的不說,免得疊在一起
+  function cues(r) {
+    if (r.ph === "rest") return r.i && r.all >= 13e3 ? [[1e4, `還剩 10 秒，下一個動作是${spoken(r)}`]] : []; if (!timed(r)) return [];
+    const s = at(r).s.sec, half = s / 2, l = [5, 10].filter(e => e <= half - 2).map(e => [s - e, `${e} 秒`]); if (s >= 10) l.push([half, "剩下一半了，加油"]);
+    for (let k = Math.floor((half - 2) / 5) * 5; k > 0; k -= 5) if (k <= 30 || k % 30 === 0) l.push([k, `還有 ${k} 秒`]); return l.map(([k, t]) => [k * 1000, t]);
+  }
+  // 從剩 a 毫秒走到剩 b 毫秒,中間該說哪一句。隔太久(畫面剛回來、按了減秒)就不補說
+  const cue = (r, a, b) => { const q = cues(r).filter(([k]) => a > k && b <= k && k - b < 1500).pop(); return q ? q[1] : ""; };
   const mmss = ms => { const s = Math.ceil(ms / 1000 - .02); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   // 音軌(WAV,單聲道 8 位元):安靜 sec 秒,最後 3 秒各一聲短音,時間到響三聲。整段交給系統播放,鎖定螢幕也會準時響
   const RATE = 8000, TAIL = 1.4;
@@ -75,5 +93,5 @@ const WK = (() => {
   const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
   // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
   function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
-  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, mmss, wav, notes, chime, RATE, TAIL };
+  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, tell, cues, cue, mmss, wav, notes, chime, RATE, TAIL };
 })();
