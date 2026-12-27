@@ -1,0 +1,7 @@
+/* 圖:深色模式也用淺色底,線條才清楚 */
+.art{background:#eef5fa}.art svg{display:block;width:100%;height:100%}
+.sk{fill:#fff8ef;stroke:none}.hd{stroke:#23405a;stroke-width:.8}.ea{stroke-width:.6}.ol{fill:none;stroke:#23405a;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}.hr{fill:#23405a}
+.mu{fill:#f3e2d2;stroke:#23405a;stroke-width:.4}.m1{fill:#ef5a45}.m2{fill:#ffb59f}.fb{fill:none;stroke:#23405a;stroke-width:.28;opacity:.6}.cu{fill:none;stroke:#23405a;stroke-width:.55;stroke-linecap:round}.far{opacity:.45}.pr{fill:#cfe0ea;stroke:#23405a;stroke-width:.8}.gd{stroke:#23405a;stroke-width:.9}
+.flip{transform:scaleX(-1)}
+#stage{height:clamp(230px,48vw,400px);padding:12px;border-radius:18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.bar .wb{min-height:44px;padding:4px 16px;font-weight:500}.bar .wb[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
