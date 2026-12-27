@@ -125,7 +125,7 @@ Sitemap: ${SITE}sitemap.xml
 `);
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${PAGES.map(p => `  <url><loc>${url(p)}</loc><lastmod>${UPDATED}</lastmod></url>`).join("\n")}
+${PAGES.map(p => `  <url><loc>${url(p)}</loc><lastmod>${p.updated || UPDATED}</lastmod></url>`).join("\n")}
 </urlset>
 `);
 

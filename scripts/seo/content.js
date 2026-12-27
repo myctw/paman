@@ -341,13 +341,13 @@ export const PAGES = [
 {
   file: "qball.html", id: "qball", type: "VideoGame", genre: "Sports", icon: "icons/qball-512.png", og: "icons/qball-og.png", zhOnly: true, fullscreen: true,   // 整頁都是遊戲畫面,說明只放進 llms-full.txt
   name: "職棒背號王", en: "Jersey Number King",
-  title: "職棒背號王|Q 版棒球養成遊戲,免費抽卡組隊,打積分賽和朋友對戰",
-  desc: "Q 版棒球養成遊戲:六隊 430 位球員,每天免費抽卡,組隊打三局積分賽,也能用房間編號和朋友對戰。不用課金。",
+  title: "職棒背號王｜免費線上棒球遊戲，Q 版球員抽卡組隊，手機電腦免安裝", updated: "2026-12-27",
+  desc: "免費的 Q 版線上棒球遊戲：抽 430 位球員卡組隊，親手投球、打擊，打積分賽升聯盟，也能和朋友連線對戰。手機、電腦打開瀏覽器就能玩，不用安裝、不用課金。",
   about: {
     "zh-Hant": {
       h: "關於職棒背號王",
       p: "Q 版棒球養成遊戲,用手機或電腦的瀏覽器就能玩,免費、免安裝、不用課金。抽球員卡組成自己的球隊,親手打擊、投球,比賽規則和跑壘、守備都照真實棒球。",
-      f: ["六支球隊、430 位球員,可以跨隊組隊", "每天免費抽卡:一般池 10 次、菁英池 2 次", "積分賽打三局,分五個聯盟,每三個月結算一次", "投打都自己操作:巧打、強打、短打,投球可以選球種和落點,還能牽制和換投手", "球員可以升級,同稀有度、同星數的卡三張合成升一星", "用三碼房間編號和朋友連線對戰"],
+      f: ["六支球隊、430 位球員,可以跨隊組隊", "每天免費抽卡:一般池 10 次、菁英池 2 次", "積分賽打三局,分五個聯盟,每三個月結算一次", "投打都自己操作:巧打、強打、短打,投球可以選球種和落點,還能牽制和換投手", "球員可以升級,同稀有度、同星數的卡三張合成升一星", "用三碼房間編號和朋友連線對戰，也能搭檔一起打電腦", "全壘打大賽、週末限定賽、打擊練習", "四位傳奇球員 UR，各有專屬技能"],
       q: [["要付費嗎?", "不用,遊戲裡沒有付費項目。抽卡次數每天 09:00 補充。"],
           ["怎麼和朋友對戰?", "進「對戰」按「建立房間」,把三碼編號告訴朋友,對方輸入後就開打。房間會保留 5 分鐘。"],
           ["換手機進度會不見嗎?", "用 Google 註冊後,進度會存到雲端,換手機登入同一個帳號就能接著玩。沒註冊的話,進度只存在原本的裝置。"]]
@@ -355,12 +355,19 @@ export const PAGES = [
     en: {
       h: "About Jersey Number King",
       p: "A chibi-style baseball team-building game that runs in the browser on a phone or computer, free, with nothing to install and nothing to buy. Draw player cards, build a lineup, then bat and pitch yourself. The game's text is in Traditional Chinese.",
-      f: ["Six teams and 430 players, and you can mix players from different teams", "Free draws every day: 10 from the regular pool and 2 from the elite pool", "Three-inning ranked games across five leagues, with a new season every three months", "You control both sides: contact, power and bunt swings, pitch type and location, pickoffs and pitching changes", "Level up players, and combine three cards of the same rarity and stars to add a star", "Play a friend online with a 3-digit room code"],
+      f: ["Six teams and 430 players, and you can mix players from different teams", "Free draws every day: 10 from the regular pool and 2 from the elite pool", "Three-inning ranked games across five leagues, with a new season every three months", "You control both sides: contact, power and bunt swings, pitch type and location, pickoffs and pitching changes", "Level up players, and combine three cards of the same rarity and stars to add a star", "Play a friend online with a 3-digit room code, or team up against the computer", "Home run derby, weekend games and batting practice", "Four legendary UR players, each with a unique skill"],
       q: [["Does it cost anything?", "No. There is nothing to buy in the game. Draws are refilled every day at 09:00 Taiwan time."],
           ["How do I play a friend?", "Create a room and tell your friend the 3-digit code. The game starts when they join. A room stays open for 5 minutes."],
           ["Will I lose my progress on a new phone?", "Not if you sign up with Google: progress is saved online. Without signing up, it stays on the original device."]]
     }
   }
+},
+{
+  file: "qball-guide.html", id: "qball-guide", type: "HowTo", icon: "icons/qball-512.png", og: "icons/qball-og.png", zhOnly: true, updated: "2026-12-27",   // 遊戲頁整頁都是畫面,文字介紹放這裡
+  name: "職棒背號王玩法介紹", en: "How to Play Jersey Number King",
+  title: "職棒背號王玩法介紹｜免費線上棒球遊戲怎麼玩、模式與常見問題",
+  desc: "職棒背號王是免費的網頁棒球遊戲。介紹怎麼開始、六種比賽模式、球員卡養成、選手體力、UR 傳奇球員機率和好友對戰，附遊戲畫面。",
+  enDesc: "Guide to Jersey Number King, a free browser baseball game in Traditional Chinese: how to start, game modes, player cards, and frequently asked questions."
 },
 {
   file: "duel.html", id: "duel", zhOnly: true, type: "VideoGame", genre: "Action", icon: "icons/duel-512.png", og: "icons/duel-og.png",
