@@ -64,34 +64,39 @@ const WK = (() => {
   // 這週(週一開始)有幾天做完套餐,做完一輪的組數就算
   function week(log, p, now) { const d = new Date(now), from = +new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7), all = steps(p).length; return new Set(log.filter(x => x.pk === p.pk && x.at >= from && x.at <= now && x.sets >= all).map(x => new Date(x.at).toDateString())).size; }
   // ---------- 語音要說的話 ----------
-  // 括號唸出來會怪,換成停頓
-  const spoken = r => { const q = at(r); return (q.e.n || "還沒取名的動作").replace(/[（(]/g, "，").replace(/[）)]/g, "") + (q.n > 1 ? `，第 ${q.i + 1} 組` : ""); };
+  // 語音是預先錄好的一句一句,這裡只決定說哪幾句(代號),錄音在 voice/,對照表在 workout-voice.js
+  // 代號:n:動作 下一個動作是…、f:動作 第一個動作是…、s 第幾組、r 完成休息幾秒、k 還有幾秒、e 做了幾秒;沒錄到的由 workout-app.js 換成通用的
+  const next = r => { const q = at(r); return ["n:" + q.e.n, ...(q.n > 1 ? ["s" + (q.i + 1)] : [])]; };
   // 剛換到新階段時說的話:開始訓練、做完一組、全部做完。休息很短的話,馬上接著說下一個動作
   function tell(r) {
-    if (r.ph === "done") return r.n === steps(r.plan).length ? "完成！今天的訓練全部做完了，辛苦了" : "";
-    if (!r.i) return timed(r) ? "" : r.ph === "rest" ? `準備開始，第一個動作是${spoken(r)}` : `開始，第一個動作是${spoken(r)}`;
-    if (r.ph !== "rest") return ""; const s = Math.round(r.all / 1000);
-    return "完成" + (s >= 8 ? `，休息 ${s} 秒` : "") + (s < 13 ? `，下一個動作是${spoken(r)}` : "");
+    if (r.ph === "done") return r.n === steps(r.plan).length ? ["all"] : [];
+    if (!r.i) return timed(r) ? [] : r.ph === "rest" ? ["ready", "f:" + at(r).e.n] : ["go"];
+    if (r.ph !== "rest") return []; const s = Math.round(r.all / 1000);
+    return [s < 8 ? "done" : s < 13 ? "r10" : "r" + s, ...(s < 13 ? next(r) : [])];
   }
-  // 倒數途中說的話 [剩幾毫秒, 內容]。做動作:開始後 5、10 秒,一半,後半每 5 秒(剩 30 秒以上改成每 30 秒);離一半太近的不說,免得疊在一起
+  // 倒數途中說的話 [剩幾毫秒, 代號]。做動作:開始後 5、10 秒,一半,後半每 5 秒(剩 30 秒以上改成每 30 秒);離一半太近的不說,免得疊在一起
   function cues(r) {
-    if (r.ph === "rest") return r.i && r.all >= 13e3 ? [[1e4, `還剩 10 秒，下一個動作是${spoken(r)}`]] : []; if (!timed(r)) return [];
-    const s = at(r).s.sec, half = s / 2, l = [5, 10].filter(e => e <= half - 2).map(e => [s - e, `${e} 秒`]); if (s >= 10) l.push([half, "剩下一半了，加油"]);
-    for (let k = Math.floor((half - 2) / 5) * 5; k > 0; k -= 5) if (k <= 30 || k % 30 === 0) l.push([k, `還有 ${k} 秒`]); return l.map(([k, t]) => [k * 1000, t]);
+    if (r.ph === "rest") return r.i && r.all >= 13e3 ? [[1e4, ["ten", ...next(r)]]] : []; if (!timed(r)) return [];
+    const s = at(r).s.sec, half = s / 2, l = [5, 10].filter(e => e <= half - 2).map(e => [s - e, "e" + e]); if (s >= 10) l.push([half, "half"]);
+    for (let k = Math.floor((half - 2) / 5) * 5; k > 0; k -= 5) if (k <= 30 || k % 30 === 0) l.push([k, "k" + k]); return l.map(([k, t]) => [k * 1000, [t]]);
   }
   // 從剩 a 毫秒走到剩 b 毫秒,中間該說哪一句。隔太久(畫面剛回來、按了減秒)就不補說
-  const cue = (r, a, b) => { const q = cues(r).filter(([k]) => a > k && b <= k && k - b < 1500).pop(); return q ? q[1] : ""; };
+  const cue = (r, a, b) => { const q = cues(r).filter(([k]) => a > k && b <= k && k - b < 1500).pop(); return q ? q[1] : []; };
+  // 整份課表會用到的代號,開始時先下載
+  function lines(p) { const n = steps(p).length, l = ["all"]; for (let i = 0; i < n; i++) { const r = { plan: p, i, n, at: 0, end: 0, left: null }, w = go({ ...r }, 0), rest = { ...r, ph: "rest", all: i ? p.ex[steps(p)[i - 1].x].rest * 1000 : READY * 1000 }; l.push(...tell(rest), ...tell(w), ...[...cues(rest), ...cues(w)].flatMap(q => q[1])); } return [...new Set(l)]; }
   const mmss = ms => { const s = Math.ceil(ms / 1000 - .02); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  // 音軌(WAV,單聲道 8 位元):安靜 sec 秒,最後 3 秒各一聲短音,時間到響三聲。整段交給系統播放,鎖定螢幕也會準時響
-  const RATE = 8000, TAIL = 1.4;
-  function wav(sec, beep) {
-    const n = Math.round((sec + (beep == null ? 0 : TAIL)) * RATE), b = new Uint8Array(44 + n), v = new DataView(b.buffer), str = (o, s) => [...s].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
-    str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, RATE, true); v.setUint32(28, RATE, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
-    if (beep) { const T = new Float32Array(Math.ceil((TAIL + 3) * RATE)); notes().forEach(q => { const o = Math.round((3 + q[0]) * RATE); chime(q, RATE).forEach((x, i) => { if (o + i < T.length) T[o + i] += x; }); }); const o = Math.round((sec - 3) * RATE); T.forEach((x, i) => { if (o + i >= 0 && o + i < n) b[44 + o + i] = 128 + Math.round(120 * Math.max(-1, Math.min(1, x))); }); }
+  // 音軌(WAV,單聲道):安靜 sec 秒,最後 3 秒各一聲短音,時間到響三聲。整段交給系統播放,鎖定螢幕也會準時響
+  // talk:[{ at: 第幾秒, pcm: Float32Array(VRATE) }] 有語音時混進去,改用 16 位元、VRATE,聲音才清楚
+  const RATE = 8000, VRATE = 22050, TAIL = 1.4;
+  function wav(sec, beep, talk) {
+    const v16 = !!(talk && talk.length), R = v16 ? VRATE : RATE, B = v16 ? 2 : 1, n = Math.round((sec + (beep == null ? 0 : TAIL)) * R), b = new Uint8Array(44 + n * B), v = new DataView(b.buffer), str = (o, s) => [...s].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+    str(0, "RIFF"); v.setUint32(4, 36 + n * B, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, R, true); v.setUint32(28, R * B, true); v.setUint16(32, B, true); v.setUint16(34, 8 * B, true); str(36, "data"); v.setUint32(40, n * B, true); if (!v16) b.fill(128, 44);
+    const cap = x => Math.max(-1, Math.min(1, x)), mix = (o, l) => l.forEach((x, i) => { const p = o + i; if (p < 0 || p >= n) return; if (v16) v.setInt16(44 + p * 2, Math.max(-32768, Math.min(32767, v.getInt16(44 + p * 2, true) + Math.round(32000 * cap(x)))), true); else b[44 + p] = 128 + Math.round(120 * cap((b[44 + p] - 128) / 120 + x)); });
+    if (beep) notes().forEach(q => mix(Math.round((sec + q[0]) * R), chime(q, R))); if (v16) talk.forEach(q => mix(Math.round(q.at * R), q.pcm));
     return b;
   }
   const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
   // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
   function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
-  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, tell, cues, cue, mmss, wav, notes, chime, RATE, TAIL };
+  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, tell, cues, cue, lines, mmss, wav, notes, chime, RATE, VRATE, TAIL };
 })();

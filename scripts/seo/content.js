@@ -243,7 +243,7 @@ export const PAGES = [
   }
 },
 {
-  file: "workout.html", id: "workout", type: "WebApplication", cat: "HealthApplication", icon: "icons/workout-512.png", zhOnly: true, updated: "2026-12-27",
+  file: "workout.html", id: "workout", hideAbout: true, type: "WebApplication", cat: "HealthApplication", icon: "icons/workout-512.png", zhOnly: true, updated: "2026-12-27",
   name: "健身計時器", en: "Workout Timer",
   title: "健身計時器｜組間休息倒數、動作次數組數課表，鎖定畫面也能用",
   desc: "免費的健身組間休息計時器：自訂每個動作的次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。",

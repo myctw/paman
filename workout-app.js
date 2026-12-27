@@ -14,14 +14,16 @@
   // 預設不開:用 WebAudio 發聲,跟 Spotify 等音樂一起播,不會中斷。休息一開始就先把提示音排進去,但螢幕關掉後系統可能會停,所以同時請系統不要關螢幕
   const au = new Audio(); au.preload = "auto"; let url = "", mode = "", live = false, ctx = null, wake = null;
   const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} };
-  function load(sec, beep, loop, m) { const old = url; url = URL.createObjectURL(new Blob([WK.wav(sec, beep)], { type: "audio/wav" })); mode = m; au.loop = loop; au.src = url; if (old) URL.revokeObjectURL(old); }
+  function load(sec, beep, loop, m, talk) { const old = url; url = URL.createObjectURL(new Blob([WK.wav(sec, beep, talk)], { type: "audio/wav" })); mode = m; au.loop = loop; au.src = url; if (old) URL.revokeObjectURL(old); }
   async function play() { try { await au.play(); live = true; } catch (e) { if (e && e.name !== "AbortError") live = false; } drawNote(); }
   // 讓音軌跟現在的進度一致。只在使用者按按鈕、或前一段播完時呼叫
   function sync() {
-    const r = D.run; if (!r || r.ph === "done" || !D.set.lock) { au.pause(); mode = ""; card(); screenOn(); hush(); if (r && r.ph !== "done") { unlock(); queue(); } return; }
+    const r = D.run, o = opening; opening = false;
+    if (r && r.ph === "done" && D.set.lock && o && talk(r, 0, true).length) { hush(); load(4.5, null, false, "end", talk(r, 0, true)); play(); return card(); }   // 全部做完:最後說一句再停
+    if (!r || r.ph === "done" || !D.set.lock) { au.pause(); mode = ""; card(); screenOn(); hush(); if (r && r.ph !== "done") { unlock(); queue(); } return; }
     hush();
     session("playback");
-    if (WK.ticking(r)) { load(WK.remain(r, now()) / 1000, D.set.snd, false, "rest"); if (r.left == null) play(); }
+    if (WK.ticking(r)) { const s = WK.remain(r, now()) / 1000; load(s, D.set.snd, false, "rest", talk(r, s, o)); if (r.left == null) play(); }
     else { load(30, null, true, "work"); play(); }
     card(); screenOn();
   }
@@ -31,16 +33,26 @@
   function queue() { hush(); const r = D.run; if (!ctx || D.set.lock || !D.set.snd || !r || !WK.ticking(r) || r.left != null) return; const s = WK.remain(r, now()) / 1000; soon = WK.notes().filter(q => s + q[0] >= 0).map(q => tone(s + q[0], q)); }
   function tone(t, q) { const l = WK.chime(q, ctx.sampleRate), u = ctx.createBuffer(1, l.length, ctx.sampleRate), o = ctx.createBufferSource(); u.getChannelData(0).set(l); o.buffer = u; o.connect(ctx.destination); o.start(ctx.currentTime + t); return o; }
   async function screenOn() { const want = D.run && D.run.ph !== "done" && !D.set.lock && document.visibilityState === "visible"; try { if (want && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch (_) { wake = null; } }
-  // 語音:用裝置內建的台灣中文語音。說新的一句前先停掉舊的;wait 是等鐘聲響完再說
-  const TTS = window.speechSynthesis; let voice = null, utter = null, sayT = 0, seen = null, seenK = "";
-  function pickVoice() { const l = TTS ? TTS.getVoices().filter(v => /^(zh|cmn)([-_]Hant)?[-_]TW/i.test(v.lang)) : []; voice = l.find(v => /natural|online|enhanced|premium/i.test(v.name)) || l.find(v => v.localService) || l[0] || null; if ($("voiceT")) voiceNote(); }
-  function voiceNote() { $("voiceT").textContent = !TTS ? "這個瀏覽器不支援語音，請改用 Safari 或 Chrome。" : TTS.getVoices().length && !voice ? "這台裝置沒有台灣中文語音，請先到系統設定下載，否則可能聽不到或口音不同。" : "說出剩下幾秒、完成了，和下一個動作。鎖定螢幕時可能只有鐘聲。"; }
-  function shut() { clearTimeout(sayT); if (TTS && (TTS.speaking || TTS.pending)) TTS.cancel(); }
-  function say(t, wait = 0, force) { if (!TTS || !t || !(force || D.set.snd && D.set.voice)) return; shut(); const go = () => { utter = new SpeechSynthesisUtterance(t); utter.lang = "zh-TW"; if (voice) utter.voice = voice; utter.rate = 1.1; TTS.speak(utter); }; if (wait) sayT = setTimeout(go, wait); else go(); }
-  const told = wait => say(WK.tell(D.run), wait);
+  // 語音:預先錄好的檔案(voice/),跟鐘聲走同一條路,所以可以跟音樂一起播;鎖定畫面模式時混進音軌裡
+  const bank = {}, GAP = .12; let said = [], sayN = 0, seen = null, seenK = "", opening = false;
+  const talks = () => D.set.snd && D.set.voice, clip = k => WV[k] ? k : /^n:/.test(k) ? "next" : /^r/.test(k) ? "rest" : "", clips = l => l.map(clip).filter(Boolean);
+  // 先下載、解開;失敗就當沒有,下次再試。舊的瀏覽器解開後取樣率可能不同,混進音軌前要換算
+  const open = b => new Promise((ok, no) => { let c; try { c = new OfflineAudioContext(1, 1, WK.VRATE); } catch (_) { c = ctx; } c.decodeAudioData(b, ok, no); });
+  const fit = q => { const a = q.getChannelData(0), k = q.sampleRate / WK.VRATE; return k === 1 ? a : Float32Array.from({ length: Math.floor(a.length / k) }, (_, i) => a[Math.floor(i * k)]); };
+  function grab(l) { return Promise.all(clips(l).map(k => bank[k] || (bank[k] = fetch(`voice/${WV[k]}.mp3?v=1`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(open).then(q => (bank[k].pcm = fit(q), q)).catch(() => { delete bank[k]; return null; })))); }
+  function shut() { sayN++; said.forEach(o => { try { o.stop(); } catch (_) {} }); said = []; }
+  // 說幾句話,一句接一句。鎖定畫面模式的語音在音軌裡,這裡不說;force 是試聽
+  function say(l, wait = 0, force) {
+    if (!l.length || !force && (!talks() || D.set.lock)) return; shut(); const n = sayN, t0 = now();
+    grab(l).then(q => { if (n !== sayN || !ctx || now() - t0 > 2500) return; let t = ctx.currentTime + Math.max(0, wait - (now() - t0) / 1000); q.filter(Boolean).forEach(b => { const o = ctx.createBufferSource(); o.buffer = b; o.connect(ctx.destination); o.start(t); t += b.duration + GAP; said.push(o); }); });
+  }
   // 倒數走到哪就說哪一句;換到新的一組時從頭算
   function speak(r, ms) { const k = r.at + "/" + r.i + r.ph; if (k !== seenK) { seenK = k; seen = Math.min(r.all, ms + 1500) + 1; } const t = WK.cue(r, seen, ms); seen = ms; say(t); }
-  if (TTS) { pickVoice(); if (TTS.addEventListener) TTS.addEventListener("voiceschanged", pickVoice); else TTS.onvoiceschanged = pickVoice; addEventListener("pagehide", shut); }
+  // 音軌裡要放的語音:o 是剛換到這個階段,要先說開頭那句
+  function talk(r, sec, o) {
+    if (!talks()) return []; const out = [], put = (t, l) => clips(l).forEach(k => { const q = bank[k] && bank[k].pcm; if (!q) return; out.push({ at: t, pcm: q }); t += q.length / WK.VRATE + GAP; });
+    if (o) put(.05, WK.tell(r)); if (WK.ticking(r)) WK.cues(r).forEach(([k, l]) => { const t = sec - k / 1000; if (t >= 0) put(t, l); }); return out;
+  }
   // 鎖定畫面上的文字、進度條和按鈕
   const MS = navigator.mediaSession;
   function card() {
@@ -54,11 +66,11 @@
   au.addEventListener("timeupdate", tick);
 
   // ---------- 進度 ----------
-  function over() { const r = D.run, late = now() - r.end > 3000; D.run = WK.over(r, now()); if (!late) told(D.set.snd ? 900 : 0); if (D.run.ph === "done") logIt(); }
+  function over() { const r = D.run, late = now() - r.end > 3000; D.run = WK.over(r, now()); opening = !late && D.set.lock; if (!late) say(WK.tell(D.run), .9); if (D.run.ph === "done") logIt(); }
   function act(k) {
     const r = D.run, t = now(); if (!r) return; const o = r.ph;
     if (k === "next") D.run = r.ph === "work" ? WK.done(r, t) : r.ph === "rest" ? WK.go(r, t) : r; else if (k === "pause") D.run = WK.pause(r, t); else if (k === "resume") D.run = WK.resume(r, t); else if (k === "back") D.run = WK.back(r, t); else if (typeof k === "number") D.run = WK.add(r, k, t);
-    if (D.run === r) return; if (k === "next" && o === "work") told(0); else if (typeof k !== "number" && k !== "resume") shut(); if (D.run.ph === "done") logIt(); save();
+    if (D.run === r) return; const fin = k === "next" && o === "work"; opening = fin && D.set.lock; if (fin) { if (!D.set.lock) unlock(); say(WK.tell(D.run)); } else if (typeof k !== "number" && k !== "resume") shut(); if (D.run.ph === "done") logIt(); save();
     if (k === "pause" && D.set.lock) { au.pause(); card(); } else if (k === "resume" && D.set.lock && mode === "rest" && au.currentTime) { play(); card(); } else sync();
     draw(); if (D.run.ph !== o) $("runMain").focus({ preventScroll: true });
   }
@@ -127,11 +139,11 @@
   $("addex").addEventListener("click", () => { const p = plan(), b = p.ex[p.ex.length - 1]; p.ex.push(WK.newEx("", b ? b.rest : 90)); redraw(); const l = document.querySelectorAll(".ex .nm"); l[l.length - 1].focus(); });
   const setSnd = v => { D.set.snd = v; if (!v) shut(); save(); $("voice").disabled = !v; $("snd").checked = $("snd2").checked = v; if (D.run && WK.ticking(D.run)) sync(); };   // 提示音已經排好了,開關後要重排
   ["snd", "snd2"].forEach(k => $(k).addEventListener("change", e => setSnd(e.target.checked)));
-  $("voice").addEventListener("change", e => { D.set.voice = e.target.checked; if (!D.set.voice) shut(); save(); }); $("tryV").addEventListener("click", () => say("還剩 10 秒，下一個動作是平板支撐", 0, true)); voiceNote();
+  $("voice").addEventListener("change", e => { D.set.voice = e.target.checked; if (!D.set.voice) shut(); save(); if (D.run && D.set.lock && WK.ticking(D.run)) sync(); }); $("tryV").addEventListener("click", () => { unlock(); say(["ten", "n:平板支撐"], 0, true); });
   $("lock").addEventListener("change", e => { D.set.lock = e.target.checked; redraw(); });
   document.querySelectorAll("[data-unit]").forEach(b => b.addEventListener("click", () => { D.set.unit = b.dataset.unit; redraw(); }));
   $("try").addEventListener("click", () => { unlock(); if (!ctx) return; WK.notes().filter(q => q[0] >= 0).forEach(q => tone(q[0], q)); });
-  const begin = p => { D.run = WK.start(p, now()); save(); told(0); sync(); draw(); scrollTo(0, 0); $("runMain").focus({ preventScroll: true }); };
+  const begin = p => { D.run = WK.start(p, now()); save(); opening = D.set.lock; if (talks()) { if (!D.set.lock) unlock(); grab(WK.lines(p)).then(() => { if (D.set.lock && D.run && D.run.i === 0 && D.run.ph === "rest" && now() - D.run.at < 2500) { opening = true; sync(); } }); say(WK.tell(D.run)); } sync(); draw(); scrollTo(0, 0); $("runMain").focus({ preventScroll: true }); };
   $("start").addEventListener("click", () => begin(reg ? plan() : WK.lite(plan())));
 
   // ---------- 套餐和動作示範 ----------
@@ -161,6 +173,7 @@
   // ---------- 底部的分頁 ----------
   const leave = () => { D.run = null; save(); sync(); draw(); drawEdit(); };
   function tab() { const T = ["mine", "plan", "stats", "set"], t = T.includes(location.hash.slice(1)) ? location.hash.slice(1) : "mine"; T.forEach(k => { $("v-" + k).hidden = k !== t; }); document.querySelectorAll("#tabbar a").forEach(a => { if (a.hash === "#" + t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); document.body.dataset.tab = t; scrollTo(0, 0); }
+  if (D.run && D.run.ph !== "done" && talks()) grab(WK.lines(D.run.plan));
   addEventListener("hashchange", tab); $("tabbar").addEventListener("click", e => { const a = e.target.closest("a"); if (a && a.hash && D.run && D.run.ph === "done") leave(); }); tab();
   $("wake").addEventListener("click", () => { sync(); draw(); });
 
