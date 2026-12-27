@@ -251,7 +251,7 @@ export const PAGES = [
     "zh-Hant": {
       h: "關於健身計時器",
       p: "先把今天要做的動作、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。",
-      f: ["每個動作可以設定不同的休息秒數", "每一組可以設定不同的次數", "註冊後可以記錄每組重量，單位可選公斤或磅", "最後 3 秒倒數，時間到響三聲，聲音可以關閉", "休息中可以加減 15 秒、暫停或跳過", "打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步", "記錄每次訓練的日期、開始時間、總運動時間和組數", "統計每月、每年運動幾次", "沒註冊可以存 3 份課表，註冊後最多 12 份"],
+      f: ["瘦肚子特餐：平板支撐、死蟲式、臀橋、登山跑、側橋和拉伸，附動作示範動畫，記錄一週做了幾次", "每個動作可以設定不同的休息秒數", "每一組可以設定不同的次數", "註冊後可以記錄每組重量，單位可選公斤或磅", "最後 3 秒倒數，時間到響三聲，聲音可以關閉", "休息中可以加減 15 秒、暫停或跳過", "打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步", "記錄每次訓練的日期、開始時間、總運動時間和組數", "統計每月、每年運動幾次", "沒註冊可以存 3 份課表，註冊後最多 12 份"],
       q: [["鎖定螢幕後還會提醒嗎？", "會，請先打開「鎖定畫面計時」。倒數會像音樂一樣顯示在鎖定畫面上，時間到會響，但是正在播放的音樂會暫停。"],
           ["可以邊聽 Spotify 邊用嗎？", "可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。"],
           ["關掉網頁後，課表和紀錄還在嗎？", "還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳，換裝置要重新設定。"],
@@ -260,7 +260,7 @@ export const PAGES = [
     en: {
       h: "About Workout Timer",
       p: "Plan your exercises with reps and sets, then follow them one by one. After each set the rest timer starts, and a sound tells you when to begin the next set. The interface is in Traditional Chinese.",
-      f: ["A separate rest time for each exercise", "Different reps for every set", "Weight for every set, in kg or lb, after a free sign-up", "A three-second countdown and a finishing sound that can be turned off", "Add or remove 15 seconds, pause or skip a rest", "Optional countdown on the phone's lock screen", "Logs the date, start time, duration and sets of each workout, with monthly and yearly counts", "Save 3 workout plans, or 12 after a free sign-up"],
+      f: ["A ready-made core routine with animated demonstrations and a three-times-a-week goal", "A separate rest time for each exercise", "Different reps for every set", "Weight for every set, in kg or lb, after a free sign-up", "A three-second countdown and a finishing sound that can be turned off", "Add or remove 15 seconds, pause or skip a rest", "Optional countdown on the phone's lock screen", "Logs the date, start time, duration and sets of each workout, with monthly and yearly counts", "Save 3 workout plans, or 12 after a free sign-up"],
       q: [["Does it work when the screen is locked?", "Yes. Turn on the lock screen option and the countdown appears like a music player, with a sound at the end. Other music is paused in this mode."],
           ["Can I listen to Spotify at the same time?", "Yes, this is the default. Your music keeps playing, but the screen has to stay on."],
           ["Are my plans saved?", "Yes, in this device's browser. Nothing is uploaded."]]
@@ -270,12 +270,12 @@ export const PAGES = [
 {
   file: "moves.html", id: "moves", type: "WebApplication", cat: "HealthApplication", icon: "icons/moves-512.png", zhOnly: true, updated: "2026-12-27",
   name: "徒手動作查詢", en: "Bodyweight Exercise Guide",
-  title: "徒手動作查詢｜21 個徒手健身動作圖解，肌群、做法和注意事項",
-  desc: "免費的徒手健身動作圖解：伏地挺身、深蹲、棒式、臀橋、引體向上等 21 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。",
+  title: "徒手動作查詢｜22 個徒手健身動作圖解，肌群、做法和注意事項",
+  desc: "免費的徒手健身動作圖解：伏地挺身、深蹲、棒式、臀橋、引體向上等 22 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。",
   about: {
     "zh-Hant": {
       h: "關於徒手動作查詢",
-      p: "收錄 21 個不用健身房器材的動作。每個動作都有會動的線條圖，標出主要出力和協助出力的肌肉，並說明步驟、注意事項和常見錯誤。",
+      p: "收錄 22 個不用健身房器材的動作。每個動作都有會動的線條圖，標出主要出力和協助出力的肌肉，並說明步驟、注意事項和常見錯誤。",
       f: ["每個動作都有中文和英文名稱", "可以用動作名稱或肌肉名稱搜尋，中英文都可以", "依胸肩手臂、背部、腿和臀、核心、全身分類", "線條圖標出肌肉的位置，另附正面和背面的肌肉圖", "圖可以播放、暫停，也可以停在每個關鍵姿勢", "可以把動作加進健身計時器的課表"],
       q: [["新手要從哪些動作開始？", "先選標示「入門」的動作，例如徒手深蹲、臀橋、跪姿伏地挺身、棒式和鳥狗式。姿勢穩定後再增加次數或換難一點的動作。"],
           ["圖上的紅色是什麼意思？", "深紅色是主要出力的肌肉，淺紅色是協助出力的肌肉。圖是示意圖，每個人的體型和活動度不同。"],
@@ -283,7 +283,7 @@ export const PAGES = [
     },
     en: {
       h: "About Bodyweight Exercise Guide",
-      p: "An illustrated guide to 21 bodyweight exercises. Each one has an animated line drawing showing the main and assisting muscles, with steps, form tips and common mistakes. The interface is in Traditional Chinese, with English exercise and muscle names.",
+      p: "An illustrated guide to 22 bodyweight exercises. Each one has an animated line drawing showing the main and assisting muscles, with steps, form tips and common mistakes. The interface is in Traditional Chinese, with English exercise and muscle names.",
       f: ["Chinese and English names for every exercise", "Search by exercise or muscle", "Browse by body area", "Front and back muscle maps", "Play the movement or stop at a key position", "Add an exercise to a Workout Timer plan"],
       q: [["Where should a beginner start?", "With the entry-level moves: bodyweight squat, glute bridge, knee push-up, plank and bird dog."],
           ["What do the colors mean?", "Dark red marks the main muscles and light red marks the assisting ones."],

@@ -233,6 +233,7 @@ Averages: a year is 365.2425 days and a month is 30.436875 days.
 
 先把今天要做的動作、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。
 
+- 瘦肚子特餐：平板支撐、死蟲式、臀橋、登山跑、側橋和拉伸，附動作示範動畫，記錄一週做了幾次
 - 每個動作可以設定不同的休息秒數
 - 每一組可以設定不同的次數
 - 註冊後可以記錄每組重量，單位可選公斤或磅
@@ -259,6 +260,7 @@ Averages: a year is 365.2425 days and a month is 30.436875 days.
 
 Plan your exercises with reps and sets, then follow them one by one. After each set the rest timer starts, and a sound tells you when to begin the next set. The interface is in Traditional Chinese.
 
+- A ready-made core routine with animated demonstrations and a three-times-a-week goal
 - A separate rest time for each exercise
 - Different reps for every set
 - Weight for every set, in kg or lb, after a free sign-up
@@ -281,11 +283,11 @@ Yes, in this device's browser. Nothing is uploaded.
 
 網址 / URL: https://tools.myctw.cc/moves.html
 
-免費的徒手健身動作圖解：伏地挺身、深蹲、棒式、臀橋、引體向上等 21 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。
+免費的徒手健身動作圖解：伏地挺身、深蹲、棒式、臀橋、引體向上等 22 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。
 
 ### 中文說明
 
-收錄 21 個不用健身房器材的動作。每個動作都有會動的線條圖，標出主要出力和協助出力的肌肉，並說明步驟、注意事項和常見錯誤。
+收錄 22 個不用健身房器材的動作。每個動作都有會動的線條圖，標出主要出力和協助出力的肌肉，並說明步驟、注意事項和常見錯誤。
 
 - 每個動作都有中文和英文名稱
 - 可以用動作名稱或肌肉名稱搜尋，中英文都可以
@@ -305,7 +307,7 @@ Yes, in this device's browser. Nothing is uploaded.
 
 ### English
 
-An illustrated guide to 21 bodyweight exercises. Each one has an animated line drawing showing the main and assisting muscles, with steps, form tips and common mistakes. The interface is in Traditional Chinese, with English exercise and muscle names.
+An illustrated guide to 22 bodyweight exercises. Each one has an animated line drawing showing the main and assisting muscles, with steps, form tips and common mistakes. The interface is in Traditional Chinese, with English exercise and muscle names.
 
 - Chinese and English names for every exercise
 - Search by exercise or muscle
