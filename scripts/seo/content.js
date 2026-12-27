@@ -243,6 +243,30 @@ export const PAGES = [
   }
 },
 {
+  file: "workout.html", id: "workout", type: "WebApplication", cat: "HealthApplication", icon: "icons/workout-512.png", zhOnly: true, updated: "2026-12-27",
+  name: "健身計時器", en: "Workout Timer",
+  title: "健身計時器｜組間休息倒數、動作重量組數課表，鎖定畫面也能用",
+  desc: "免費的健身組間休息計時器：自訂每個動作的重量、次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。",
+  about: {
+    "zh-Hant": {
+      h: "關於健身計時器",
+      p: "先把今天要做的動作、重量、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。",
+      f: ["每個動作可以設定不同的休息秒數", "每一組可以設定不同的重量和次數，單位可選公斤或磅", "最後 3 秒倒數，時間到響三聲，聲音可以關閉", "休息中可以加減 15 秒、暫停或跳過", "打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步", "記錄每次訓練的日期、開始時間、總運動時間、組數和總重量", "統計每月、每年運動幾次", "可以存好幾份課表，例如胸日、背日、腿日"],
+      q: [["鎖定螢幕後還會提醒嗎？", "會，請先打開「鎖定畫面計時」。倒數會像音樂一樣顯示在鎖定畫面上，時間到會響，但是正在播放的音樂會暫停。"],
+          ["可以邊聽 Spotify 邊用嗎？", "可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。"],
+          ["關掉網頁後，課表和紀錄還在嗎？", "還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳。"]]
+    },
+    en: {
+      h: "About Workout Timer",
+      p: "Plan your exercises with weight, reps and sets, then follow them one by one. After each set the rest timer starts, and a sound tells you when to begin the next set. The interface is in Traditional Chinese.",
+      f: ["A separate rest time for each exercise", "Different weight and reps for every set, in kg or lb", "A three-second countdown and a finishing sound that can be turned off", "Add or remove 15 seconds, pause or skip a rest", "Optional countdown on the phone's lock screen", "Logs the date, start time, duration, sets and volume of each workout, with monthly and yearly counts", "Save several workout plans"],
+      q: [["Does it work when the screen is locked?", "Yes. Turn on the lock screen option and the countdown appears like a music player, with a sound at the end. Other music is paused in this mode."],
+          ["Can I listen to Spotify at the same time?", "Yes, this is the default. Your music keeps playing, but the screen has to stay on."],
+          ["Are my plans saved?", "Yes, in this device's browser. Nothing is uploaded."]]
+    }
+  }
+},
+{
   file: "hourglass.html", id: "hourglass", type: "WebApplication", cat: "UtilitiesApplication", icon: "icons/icon-512.png",
   name: "時間沙漏", en: "Time Hourglass",
   title: "時間沙漏|倒數計時與紀念日計算,還有幾天、過了多久",

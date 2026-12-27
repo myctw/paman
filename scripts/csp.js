@@ -18,6 +18,7 @@ export function policy(html) {
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
     "img-src": ["'self'", "data:", "blob:", ...(fb ? ["https://www.google.com", "https://www.gstatic.com"] : [])],
+    ...(/workout-app\.js/.test(s) ? { "media-src": ["'self'", "blob:"] } : {}),   // 健身計時器的提示音音軌是在瀏覽器裡產生的
     "connect-src": ["'self'", "https://cloudflareinsights.com", "https://ipapi.co", "https://get.geojs.io",
       ...(fb ? ["https://*.googleapis.com", "https://www.google.com/recaptcha/"] : []), ...(/web3forms|qball-ui\.js/.test(s) ? [WEB3] : [])],
     "frame-src": fb ? ["https://pieshare-d36ef.firebaseapp.com", "https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"] : ["'none'"],

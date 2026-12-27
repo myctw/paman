@@ -1,0 +1,48 @@
+// 健身計時器的計算:課表、進度、提示音音軌。不碰畫面,測試:node scripts/test-workout.cjs
+const WK = (() => {
+  const LIM = { rest: [5, 900], kg: [0, 999], reps: [1, 999], sets: 20, ex: 30, plans: 12, name: 24, log: 3000 };
+  const num = (v, [lo, hi], d, dec) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, dec ? Math.round(n * 100) / 100 : Math.round(n))) : d; };
+  const text = (v, d) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, LIM.name) || d;
+  const newEx = (n = "", rest = 90) => ({ n, rest, sets: [1, 2, 3].map(() => ({ kg: 0, reps: 10 })) });
+  const sample = () => ({ n: "我的課表", ex: [{ n: "槓鈴臥推", rest: 90, sets: [{ kg: 40, reps: 10 }, { kg: 50, reps: 8 }, { kg: 50, reps: 8 }] }, { n: "啞鈴划船", rest: 60, sets: [{ kg: 16, reps: 12 }, { kg: 16, reps: 12 }, { kg: 16, reps: 12 }] }] });
+  // 存檔讀進來先整理,壞掉的欄位用預設值
+  function clean(d) {
+    d = d && typeof d === "object" ? d : {}; const arr = v => Array.isArray(v) ? v : [], plans = arr(d.plans).slice(0, LIM.plans).map(p => ({ n: text(p && p.n, "課表"), ex: arr(p && p.ex).slice(0, LIM.ex).map(e => ({ n: text(e && e.n, ""), rest: num(e && e.rest, LIM.rest, 90), sets: arr(e && e.sets).slice(0, LIM.sets).map(s => ({ kg: num(s && s.kg, LIM.kg, 0, 1), reps: num(s && s.reps, LIM.reps, 10) })) })).filter(e => e.sets.length) }));
+    if (!plans.length) plans.push(sample()); const o = d.set || {}, r = d.run;
+    const log = arr(d.log).filter(x => x && x.at > 0 && x.fin >= x.at).slice(0, LIM.log).map(x => ({ n: text(x.n, "課表"), at: +x.at, fin: +x.fin, sets: num(x.sets, [0, 9999], 0), kg: num(x.kg, [0, 1e9], 0), unit: x.unit === "lb" ? "lb" : "kg" }));
+    return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg" }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
+  }
+  const steps = p => p.ex.flatMap((e, x) => e.sets.map((s, i) => ({ x, i })));
+  // 進度:i 做到第幾組;ph:work 做組、rest 休息、done 結束;end 休息結束的時間,left 暫停時剩幾毫秒
+  const start = (p, now) => ({ plan: JSON.parse(JSON.stringify(p)), i: 0, ph: "work", at: now, end: 0, all: 0, left: null });
+  const at = r => { const q = steps(r.plan)[r.i], e = r.plan.ex[q.x]; return { ...q, e, s: e.sets[q.i], n: e.sets.length }; };
+  // 做完一組:還有下一組就開始休息(秒數照剛做完的動作),i 先移到下一組;最後一組做完就結束
+  function done(r, now) { if (r.ph !== "work") return r; const l = steps(r.plan); if (r.i + 1 >= l.length) return finish(r, now, l.length); const s = at(r).e.rest * 1000; return { ...r, i: r.i + 1, ph: "rest", all: s, end: now + s, left: null }; }
+  // 結束訓練(做完或提早結束):n 是做完幾組。at 是開始時間、fin 是結束時間
+  const finish = (r, now, n) => ({ ...r, ph: "done", fin: now, n: n == null ? r.i : n, left: null });
+  const record = (r, unit) => ({ n: r.plan.n, at: r.at, fin: r.fin, sets: r.n, kg: Math.round(total(r.plan, r.n)), unit });
+  // 運動多久:一小時內 12:05,超過 1:02:05
+  const span = ms => { const s = Math.max(0, Math.floor(ms / 1000)), p = n => String(n).padStart(2, "0"), hr = Math.floor(s / 3600); return hr ? `${hr}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; };
+  // 統計:照開始那天(當地時間)算。years:[{ y, n, ms }] 新的在前;months:一年 12 個月 [{ n, ms }]
+  const sumUp = (o, x) => { o.n++; o.ms += x.fin - x.at; };
+  function years(log) { const m = new Map(); log.forEach(x => { const y = new Date(x.at).getFullYear(); if (!m.has(y)) m.set(y, { y, n: 0, ms: 0 }); sumUp(m.get(y), x); }); return [...m.values()].sort((a, b) => b.y - a.y); }
+  function months(log, y) { const l = Array.from({ length: 12 }, () => ({ n: 0, ms: 0 })); log.forEach(x => { const d = new Date(x.at); if (d.getFullYear() === y) sumUp(l[d.getMonth()], x); }); return l; }
+  const remain = (r, now) => r.ph !== "rest" ? 0 : r.left != null ? r.left : Math.max(0, r.end - now);
+  const go = r => ({ ...r, ph: "work", end: 0, left: null });
+  const pause = (r, now) => r.ph === "rest" && r.left == null ? { ...r, left: remain(r, now) } : r, resume = (r, now) => r.ph === "rest" && r.left != null ? { ...r, end: now + r.left, left: null } : r;
+  function add(r, sec, now) { if (r.ph !== "rest") return r; const v = Math.min(LIM.rest[1] * 1000, Math.max(1000, remain(r, now) + sec * 1000)), all = Math.max(v, r.all + sec * 1000); return r.left != null ? { ...r, left: v, all } : { ...r, end: now + v, all }; }
+  // 回上一組(按錯時用)
+  const back = r => r.ph === "rest" ? { ...go(r), i: r.i - 1 } : r.ph === "work" && r.i ? { ...r, i: r.i - 1 } : r;
+  const total = (p, n) => steps(p).slice(0, n).reduce((a, q) => { const s = p.ex[q.x].sets[q.i]; return a + s.kg * s.reps; }, 0);
+  const mmss = ms => { const s = Math.ceil(ms / 1000 - .02); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  // 音軌(WAV,單聲道 8 位元):安靜 sec 秒,最後 3 秒各一聲短音,時間到響三聲。整段交給系統播放,鎖定螢幕也會準時響
+  const RATE = 8000, TAIL = 1.4;
+  function wav(sec, beep) {
+    const n = Math.round((sec + (beep == null ? 0 : TAIL)) * RATE), b = new Uint8Array(44 + n), v = new DataView(b.buffer), str = (o, s) => [...s].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+    str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, RATE, true); v.setUint32(28, RATE, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+    if (beep) notes().forEach(([t, d, f]) => { const s = Math.round((sec + t) * RATE), len = d * RATE; if (s >= 0) for (let i = 0; i < len && s + i < n; i++) b[44 + s + i] = 128 + Math.round(118 * Math.min(1, i / 60, (len - i) / 200) * Math.sin(2 * Math.PI * f * i / RATE)); });
+    return b;
+  }
+  const notes = () => [[-3, .12, 880], [-2, .12, 880], [-1, .12, 880], [0, .22, 1319], [.32, .22, 1319], [.64, .6, 1760]];   // 相對於時間到的秒數、長度、音高
+  return { LIM, num, text, newEx, sample, clean, steps, start, at, done, finish, record, span, years, months, remain, go, pause, resume, add, back, total, mmss, wav, notes, RATE, TAIL };
+})();

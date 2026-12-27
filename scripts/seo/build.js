@@ -136,7 +136,7 @@ const intro = `# PAMAN 小工具 (PAMAN Tools)
 > 免費、免安裝的網頁小工具和小遊戲,作者 Paman(臺灣)。Free browser-based tools and games: currency conversion, bill splitting, unit price comparison, unit conversion, countdowns, baseball and a shooting duel.
 
 - 全部免費,用手機或電腦的瀏覽器打開就能用,不用註冊。All free, no sign-up needed.
-- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決、職棒背號王只有繁體中文)。在網址加上 \`?lang=en\`、\`?lang=ja\`、\`?lang=ko\`、\`?lang=zh-Hans\`、\`?lang=zh-Hant\` 可指定語言。
+- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決、職棒背號王、健身計時器只有繁體中文)。在網址加上 \`?lang=en\`、\`?lang=ja\`、\`?lang=ko\`、\`?lang=zh-Hans\`、\`?lang=zh-Hant\` 可指定語言。
 `;
 write("llms.txt", `${intro}- 完整功能說明與常見問題 / Full descriptions and FAQ: ${SITE}llms-full.txt
 
