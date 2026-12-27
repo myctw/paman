@@ -11,6 +11,8 @@ async function prices() { const { fb, user } = A.raw(); if (!fb || !user || !use
 async function movePrices(l) {
   const { fb } = A.raw(), F = fb.fs, uid = fb.auth.currentUser.uid; for (let i = 0; i < l.length; i += 200) { const b = F.writeBatch(fb.db); l.slice(i, i + 200).forEach(r => b.set(F.doc(F.collection(fb.db, "users", uid, "up")), { name: r.name, opts: r.opts || [], pub: null, createdAt: r.createdAt || F.serverTimestamp(), updatedAt: F.serverTimestamp() })); await b.commit(); }
 }
+// Firebase 載入後還要等帳號準備好(第一次來會先建立訪客帳號),太早按會失敗
+async function ready() { const t = Date.now(); A.start(); while (Date.now() - t < 15e3) { const r = A.raw(); if (r.fb && r.user) return true; await new Promise(ok => setTimeout(ok, 100)); } return false; }
 const slow = (p, ms, v) => Promise.race([p, new Promise(ok => setTimeout(ok, ms, v))]);
 
 let box = null, recs = [];
@@ -23,7 +25,7 @@ export function open({ who, reload, done }) {
   x.onclick = () => box.close(); box.onclick = e => { if (e.target === box) box.close(); }; document.body.append(box); box.showModal();
   if (!who && IN_APP) return note(T("login.inapp"));
   if (who) note(T("login.outNote"));
-  slow(A.start(), 12e3).then(() => { if (!A.raw().fb) return note(T("login.off")); go.disabled = false; if (!who) prices().then(l => { recs = l; }, () => {}); });
+  ready().then(on => { if (!on) return note(T("login.off")); go.disabled = false; if (!who) prices().then(l => { recs = l; }, () => {}); });
   go.onclick = async () => {
     go.disabled = true;
     try {

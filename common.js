@@ -77,7 +77,7 @@
     function check(){ if (document.visibilityState === "visible") whoami(function(w){ var k = w ? w.uid + w.name : ""; if (k !== key) { key = k; who = w; draw(); } }); }
     draw(); check(); setInterval(check, 3000); addEventListener("focus", check); document.addEventListener("visibilitychange", check);   // 在別的分頁或這一頁的其他按鈕登入,也會跟著變
     b.addEventListener("click", function(){
-      import("./login.js?v=1").then(function(m){ m.open({ who: who, reload: /^(split|unitprice)(\.html)?$/.test(location.pathname.split("/").pop()), done: check }); }, function(){ toast(T("login.off"), 5000); });
+      import("./login.js?v=2").then(function(m){ m.open({ who: who, reload: /^(split|unitprice)(\.html)?$/.test(location.pathname.split("/").pop()), done: check }); }, function(){ toast(T("login.off"), 5000); });
     });
     nav.appendChild(b);
   }
