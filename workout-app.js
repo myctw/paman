@@ -81,7 +81,7 @@
     if (ph === "done") {
       const l = r.n, kg = reg ? Math.round(WK.total(r.plan, l)) : 0; $("ring").hidden = true; $("phase").textContent = l === WK.steps(r.plan).length ? "訓練完成" : "訓練結束";
       m.replaceChildren(h("h2", {}, r.plan.n), h("dl", { class: "sum" }, [["總運動時間", WK.span(r.fin - r.at)], ["開始", clk(r.at)], ["結束", clk(r.fin)], ["組數", l + " 組"], kg ? ["總重量", `${kg.toLocaleString("zh-TW")} ${D.set.unit === "lb" ? "磅" : "公斤"}`] : null].filter(Boolean).map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))))); $("dots").replaceChildren(); $("nextup").textContent = "";
-      return $("ctl").replaceChildren(btn("回到課表", () => { leave(); location.hash = "plan"; }, "pri"));
+      return $("ctl").replaceChildren(btn("回到課表", () => { const k = r.plan.pk ? "plan" : "mine"; leave(); location.hash = k; }, "pri"));
     }
     const q = WK.at(r), rest = ph === "rest", hold = WK.timed(r), stop = r.left != null, l = WK.steps(r.plan), nx = l[r.i + 1], ne = nx && r.plan.ex[nx.x];
     $("run").dataset.ph = hold ? "hold" : ph; $("ring").hidden = !rest && !hold; $("phase").textContent = rest ? !r.i ? "準備開始" : stop ? "休息暫停中" : "組間休息" : stop ? "暫停中" : "做這組"; if (rest || hold) clock(WK.remain(r, now()));
@@ -160,7 +160,7 @@
 
   // ---------- 底部的分頁 ----------
   const leave = () => { D.run = null; save(); sync(); draw(); drawEdit(); };
-  function tab() { const t = ["stats", "set"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "plan"; ["plan", "stats", "set"].forEach(k => { $("v-" + k).hidden = k !== t; }); document.querySelectorAll("#tabbar a").forEach(a => { if (a.hash === "#" + t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); document.body.dataset.tab = t; scrollTo(0, 0); }
+  function tab() { const T = ["mine", "plan", "stats", "set"], t = T.includes(location.hash.slice(1)) ? location.hash.slice(1) : "mine"; T.forEach(k => { $("v-" + k).hidden = k !== t; }); document.querySelectorAll("#tabbar a").forEach(a => { if (a.hash === "#" + t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }); document.body.dataset.tab = t; scrollTo(0, 0); }
   addEventListener("hashchange", tab); $("tabbar").addEventListener("click", e => { const a = e.target.closest("a"); if (a && a.hash && D.run && D.run.ph === "done") leave(); }); tab();
   $("wake").addEventListener("click", () => { sync(); draw(); });
 
