@@ -1,0 +1,123 @@
+// 健身計時器的畫面和聲音。計算在 workout-core.js
+(() => {
+  const $ = id => document.getElementById(id), KEY = "workout", now = () => Date.now();
+  const h = (t, a = {}, ...k) => { const e = document.createElement(t); Object.entries(a).forEach(([n, v]) => { if (v == null || v === false) return; if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else if (n === "value") e.value = v; else e.setAttribute(n, v === true ? "" : v); }); e.append(...k.flat().filter(x => x != null && x !== false)); return e; };
+  const SVG = { up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", x: "M6 6l12 12M18 6L6 18" }, icon = k => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", SVG[k]); s.append(p); return s; };
+  let D; try { D = WK.clean(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (_) { D = WK.clean(null); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) {} };
+  const plan = () => D.plans[D.cur], weight = kg => kg ? `${kg} ${D.set.unit === "lb" ? "磅" : "公斤"}` : "徒手", goal = s => `${weight(s.kg)} × ${s.reps} 次`, exName = e => e.n || "沒有名稱的動作";
+
+  // ---------- 聲音 ----------
+  // 鎖定畫面模式:整段休息做成一段音軌,交給 <audio> 播放,系統會把它當成音樂,鎖定時也不會停,鎖定畫面看得到倒數。
+  // 預設不開:用 WebAudio 發聲,跟 Spotify 等音樂一起播,不會中斷。休息一開始就先把提示音排進去,但螢幕關掉後系統可能會停,所以同時請系統不要關螢幕
+  const au = new Audio(); au.preload = "auto"; let url = "", mode = "", live = false, ctx = null, wake = null;
+  const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} };
+  function load(sec, beep, loop, m) { const old = url; url = URL.createObjectURL(new Blob([WK.wav(sec, beep)], { type: "audio/wav" })); mode = m; au.loop = loop; au.src = url; if (old) URL.revokeObjectURL(old); }
+  async function play() { try { await au.play(); live = true; } catch (e) { if (e && e.name !== "AbortError") live = false; } drawNote(); }
+  // 讓音軌跟現在的進度一致。只在使用者按按鈕、或前一段播完時呼叫
+  function sync() {
+    const r = D.run; if (!r || r.ph === "done" || !D.set.lock) { au.pause(); mode = ""; card(); screenOn(); hush(); if (r && r.ph !== "done") { unlock(); queue(); } return; }
+    hush();
+    session("playback");
+    if (r.ph === "rest") { load(WK.remain(r, now()) / 1000, D.set.snd, false, "rest"); if (r.left == null) play(); }
+    else { load(30, null, true, "work"); play(); }
+    card(); screenOn();
+  }
+  function unlock() { session("ambient"); try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); live = true; } catch (_) {} }
+  let soon = [];                                                      // 排好但還沒響的提示音
+  const hush = () => { soon.forEach(o => { try { o.stop(); } catch (_) {} }); soon = []; };
+  function queue() { hush(); const r = D.run; if (!ctx || D.set.lock || !D.set.snd || !r || r.ph !== "rest" || r.left != null) return; const s = WK.remain(r, now()) / 1000; soon = WK.notes().filter(q => s + q[0] >= 0).map(([t, d, f]) => tone(s + t, d, f)); }
+  function tone(t, d, f) { const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.7, s + .01); g.gain.setValueAtTime(.7, s + d - .03); g.gain.linearRampToValueAtTime(0, s + d); o.connect(g).connect(ctx.destination); o.start(s); o.stop(s + d); return o; }
+  async function screenOn() { const want = D.run && D.run.ph !== "done" && !D.set.lock && document.visibilityState === "visible"; try { if (want && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch (_) { wake = null; } }
+  // 鎖定畫面上的文字、進度條和按鈕
+  const MS = navigator.mediaSession;
+  function card() {
+    if (!MS || !window.MediaMetadata) return; const r = D.run; if (!r || r.ph === "done" || !D.set.lock) { MS.metadata = null; MS.playbackState = "none"; return; }
+    const q = WK.at(r), rest = r.ph === "rest"; MS.metadata = new MediaMetadata({ title: `${rest ? "休息，下一組：" : ""}${exName(q.e)}`, artist: `第 ${q.i + 1}/${q.n} 組・${goal(q.s)}`, album: "健身計時器", artwork: [192, 512].map(n => ({ src: new URL(`icons/workout-${n}.png`, location.href).href, sizes: `${n}x${n}`, type: "image/png" })) });
+    MS.playbackState = rest && r.left != null ? "paused" : "playing"; try { if (rest) { const d = au.duration || WK.remain(r, now()) / 1000 + WK.TAIL; MS.setPositionState({ duration: d, position: Math.min(d, au.currentTime || 0), playbackRate: 1 }); } else MS.setPositionState(); } catch (_) {}
+  }
+  if (MS) [["play", () => { D.run && D.run.left != null ? act("resume") : play(); }], ["pause", () => { if (D.run && D.run.ph === "rest") act("pause"); else { au.pause(); MS.playbackState = "paused"; } }], ["nexttrack", () => act("next")], ["previoustrack", () => act("back")], ["seekbackward", null], ["seekforward", null], ["seekto", null]].forEach(([k, f]) => { try { MS.setActionHandler(k, f); } catch (_) {} });
+  au.addEventListener("loadedmetadata", card);
+  au.addEventListener("ended", () => { if (mode !== "rest" || !D.run) return; if (D.run.ph === "rest") D.run = WK.go(D.run); save(); sync(); draw(); });
+  au.addEventListener("timeupdate", tick);
+
+  // ---------- 進度 ----------
+  function act(k) {
+    const r = D.run, t = now(); if (!r) return; const o = r.ph;
+    if (k === "next") D.run = r.ph === "work" ? WK.done(r, t) : r.ph === "rest" ? WK.go(r) : r; else if (k === "pause") D.run = WK.pause(r, t); else if (k === "resume") D.run = WK.resume(r, t); else if (k === "back") D.run = WK.back(r); else if (typeof k === "number") D.run = WK.add(r, k, t);
+    if (D.run === r) return; if (D.run.ph === "done") logIt(); save();
+    if (k === "pause" && D.set.lock) { au.pause(); card(); } else if (k === "resume" && D.set.lock && mode === "rest" && au.currentTime) { play(); card(); } else sync();
+    draw(); if (D.run.ph !== o) $("runMain").focus({ preventScroll: true });
+  }
+  const logIt = () => { if (D.run.n) { vy = vm = null; D.log.unshift(WK.record(D.run, D.set.unit)); D.log.length = Math.min(D.log.length, WK.LIM.log); } };
+  function tick() {
+    const r = D.run; if (!r || r.ph === "done") return; $("total").textContent = WK.span(now() - r.at); if (r.ph !== "rest" || r.left != null) return; const ms = WK.remain(r, now());
+    if (ms <= 0) { D.run = WK.go(r); save(); soon = []; if (now() - r.end < 3000) { if (D.set.snd && navigator.vibrate && document.visibilityState === "visible") navigator.vibrate([200, 100, 200, 100, 400]); } if (mode !== "rest" || au.paused || !live) { if (D.set.lock && live) sync(); } card(); screenOn(); return draw(); }   // 音軌還在響最後三聲,等 ended 再換
+    clock(ms);
+  }
+  setInterval(tick, 200); document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") return; tick(); screenOn(); if (ctx && ctx.state !== "running" && D.run && D.run.ph !== "done" && !D.set.lock) ctx.resume().then(queue, () => {}); if (D.run && D.run.ph !== "done" && D.set.lock && live && au.paused && D.run.left == null) sync(); draw(); });
+
+  // ---------- 訓練中的畫面 ----------
+  const RING = 2 * Math.PI * 92;
+  function clock(ms) { const r = D.run; $("big").textContent = WK.mmss(ms); $("bar").style.strokeDashoffset = RING * (1 - Math.min(1, ms / Math.max(1, r.all))); }
+  const btn = (t, f, c = "", a = {}) => h("button", { type: "button", class: "wb " + c, onclick: f, ...a }, t);
+  function drawNote() { const r = D.run, n = $("wake"); n.hidden = !(r && r.ph !== "done" && !live && r.left == null); }
+  function draw() {
+    const r = D.run; $("edit").hidden = !!r; $("run").hidden = !r; $("startbar").hidden = !!r; document.body.classList.toggle("training", !!r && r.ph !== "done"); if (!r) { ending = false; return; }
+    const ph = r.ph, m = $("runMain"); $("since").textContent = clk(r.at); $("total").textContent = WK.span((r.fin || now()) - r.at); $("times").hidden = ph === "done"; $("run").dataset.ph = ph; drawNote();
+    if (ph === "done") {
+      const l = r.n, kg = Math.round(WK.total(r.plan, l)); $("ring").hidden = true; $("phase").textContent = l === WK.steps(r.plan).length ? "訓練完成" : "訓練結束";
+      m.replaceChildren(h("h2", {}, r.plan.n), h("dl", { class: "sum" }, [["總運動時間", WK.span(r.fin - r.at)], ["開始", clk(r.at)], ["結束", clk(r.fin)], ["組數", l + " 組"], kg ? ["總重量", `${kg.toLocaleString("zh-TW")} ${D.set.unit === "lb" ? "磅" : "公斤"}`] : null].filter(Boolean).map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))))); $("dots").replaceChildren(); $("nextup").textContent = "";
+      return $("ctl").replaceChildren(btn("回到課表", () => { D.run = null; save(); sync(); draw(); drawEdit(); }, "pri"));
+    }
+    const q = WK.at(r), rest = ph === "rest", l = WK.steps(r.plan), nx = l[r.i + 1], ne = nx && r.plan.ex[nx.x];
+    $("ring").hidden = !rest; $("phase").textContent = rest ? r.left != null ? "休息暫停中" : "組間休息" : "做這組"; if (rest) clock(WK.remain(r, now()));
+    m.replaceChildren(h("p", { class: "lead" }, rest ? "下一組" : `動作 ${q.x + 1}/${r.plan.ex.length}`), h("h2", {}, exName(q.e)), h("p", { class: "goal" }, goal(q.s)), h("p", { class: "of" }, `第 ${q.i + 1} 組，共 ${q.n} 組`));
+    $("dots").replaceChildren(...q.e.sets.map((_, i) => h("i", { class: i < q.i ? "ok" : i === q.i ? "on" : "" }))); $("nextup").textContent = rest ? "" : nx ? `做完休息 ${q.e.rest} 秒` + (nx.x !== q.x ? `，接著${exName(ne)}` : "") : "最後一組了";
+    $("ctl").replaceChildren(...(rest ? [h("div", { class: "trio" }, btn("−15 秒", () => act(-15)), r.left != null ? btn("繼續", () => act("resume"), "pau") : btn("暫停", () => act("pause"), "pau"), btn("＋15 秒", () => act(15))), btn("跳過休息", () => act("next"), "pri")] : [btn(nx ? "完成這組" : "完成訓練", () => act("next"), "pri")]),
+      h("div", { class: "duo" }, btn("回上一組", () => act("back"), "txt", { disabled: !r.i }), btn(ending ? "確定結束？" : "結束訓練", () => { if (!ending) { ending = true; draw(); clearTimeout(endT); endT = setTimeout(() => { ending = false; draw(); }, 3000); return; } clearTimeout(endT); ending = false; if (!r.i) D.run = null; else { D.run = WK.finish(r, now()); logIt(); } save(); sync(); draw(); drawEdit(); }, "txt" + (ending ? " warn" : ""))));
+  }
+  const p2 = n => String(n).padStart(2, "0"), clk = t => { const d = new Date(t); return p2(d.getHours()) + ":" + p2(d.getMinutes()); }, day = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`; };
+  // 紀錄和統計:選年份,長條圖是每個月幾次,點月份看那個月的紀錄
+  const long = ms => { const m = Math.round(ms / 6e4); return m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 小時` + (m % 60 ? ` ${m % 60} 分` : ""); }; let vy = null, vm = null;
+  function drawLog() {
+    const Y = WK.years(D.log); $("log").hidden = !Y.length; if (!Y.length) return; const y = Y.find(q => q.y === vy) || Y[0], M = WK.months(D.log, y.y), top = Math.max(...M.map(q => q.n)); vy = y.y; if (vm == null || !M[vm].n) vm = M.map(q => q.n > 0).lastIndexOf(true);
+    $("logn").textContent = `訓練紀錄（${D.log.length} 次）`;
+    $("years").replaceChildren(...Y.map(q => h("button", { type: "button", "aria-pressed": String(q.y === vy), onclick: () => { vy = q.y; vm = null; drawLog(); } }, `${q.y} 年 ${q.n} 次`)));
+    $("ysum").replaceChildren(...[["全年總時間", long(y.ms)], ["平均一次", long(y.ms / y.n)]].map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))));
+    $("chart").setAttribute("aria-label", `${vy} 年每月運動次數`); $("chart").replaceChildren(...M.map((q, i) => { const bar = h("i"); bar.style.height = q.n ? Math.max(5, q.n / top * 100) + "%" : "0"; return h("button", { type: "button", "aria-pressed": String(i === vm), "aria-label": `${i + 1} 月 ${q.n} 次`, title: q.n ? `${i + 1} 月：${q.n} 次，${long(q.ms)}` : null, disabled: !q.n, onclick: () => { vm = i; drawLog(); } }, h("span", { class: "col" }, q.n ? h("b", {}, q.n) : null, bar), h("small", {}, i + 1)); }));
+    $("mttl").textContent = `${vm + 1} 月，${M[vm].n} 次，共 ${long(M[vm].ms)}`;
+    $("logs").replaceChildren(...D.log.map((x, i) => [x, i]).filter(([x]) => { const d = new Date(x.at); return d.getFullYear() === vy && d.getMonth() === vm; }).map(([x, i]) => h("li", {}, h("div", {}, h("b", {}, x.n), h("small", {}, `${day(x.at)} ${clk(x.at)} 開始`), h("small", {}, `${x.sets} 組` + (x.kg ? `，總重量 ${x.kg.toLocaleString("zh-TW")} ${x.unit === "lb" ? "磅" : "公斤"}` : ""))), h("strong", {}, WK.span(x.fin - x.at)), mini("x", "刪除這筆紀錄", () => { D.log.splice(i, 1); redraw(); undo("刪除了一筆紀錄", () => { D.log.splice(i, 0, x); redraw(); }); }))));
+  }
+  let ending = false, endT = 0;
+
+  // ---------- 課表編輯 ----------
+  const mini = (k, label, f, dis) => h("button", { type: "button", class: "ic", "aria-label": label, title: label, onclick: f, disabled: !!dis }, icon(k));
+  const redraw = () => { save(); drawEdit(); };
+  function field(v, lim, label, set, dec) { const e = h("input", { type: "number", inputmode: dec ? "decimal" : "numeric", min: lim[0], max: lim[1], step: dec ? "any" : 1, value: v, "aria-label": label, onfocus: () => e.select(), onchange: () => { const n = WK.num(e.value, lim, v, dec); e.value = v = n; set(n); save(); count(); } }); return e; }
+  function drawEdit() {
+    const p = plan(); $("tabs").replaceChildren(...D.plans.map((x, i) => h("button", { type: "button", "aria-pressed": String(i === D.cur), onclick: () => { D.cur = i; redraw(); } }, x.n)), D.plans.length < WK.LIM.plans ? h("button", { type: "button", class: "new", onclick: () => { D.plans.push({ n: "課表 " + (D.plans.length + 1), ex: [WK.newEx()] }); D.cur = D.plans.length - 1; redraw(); $("pname").focus(); $("pname").select(); } }, "＋ 新課表") : "");
+    $("pname").value = p.n; $("pdel").hidden = D.plans.length < 2;
+    $("list").replaceChildren(...p.ex.map((e, x) => {
+      const label = () => exName(e), rest = field(e.rest, WK.LIM.rest, "組間休息秒數", n => { e.rest = n; }), step = d => { e.rest = WK.num(e.rest + d, WK.LIM.rest, 90); rest.value = e.rest; save(); };
+      return h("section", { class: "card ex", "aria-label": label() }, h("div", { class: "exh" }, h("input", { type: "text", class: "nm", list: "moves", maxlength: WK.LIM.name, placeholder: "動作名稱，例如：深蹲", "aria-label": "動作名稱", value: e.n, autocomplete: "off", oninput: ev => { e.n = WK.text(ev.target.value, ""); save(); } }), mini("up", "往上移", () => { p.ex.splice(x - 1, 0, ...p.ex.splice(x, 1)); redraw(); }, !x), mini("down", "往下移", () => { p.ex.splice(x + 1, 0, ...p.ex.splice(x, 1)); redraw(); }, x === p.ex.length - 1), mini("x", "刪除這個動作", () => { const o = p.ex.splice(x, 1); redraw(); undo(`刪除了${label()}`, () => { p.ex.splice(x, 0, ...o); redraw(); }); })),
+        h("div", { class: "rest" }, h("span", {}, "組間休息"), btn("−", () => step(-15), "st", { "aria-label": "休息少 15 秒" }), rest, h("span", { class: "u" }, "秒"), btn("＋", () => step(15), "st", { "aria-label": "休息多 15 秒" })),
+        h("ol", { class: "sets" }, e.sets.map((s, i) => h("li", {}, h("b", {}, `第 ${i + 1} 組`), field(s.kg, WK.LIM.kg, `第 ${i + 1} 組重量`, n => { s.kg = n; }, true), h("span", { class: "u" }, D.set.unit === "lb" ? "磅" : "公斤"), h("span", { class: "u" }, "×"), field(s.reps, WK.LIM.reps, `第 ${i + 1} 組次數`, n => { s.reps = n; }), h("span", { class: "u" }, "次"), mini("x", `刪除第 ${i + 1} 組`, () => { e.sets.splice(i, 1); redraw(); }, e.sets.length < 2)))),
+        btn("＋ 加一組", () => { e.sets.push({ ...e.sets[e.sets.length - 1] }); redraw(); }, "add", { disabled: e.sets.length >= WK.LIM.sets }));
+    })); $("addex").disabled = p.ex.length >= WK.LIM.ex; count(); drawLog();
+    $("snd").checked = $("snd2").checked = D.set.snd; $("lock").checked = D.set.lock; $("lockT").textContent = D.set.lock ? "鎖定螢幕也會倒數和提醒，但 Spotify 等音樂會被暫停。" : "關閉：跟 Spotify 等音樂一起播。訓練時螢幕會保持亮著，iPhone 請關掉靜音模式。"; document.querySelectorAll("[data-unit]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.unit === D.set.unit)));
+  }
+  function count() { const n = WK.steps(plan()).length; $("cnt").textContent = `${plan().ex.length} 個動作 ${n} 組`; $("start").disabled = !n; }
+  function undo(msg, f) { window.toast(msg, 5000); const t = $("toast"); t.append(h("button", { type: "button", class: "undo", onclick: () => { f(); t.classList.remove("show"); } }, "復原")); }
+  $("pname").addEventListener("change", e => { plan().n = WK.text(e.target.value, "課表"); redraw(); });
+  $("pdel").addEventListener("click", () => { const i = D.cur, o = D.plans.splice(i, 1); D.cur = Math.max(0, i - 1); redraw(); undo(`刪除了${o[0].n}`, () => { D.plans.splice(i, 0, ...o); D.cur = i; redraw(); }); });
+  $("addex").addEventListener("click", () => { const p = plan(), b = p.ex[p.ex.length - 1]; p.ex.push(WK.newEx("", b ? b.rest : 90)); redraw(); const l = document.querySelectorAll(".ex .nm"); l[l.length - 1].focus(); });
+  const setSnd = v => { D.set.snd = v; save(); $("snd").checked = $("snd2").checked = v; if (D.run && D.run.ph === "rest") sync(); };   // 提示音已經排好了,開關後要重排
+  ["snd", "snd2"].forEach(k => $(k).addEventListener("change", e => setSnd(e.target.checked)));
+  $("lock").addEventListener("change", e => { D.set.lock = e.target.checked; redraw(); });
+  document.querySelectorAll("[data-unit]").forEach(b => b.addEventListener("click", () => { D.set.unit = b.dataset.unit; redraw(); }));
+  $("try").addEventListener("click", () => { unlock(); if (!ctx) return; WK.notes().filter(q => q[0] >= 0).forEach(q => tone(...q)); });
+  $("start").addEventListener("click", () => { D.run = WK.start(plan(), now()); save(); sync(); draw(); scrollTo(0, 0); $("runMain").focus({ preventScroll: true }); });
+  $("wake").addEventListener("click", () => { sync(); draw(); });
+  drawEdit(); tick(); draw();
+})();

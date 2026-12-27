@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="i18n.js?v=20261221"></script>
+<script src="i18n/common.js?v=20261227"></script>
+<title>健身計時器｜組間休息倒數、動作重量組數課表，鎖定畫面也能用</title>
+<meta name="description" content="免費的健身組間休息計時器：自訂每個動作的重量、次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。">
+<!-- seo:head(由 scripts/seo/build.js 產生,請改 scripts/seo/content.js) -->
+<link rel="canonical" href="https://tools.myctw.cc/workout.html">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="author" content="Paman">
+<link rel="alternate" type="text/plain" href="https://tools.myctw.cc/llms.txt" title="llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PAMAN 小工具">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="健身計時器｜組間休息倒數、動作重量組數課表，鎖定畫面也能用">
+<meta property="og:description" content="免費的健身組間休息計時器：自訂每個動作的重量、次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。">
+<meta property="og:url" content="https://tools.myctw.cc/workout.html">
+<meta property="og:image" content="https://tools.myctw.cc/icons/workout-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="健身計時器">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="健身計時器｜組間休息倒數、動作重量組數課表，鎖定畫面也能用">
+<meta name="twitter:description" content="免費的健身組間休息計時器：自訂每個動作的重量、次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。">
+<meta name="twitter:image" content="https://tools.myctw.cc/icons/workout-512.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://tools.myctw.cc/#website","url":"https://tools.myctw.cc/","name":"PAMAN 小工具","alternateName":"PAMAN Tools","description":"免費、免安裝的網頁小工具和小遊戲:匯率換算、分帳、單價比較、單位換算、倒數計時、棒球和射擊遊戲。","inLanguage":["zh-Hant","zh-Hans","en","ja","ko"],"publisher":{"@id":"https://tools.myctw.cc/#author"}},{"@type":"Person","@id":"https://tools.myctw.cc/#author","name":"Paman","url":"https://tools.myctw.cc/"},{"@type":"WebApplication","@id":"https://tools.myctw.cc/workout.html#app","name":"健身計時器","alternateName":"Workout Timer","url":"https://tools.myctw.cc/workout.html","description":"免費的健身組間休息計時器：自訂每個動作的重量、次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。","applicationCategory":"HealthApplication","operatingSystem":"Any","browserRequirements":"需要支援 JavaScript 的瀏覽器","inLanguage":["zh-Hant"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"featureList":["每個動作可以設定不同的休息秒數","每一組可以設定不同的重量和次數，單位可選公斤或磅","最後 3 秒倒數，時間到響三聲，聲音可以關閉","休息中可以加減 15 秒、暫停或跳過","打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步","記錄每次訓練的日期、開始時間、總運動時間、組數和總重量","統計每月、每年運動幾次","可以存好幾份課表，例如胸日、背日、腿日"],"image":"https://tools.myctw.cc/icons/workout-512.png","author":{"@id":"https://tools.myctw.cc/#author"},"publisher":{"@id":"https://tools.myctw.cc/#author"},"isPartOf":{"@id":"https://tools.myctw.cc/#website"}},{"@type":"FAQPage","@id":"https://tools.myctw.cc/workout.html#faq","url":"https://tools.myctw.cc/workout.html","inLanguage":"zh-Hant","isPartOf":{"@id":"https://tools.myctw.cc/#website"},"mainEntity":[{"@type":"Question","name":"鎖定螢幕後還會提醒嗎？","acceptedAnswer":{"@type":"Answer","text":"會，請先打開「鎖定畫面計時」。倒數會像音樂一樣顯示在鎖定畫面上，時間到會響，但是正在播放的音樂會暫停。"}},{"@type":"Question","name":"可以邊聽 Spotify 邊用嗎？","acceptedAnswer":{"@type":"Answer","text":"可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。"}},{"@type":"Question","name":"關掉網頁後，課表和紀錄還在嗎？","acceptedAnswer":{"@type":"Answer","text":"還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳。"}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"PAMAN 小工具","item":"https://tools.myctw.cc/"},{"@type":"ListItem","position":2,"name":"健身計時器","item":"https://tools.myctw.cc/workout.html"}]}]}</script>
+<!-- /seo:head -->
+<link rel="icon" type="image/png" sizes="32x32" href="icons/workout-favicon-32.png">
+<link rel="apple-touch-icon" href="icons/workout-apple-touch-icon.png">
+<link rel="manifest" href="workout.webmanifest">
+<meta name="apple-mobile-web-app-title" content="健身計時器">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff7a6b">
+<script>
+(function(){
+  var t=null; try{t=localStorage.getItem("theme")}catch(e){}
+  if(t!=="light"&&t!=="dark") t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+  document.documentElement.dataset.theme=t;
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common.css?v=20261222">
+<style>
+[hidden]{display:none!important}
+.wrap{max-width:760px}
+.wb{min-height:48px;padding:8px 18px;border:2px solid var(--line);border-radius:16px;background:var(--field);font-weight:700;cursor:pointer}
+.wb:disabled,.ic:disabled{opacity:.35;cursor:default}
+.wb.pri,#start{border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);font-weight:900}
+input[type=number],input[type=text]{min-height:46px;min-width:0;padding:6px 10px;border:2px solid var(--line);border-radius:14px;background:var(--field)}
+input[type=number]{width:76px;text-align:center;font:600 1.15rem var(--rune);appearance:textfield;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{display:none}
+.u{color:var(--muted);font-size:.9rem}
+/* 課表 */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tabs button{min-height:44px;padding:4px 16px;border:2px solid var(--line);border-radius:999px;background:var(--field);cursor:pointer;font-weight:500}
+.tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.tabs .new{border-style:dashed;color:var(--muted)}
+.pl{display:flex;gap:10px;align-items:end;margin-bottom:16px}.pl>div{flex:1}.pl input{width:100%;font-weight:700}
+#list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.ex{padding:16px 18px}
+.exh{display:flex;align-items:center;gap:4px}.exh .nm{flex:1;margin-right:4px;font-weight:700;font-size:1.1rem}
+.ic{flex:none;display:grid;place-items:center;width:40px;height:44px;padding:0;border:0;border-radius:12px;background:none;color:var(--muted);cursor:pointer}
+.ic:hover:not(:disabled){background:var(--field);color:var(--ink)}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rest{display:flex;align-items:center;gap:8px;margin:12px 0 4px}.rest>span:first-child{margin-right:auto;font-weight:500}
+.wb.st{width:46px;padding:0;font-size:1.2rem}
+.sets{list-style:none;margin:0;padding:0}
+.sets li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:2px solid var(--line)}.sets li b{margin-right:auto;font-weight:500;white-space:nowrap}.sets li .ic{margin-right:-8px}
+.wb.add{width:100%;margin-top:6px;border-style:dashed;color:var(--muted)}
+#addex{width:100%;margin-top:14px;border-color:var(--accent);color:var(--accent)}
+.opts{margin-top:20px;padding:6px 20px}
+.opt{display:flex;align-items:center;gap:14px;margin:0;padding:14px 0;color:var(--ink);font-size:1rem}.opt+.opt{border-top:2px solid var(--line)}
+.opt>span:first-child{flex:1}.opt small{display:block;color:var(--muted);font-size:.85rem;font-weight:400}
+.sw{flex:none;appearance:none;-webkit-appearance:none;position:relative;width:56px;height:32px;margin:0;border-radius:999px;background:var(--muted);cursor:pointer;transition:background .15s}
+.sw::before{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw:checked{background:var(--num)}.sw:checked::before{transform:translateX(24px)}
+.unit{display:flex;padding:3px;border:2px solid var(--line);border-radius:999px;background:var(--field)}
+.unit button{min-height:38px;padding:2px 16px;border:0;border-radius:999px;background:none;color:var(--muted);cursor:pointer}.unit button[aria-pressed=true]{background:var(--ink);color:var(--field);font-weight:700}
+.startbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;gap:14px;margin-top:20px;padding:10px 10px 10px 20px;border:2px solid var(--line);border-radius:22px;background:var(--bg1);box-shadow:0 10px 26px var(--shadow)}
+.startbar span{flex:1;font-weight:500;line-height:1.3}
+#start{min-height:52px;padding:8px 26px;border-radius:16px;font-size:1.1rem;cursor:pointer}#start:disabled{opacity:.4}
+@media (max-width:899px){.startbar{margin-right:66px}}
+.toast .undo{margin-left:14px;padding:2px 6px;border:0;background:none;color:var(--accent2);font-weight:700;text-decoration:underline;cursor:pointer}
+@media (max-width:480px){.ex{padding:14px}.sets li{gap:6px}.sets input[type=number]{width:62px;padding:6px 4px}.sets li .ic{width:36px}}
+/* 訓練中:只留計時器,按鈕才不會被推到螢幕外 */
+.training header,.training .about,.training .totop,.training .wrap>footer{display:none}
+.training .wrap{padding-bottom:20px}
+#run{padding:22px 20px 18px;text-align:center}
+#run[data-ph=rest]{background:color-mix(in srgb,var(--mint) 45%,var(--panel))}
+.rh{display:flex;align-items:center;justify-content:space-between}#phase{font-weight:900;font-size:1.25rem}.rh label{display:flex;align-items:center;gap:10px;margin:0;color:var(--ink)}
+#times{display:flex;justify-content:space-between;margin:12px 0 0;padding:10px 16px;border-radius:16px;background:var(--field)}#times div{display:flex;align-items:baseline;gap:8px}#times dt{color:var(--muted)}#times dd{margin:0;font:600 1.3rem var(--rune);font-variant-numeric:tabular-nums}
+#log{margin-top:14px;padding:16px 20px}#log summary{font-weight:700;cursor:pointer}#logs{list-style:none;margin:10px 0 0;padding:0}#logs li{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:2px solid var(--line)}#logs div{flex:1;min-width:0}#logs b,#logs small{display:block}#logs small{color:var(--muted);font-size:.85rem}#logs strong{font:600 1.2rem var(--rune);color:var(--num)}
+#years{margin:14px 0 0}#ysum{display:flex;flex-wrap:wrap;gap:4px 28px;margin:16px 0 0}#ysum dt{color:var(--muted);font-size:.85rem}#ysum dd{margin:0;font-weight:700;font-size:1.25rem}.cap{margin:20px 0 6px;color:var(--muted);font-size:.9rem}
+#chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;max-width:560px}
+#chart button{display:block;min-width:0;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}#chart button:disabled{cursor:default}
+#chart .col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:130px;padding-top:22px;border-bottom:2px solid var(--line)}
+#chart i{flex:none;width:min(20px,70%);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--num) 55%,var(--field))}#chart b{margin-top:-22px;font:600 .95rem/22px var(--rune)}#chart small{display:block;min-height:30px;padding-top:4px;color:var(--muted)}
+#chart button[aria-pressed=true] i{background:var(--num)}#chart button[aria-pressed=true] small{color:var(--ink);font-weight:700}#chart button:not(:disabled):hover i{background:var(--num)}
+#mttl{margin:14px 0 0;font-size:1.05rem}
+#wake{width:100%;margin-top:14px;border-color:var(--accent);color:var(--accent)}
+#ring{position:relative;width:min(280px,66vw,34vh);margin:14px auto 0}#ring svg{display:block;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke:var(--line);stroke-width:12}#ring #bar{stroke:var(--num);stroke-linecap:round;stroke-dasharray:578.05;transition:stroke-dashoffset .2s linear}
+#big{position:absolute;inset:0;display:grid;place-items:center;font:600 clamp(2.8rem,min(18vw,9.5vh),5rem)/1 var(--rune);font-variant-numeric:tabular-nums;color:var(--num)}
+#runMain{padding:18px 0 6px;outline:0}#runMain p{margin:0}#runMain h2{margin:2px 0 4px;font:900 clamp(1.7rem,7vw,2.4rem)/1.25 var(--sans);overflow-wrap:anywhere}
+.lead,.of,#nextup{color:var(--muted)}#nextup{min-height:1.6em;margin:10px 0 14px}
+.goal{font:700 clamp(1.4rem,6vw,2rem)/1.4 var(--sans)}
+#run[data-ph=work] #runMain{padding-top:34px}#run[data-ph=work] .goal{font-size:clamp(2rem,9vw,3rem);color:var(--num);font-weight:900}
+#dots{display:flex;justify-content:center;gap:8px;margin-top:10px}#dots i{width:26px;height:8px;border-radius:9px;background:var(--line)}#dots .ok{background:var(--num)}#dots .on{background:var(--accent2)}
+#ctl{display:grid;gap:10px;max-width:460px;margin:0 auto}#ctl .pri{min-height:68px;font-size:1.35rem;border-radius:22px}
+#nextup:empty{display:none}#nextup:empty+#ctl{margin-top:16px}
+@media (max-height:760px){#run{padding:14px 18px 8px}#ring{width:min(24vh,60vw);margin-top:10px}#big{font-size:min(7.5vh,3.4rem)}#runMain{padding:8px 0 0}#runMain h2{font-size:1.5rem}.goal{font-size:1.25rem}#times{margin-top:8px;padding:6px 14px}#nextup:empty+#ctl{margin-top:10px}#ctl{gap:8px}#ctl .pri{min-height:56px}.training .wrap{padding-top:10px}}
+
+.trio .wb{padding:8px 4px;white-space:nowrap}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.duo{display:flex;justify-content:space-between}
+.wb.txt{border:0;background:none;color:var(--muted);font-weight:500}.wb.warn{color:var(--err);font-weight:700}
+.sum{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 34px;margin:18px 0 6px}.sum dt{color:var(--muted)}.sum dd{margin:0;font:700 1.5rem var(--sans);color:var(--num)}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidenav" aria-label="功能選單" data-i18n-attr="aria-label:nav.aria">
+  <div class="brand" data-i18n="nav.brand">PAMAN 小工具</div>
+  <a class="game" href="https://marsorigin.myctw.cc/" target="_blank" rel="noopener" data-i18n-html="nav.game">瑪爾斯群英傳:起源<small>作者作品・網路遊戲</small></a>
+  <hr>
+  <details class="navgroup" data-group="games" open>
+    <summary data-i18n="nav.g.games">遊戲區</summary>
+    <a href="duel.html" data-i18n="nav.duel">動物射擊對決</a>
+    <a href="baseball.html" data-i18n="nav.baseball">小小棒球王</a>
+    <a href="qball.html" data-i18n="nav.qball">職棒背號王</a>
+  </details>
+  <details class="navgroup" data-group="tools" open>
+    <summary data-i18n="nav.g.tools">工具區</summary>
+    <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
+    <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
+    <a href="workout.html" aria-current="page" data-i18n="nav.workout">健身計時器</a>
+    <a href="units.html" data-i18n="nav.units">單位轉換</a>
+    <a href="split.html" data-i18n="nav.split">分帳達人</a>
+    <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
+    <a href="hsr.html" data-i18n="nav.hsr">台灣高鐵轉乘王</a>
+  </details>
+  <a href="ios.html" data-i18n-html="nav.ios">加入主畫面教學<small>iPhone / iPad 桌面 App</small></a>
+  <a href="android.html" data-i18n-html="nav.android">加入主畫面教學<small>Android 桌面 App</small></a>
+  <hr>
+  <a href="feedback.html" data-i18n-html="nav.feedback">意見回饋<small>問題回報・功能建議</small></a>
+</nav>
+<div class="wrap">
+  <header>
+    <div class="titlebar"><h1>健身計時器</h1></div>
+    <div class="stamp">排好動作、重量和組數，組間休息時間到會提醒你。</div>
+  </header>
+
+  <section class="card" id="run" aria-label="訓練中" hidden>
+    <div class="rh"><strong id="phase" role="status"></strong><label>聲音<input type="checkbox" role="switch" class="sw" id="snd2"></label></div>
+    <button type="button" class="wb" id="wake" hidden>點一下，恢復聲音提醒</button>
+    <dl id="times"><div><dt>開始</dt><dd id="since"></dd></div><div><dt>已運動</dt><dd id="total"></dd></div></dl>
+    <div id="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle id="bar" cx="100" cy="100" r="92"/></svg><div id="big" role="timer"></div></div>
+    <div id="runMain" tabindex="-1"></div>
+    <div id="dots" aria-hidden="true"></div>
+    <p id="nextup"></p>
+    <div id="ctl"></div>
+  </section>
+
+  <div id="edit">
+    <div class="tabs" id="tabs" role="group" aria-label="選擇課表"></div>
+    <div class="pl"><div><label for="pname">課表名稱</label><input type="text" id="pname" maxlength="24" autocomplete="off"></div><button type="button" class="wb" id="pdel">刪除課表</button></div>
+    <div id="list"></div>
+    <button type="button" class="wb" id="addex">＋ 加動作</button>
+    <datalist id="moves"><option value="槓鈴臥推"><option value="啞鈴臥推"><option value="上斜臥推"><option value="伏地挺身"><option value="深蹲"><option value="前蹲舉"><option value="腿推"><option value="弓箭步"><option value="硬舉"><option value="羅馬尼亞硬舉"><option value="臀推"><option value="引體向上"><option value="滑輪下拉"><option value="槓鈴划船"><option value="啞鈴划船"><option value="坐姿划船"><option value="肩推"><option value="側平舉"><option value="二頭彎舉"><option value="三頭下壓"><option value="腿後彎舉"><option value="腿伸展"><option value="提踵"><option value="仰臥起坐"></datalist>
+    <section class="card opts" aria-label="設定">
+      <div class="opt"><span><label for="snd" style="display:inline;margin:0;font-size:1rem;color:inherit">聲音提醒</label><small>最後 3 秒倒數，時間到響三聲。</small></span><button type="button" class="wb" id="try">試聽</button><input type="checkbox" role="switch" class="sw" id="snd"></div>
+      <label class="opt"><span>鎖定畫面計時<small id="lockT"></small></span><input type="checkbox" role="switch" class="sw" id="lock"></label>
+      <div class="opt"><span>重量單位</span><div class="unit" role="group" aria-label="重量單位"><button type="button" data-unit="kg">公斤</button><button type="button" data-unit="lb">磅</button></div></div>
+    </section>
+    <details class="card" id="log" hidden><summary id="logn"></summary><div class="tabs" id="years" role="group" aria-label="選擇年份"></div><dl id="ysum"></dl><p class="cap">每月運動次數，點月份看紀錄</p><div id="chart" role="group"></div><h3 id="mttl" aria-live="polite"></h3><ul id="logs"></ul></details>
+  </div>
+  <div class="startbar" id="startbar"><span id="cnt"></span><button type="button" id="start">開始訓練</button></div>
+
+<!-- seo:about -->
+<details class="card about" data-i18n-block="about"><summary>關於健身計時器</summary><div class="aboutbody"><p>先把今天要做的動作、重量、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。</p><ul><li>每個動作可以設定不同的休息秒數</li><li>每一組可以設定不同的重量和次數，單位可選公斤或磅</li><li>最後 3 秒倒數，時間到響三聲，聲音可以關閉</li><li>休息中可以加減 15 秒、暫停或跳過</li><li>打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步</li><li>記錄每次訓練的日期、開始時間、總運動時間、組數和總重量</li><li>統計每月、每年運動幾次</li><li>可以存好幾份課表，例如胸日、背日、腿日</li></ul><h3>鎖定螢幕後還會提醒嗎？</h3><p>會，請先打開「鎖定畫面計時」。倒數會像音樂一樣顯示在鎖定畫面上，時間到會響，但是正在播放的音樂會暫停。</p><h3>可以邊聽 Spotify 邊用嗎？</h3><p>可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。</p><h3>關掉網頁後，課表和紀錄還在嗎？</h3><p>還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳。</p></div></details>
+<!-- /seo:about -->
+  <footer>
+    <span data-i18n="foot.author">作者:Paman</span>
+    <div class="theme" role="group" aria-label="佈景主題" data-i18n-attr="aria-label:theme.aria">
+      <button type="button" data-theme="light" aria-pressed="false" data-i18n="theme.light">淺色</button>
+      <button type="button" data-theme="dark" aria-pressed="false" data-i18n="theme.dark">深色</button>
+    </div>
+  </footer>
+</div>
+</div>
+
+<script src="common.js?v=20261222"></script>
+<script src="workout-core.js?v=1"></script>
+<script src="workout-app.js?v=1"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ac358c83eee140fe873f9148459ec28c"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

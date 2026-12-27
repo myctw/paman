@@ -1,0 +1,23 @@
+{
+  "name": "健身計時器",
+  "short_name": "健身計時器",
+  "description": "排好動作、重量和組數，組間休息時間到會提醒你，鎖定畫面也能用。",
+  "lang": "zh-Hant",
+  "start_url": "./workout.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9f2ff",
+  "theme_color": "#ff7a6b",
+  "icons": [
+    {
+      "src": "icons/workout-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/workout-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 > 免費、免安裝的網頁小工具和小遊戲,作者 Paman(臺灣)。Free browser-based tools and games: currency conversion, bill splitting, unit price comparison, unit conversion, countdowns, baseball and a shooting duel.
 
 - 全部免費,用手機或電腦的瀏覽器打開就能用,不用註冊。All free, no sign-up needed.
-- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決、職棒背號王只有繁體中文)。在網址加上 `?lang=en`、`?lang=ja`、`?lang=ko`、`?lang=zh-Hans`、`?lang=zh-Hant` 可指定語言。
+- 介面語言:繁體中文、简体中文、English、日本語、한국어(動物射擊對決、職棒背號王、健身計時器只有繁體中文)。在網址加上 `?lang=en`、`?lang=ja`、`?lang=ko`、`?lang=zh-Hans`、`?lang=zh-Hant` 可指定語言。
 
 ## 多幣別匯率計算機 (Multi-Currency Converter)
 
@@ -222,6 +222,55 @@ A Taiwanese catty is 600 g and a Chinese jin is 500 g, so 1 Taiwanese catty = 1.
 
 **How many days are in the month and year used here?**
 Averages: a year is 365.2425 days and a month is 30.436875 days.
+
+## 健身計時器 (Workout Timer)
+
+網址 / URL: https://tools.myctw.cc/workout.html
+
+免費的健身組間休息計時器：自訂每個動作的重量、次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。
+
+### 中文說明
+
+先把今天要做的動作、重量、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。
+
+- 每個動作可以設定不同的休息秒數
+- 每一組可以設定不同的重量和次數，單位可選公斤或磅
+- 最後 3 秒倒數，時間到響三聲，聲音可以關閉
+- 休息中可以加減 15 秒、暫停或跳過
+- 打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步
+- 記錄每次訓練的日期、開始時間、總運動時間、組數和總重量
+- 統計每月、每年運動幾次
+- 可以存好幾份課表，例如胸日、背日、腿日
+
+**鎖定螢幕後還會提醒嗎？**
+會，請先打開「鎖定畫面計時」。倒數會像音樂一樣顯示在鎖定畫面上，時間到會響，但是正在播放的音樂會暫停。
+
+**可以邊聽 Spotify 邊用嗎？**
+可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。
+
+**關掉網頁後，課表和紀錄還在嗎？**
+還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳。
+
+### English
+
+Plan your exercises with weight, reps and sets, then follow them one by one. After each set the rest timer starts, and a sound tells you when to begin the next set. The interface is in Traditional Chinese.
+
+- A separate rest time for each exercise
+- Different weight and reps for every set, in kg or lb
+- A three-second countdown and a finishing sound that can be turned off
+- Add or remove 15 seconds, pause or skip a rest
+- Optional countdown on the phone's lock screen
+- Logs the date, start time, duration, sets and volume of each workout, with monthly and yearly counts
+- Save several workout plans
+
+**Does it work when the screen is locked?**
+Yes. Turn on the lock screen option and the countdown appears like a music player, with a sound at the end. Other music is paused in this mode.
+
+**Can I listen to Spotify at the same time?**
+Yes, this is the default. Your music keeps playing, but the screen has to stay on.
+
+**Are my plans saved?**
+Yes, in this device's browser. Nothing is uploaded.
 
 ## 時間沙漏 (Time Hourglass)
 
