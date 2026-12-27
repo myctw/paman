@@ -10,7 +10,7 @@ const WK = (() => {
     d = d && typeof d === "object" ? d : {}; const arr = v => Array.isArray(v) ? v : [], plans = arr(d.plans).slice(0, LIM.plans).map(p => ({ n: text(p && p.n, "課表"), ex: arr(p && p.ex).slice(0, LIM.ex).map(e => ({ n: text(e && e.n, ""), rest: num(e && e.rest, LIM.rest, 90), sets: arr(e && e.sets).slice(0, LIM.sets).map(s => ({ kg: num(s && s.kg, LIM.kg, 0, 1), reps: num(s && s.reps, LIM.reps, 10), ...(s && s.sec > 0 ? { sec: num(s.sec, LIM.sec, 30) } : {}) })) })).filter(e => e.sets.length) }));
     if (!plans.length) plans.push(sample()); const o = d.set || {}, r = d.run;
     const log = arr(d.log).filter(x => x && x.at > 0 && x.fin >= x.at).slice(0, LIM.log).map(x => ({ n: text(x.n, "課表"), at: +x.at, fin: +x.fin, sets: num(x.sets, [0, 9999], 0), kg: num(x.kg, [0, 1e9], 0), unit: x.unit === "lb" ? "lb" : "kg", ...(x.pk ? { pk: text(x.pk, "") } : {}) }));
-    return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg" }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
+    return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg", pack: Object.fromEntries(PACKS.map(p => [p.pk, packSet(o.pack && o.pack[p.pk])])) }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
   }
   // 沒註冊:最多 LIM.free 份課表,不能記重量(已經存的不會刪,註冊後就回來)
   const max = reg => reg ? LIM.plans : LIM.free, lite = p => ({ ...p, ex: p.ex.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, kg: 0 })) })) });
@@ -42,11 +42,15 @@ const WK = (() => {
   const back = (r, now) => r.i && r.ph !== "done" ? go({ ...r, i: r.i - 1 }, now) : r;
   const total = (p, n) => steps(p).slice(0, n).reduce((a, q) => { const s = p.ex[q.x].sets[q.i]; return a + (s.sec ? 0 : s.kg * s.reps); }, 0);
   // 套餐:n 名稱、w 一週幾次,ex 裡的 m 是 moves-data.js 的動作編號,flip 示範圖左右相反
-  const P = (n, m, v, rest, o = {}) => ({ n, m, rest, sets: [{ kg: 0, reps: 10, ...v }], ...o });
-  const PACKS = [{ pk: "belly", n: "瘦肚子特餐", w: 3, ex: [P("平板支撐", "plank", { sec: 30 }, 15), P("死蟲式", "dead-bug", { reps: 20 }, 15, { note: "左右各 10 次" }), P("臀橋", "glute-bridge", { reps: 20 }, 15), P("登山跑", "mountain-climber", { sec: 30 }, 15), P("側橋（左邊）", "side-plank", { sec: 20 }, 10), P("側橋（右邊）", "side-plank", { sec: 20 }, 15, { flip: true }), P("拉伸", "cobra", { sec: 60 }, 15)] }];
+  const P = (n, m, v, o = {}) => ({ n, m, rest: 15, sets: [{ kg: 0, reps: 10, ...v }], ...o });
+  const PACKS = [{ pk: "belly", n: "瘦肚子特餐", w: 3, ex: [P("平板支撐", "plank", { sec: 30 }), P("死蟲式", "dead-bug", { reps: 20 }, { note: "左右各 10 次" }), P("臀橋", "glute-bridge", { reps: 20 }), P("登山跑", "mountain-climber", { sec: 30 }), P("側橋（左邊）", "side-plank", { sec: 20 }), P("側橋（右邊）", "side-plank", { sec: 20 }, { flip: true }), P("拉伸", "cobra", { sec: 60 }, { last: true })] }];
+  // 套餐可以調的:round 做幾輪、rest 動作之間休息幾秒、gap 每輪之間休息幾秒
+  const packSet = o => ({ round: num(o && o.round, [1, 3], 1), rest: num(o && o.rest, [5, 120], 15), gap: num(o && o.gap, [15, 300], 60) });
+  // 照設定展開成一份課表。last 的動作(拉伸)只在最後一輪做;rd 第幾輪、k 這輪的第幾個、kn 這輪共幾個
+  function pack(p, o) { const { round, rest, gap } = packSet(o), ex = []; for (let r = 1; r <= round; r++) { const l = p.ex.filter(e => !e.last || r === round); l.forEach((e, i) => ex.push({ ...e, rest: i === l.length - 1 ? gap : rest, rd: r, k: i + 1, kn: l.length })); } return { pk: p.pk, n: p.n, round, ex }; }
   // 大約幾分鐘:算次數的一次抓 3 秒,最後一個動作後面不休息
   const mins = p => { const l = steps(p); return Math.round(l.reduce((a, q, i) => { const e = p.ex[q.x], s = e.sets[q.i]; return a + (s.sec || s.reps * 3) + (i < l.length - 1 ? e.rest : 0); }, READY) / 60); };
-  // 這週(週一開始)有幾天做完整份套餐
+  // 這週(週一開始)有幾天做完套餐,做完一輪的組數就算
   function week(log, p, now) { const d = new Date(now), from = +new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7), all = steps(p).length; return new Set(log.filter(x => x.pk === p.pk && x.at >= from && x.at <= now && x.sets >= all).map(x => new Date(x.at).toDateString())).size; }
   const mmss = ms => { const s = Math.ceil(ms / 1000 - .02); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   // 音軌(WAV,單聲道 8 位元):安靜 sec 秒,最後 3 秒各一聲短音,時間到響三聲。整段交給系統播放,鎖定螢幕也會準時響
@@ -60,5 +64,5 @@ const WK = (() => {
   const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
   // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
   function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
-  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, mins, week, mmss, wav, notes, chime, RATE, TAIL };
+  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, mins, week, mmss, wav, notes, chime, RATE, TAIL };
 })();
