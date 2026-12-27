@@ -26,8 +26,8 @@
   function unlock() { session("ambient"); try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); live = true; } catch (_) {} }
   let soon = [];                                                      // 排好但還沒響的提示音
   const hush = () => { soon.forEach(o => { try { o.stop(); } catch (_) {} }); soon = []; };
-  function queue() { hush(); const r = D.run; if (!ctx || D.set.lock || !D.set.snd || !r || r.ph !== "rest" || r.left != null) return; const s = WK.remain(r, now()) / 1000; soon = WK.notes().filter(q => s + q[0] >= 0).map(([t, d, f]) => tone(s + t, d, f)); }
-  function tone(t, d, f) { const o = ctx.createOscillator(), g = ctx.createGain(), s = ctx.currentTime + t; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.7, s + .01); g.gain.setValueAtTime(.7, s + d - .03); g.gain.linearRampToValueAtTime(0, s + d); o.connect(g).connect(ctx.destination); o.start(s); o.stop(s + d); return o; }
+  function queue() { hush(); const r = D.run; if (!ctx || D.set.lock || !D.set.snd || !r || r.ph !== "rest" || r.left != null) return; const s = WK.remain(r, now()) / 1000; soon = WK.notes().filter(q => s + q[0] >= 0).map(q => tone(s + q[0], q)); }
+  function tone(t, q) { const l = WK.chime(q, ctx.sampleRate), u = ctx.createBuffer(1, l.length, ctx.sampleRate), o = ctx.createBufferSource(); u.getChannelData(0).set(l); o.buffer = u; o.connect(ctx.destination); o.start(ctx.currentTime + t); return o; }
   async function screenOn() { const want = D.run && D.run.ph !== "done" && !D.set.lock && document.visibilityState === "visible"; try { if (want && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch (_) { wake = null; } }
   // 鎖定畫面上的文字、進度條和按鈕
   const MS = navigator.mediaSession;
@@ -116,7 +116,7 @@
   ["snd", "snd2"].forEach(k => $(k).addEventListener("change", e => setSnd(e.target.checked)));
   $("lock").addEventListener("change", e => { D.set.lock = e.target.checked; redraw(); });
   document.querySelectorAll("[data-unit]").forEach(b => b.addEventListener("click", () => { D.set.unit = b.dataset.unit; redraw(); }));
-  $("try").addEventListener("click", () => { unlock(); if (!ctx) return; WK.notes().filter(q => q[0] >= 0).forEach(q => tone(...q)); });
+  $("try").addEventListener("click", () => { unlock(); if (!ctx) return; WK.notes().filter(q => q[0] >= 0).forEach(q => tone(q[0], q)); });
   $("start").addEventListener("click", () => { D.run = WK.start(plan(), now()); save(); sync(); draw(); scrollTo(0, 0); $("runMain").focus({ preventScroll: true }); });
   $("wake").addEventListener("click", () => { sync(); draw(); });
   drawEdit(); tick(); draw();

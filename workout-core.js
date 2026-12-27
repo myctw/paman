@@ -40,9 +40,11 @@ const WK = (() => {
   function wav(sec, beep) {
     const n = Math.round((sec + (beep == null ? 0 : TAIL)) * RATE), b = new Uint8Array(44 + n), v = new DataView(b.buffer), str = (o, s) => [...s].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
     str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, RATE, true); v.setUint32(28, RATE, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
-    if (beep) notes().forEach(([t, d, f]) => { const s = Math.round((sec + t) * RATE), len = d * RATE; if (s >= 0) for (let i = 0; i < len && s + i < n; i++) b[44 + s + i] = 128 + Math.round(118 * Math.min(1, i / 60, (len - i) / 200) * Math.sin(2 * Math.PI * f * i / RATE)); });
+    if (beep) { const T = new Float32Array(Math.ceil((TAIL + 3) * RATE)); notes().forEach(q => { const o = Math.round((3 + q[0]) * RATE); chime(q, RATE).forEach((x, i) => { if (o + i < T.length) T[o + i] += x; }); }); const o = Math.round((sec - 3) * RATE); T.forEach((x, i) => { if (o + i >= 0 && o + i < n) b[44 + o + i] = 128 + Math.round(120 * Math.max(-1, Math.min(1, x))); }); }
     return b;
   }
-  const notes = () => [[-3, .12, 880], [-2, .12, 880], [-1, .12, 880], [0, .22, 1319], [.32, .22, 1319], [.64, .6, 1760]];   // 相對於時間到的秒數、長度、音高
-  return { LIM, num, text, newEx, sample, clean, steps, start, at, done, finish, record, span, years, months, remain, go, pause, resume, add, back, total, mmss, wav, notes, RATE, TAIL };
+  const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
+  // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
+  function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
+  return { LIM, num, text, newEx, sample, clean, steps, start, at, done, finish, record, span, years, months, remain, go, pause, resume, add, back, total, mmss, wav, notes, chime, RATE, TAIL };
 })();
