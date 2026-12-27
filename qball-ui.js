@@ -496,6 +496,7 @@
     ["比賽累積經驗升級", ["上場的球員都有經驗，最高 10 級。", "贏球和完成任務會拿到球隊經驗，可以分給任何球員。"]],
     ["三張同稀有度、同星數的卡可以升一星", ["最高五星，每顆星都會加能力。", "當材料的卡會消失，練過的經驗退回球隊經驗。", "不想被用掉的卡，記得先鎖定。"]],
     ["同隊球員越多，能力越高", [`每多一位同隊的隊友，能力 +${((QC.synergy(2) - 1) * 100).toFixed(1)}%。`, `11 人都同隊是 +${((QC.synergy(11) - 1) * 100).toFixed(0)}%。`]],
+    ["投手和捕手是專門的位置", ["投手只能投球，捕手的位置只有捕手能站。", "捕手看重守備：守備好，盜壘抓得到，也少漏接。", "捕手累得比較快，記得多養一位。"]],
     ["打者上場會累，記得輪流", [`每場積分賽體力 -${B.on}，捕手 -${B.C}，指定打擊 -${B.DH}。`, `沒上場 +${B.off}，休假 +${B.rest}，每週四早上 9:00 全部回滿。`, "體力 69 以下，每 10 點打擊、跑速、守備少 5%，最多 20%。", "體力 30 以下，狀態一定是差。", "練習戰、週末賽、好友對戰不會累。"]],
     ["先發投手投完要休息", [`休一場回到 ${E[2]}，兩場 ${E[1]}，三場全滿；沒休息只有 ${E[3]}。`, "養三位以上先發輪流最好，後援不受影響。", "先發沒恢復，開打前會建議換誰，按一下就換好。"]],
     ["投手在比賽中會越投越累", ["體力條剩一半，球速和控球開始掉。", "體力低的投手大約第二局就累，高的能撐完三局。", "累了可以換後援，一場只能換一次。", "抗壓高的投手，壘上有人、三壞球或落後時更穩。"]],
@@ -656,7 +657,7 @@
     const pow = h("div", { cls: "tpow" }), syn = h("div", { cls: "tsyn" }), head = h("div", { cls: "row lhead" }), list = h("div", { cls: "bench", tabindex: "-1" }), pan = h("div", { cls: "epan" }); dia.append(pow, syn);
     QC.SLOTS.forEach(k => { const b = slots[k] = h("button", { type: "button", "data-d": "s:" + k, style: `left:${SPOT[k][0]}%;top:${SPOT[k][1]}%`, onclick: () => { QM.snd("tap"); if (st.pick && cardOf(st.pick) && !QC.canPlay(P(cardOf(st.pick)), k)) st.pick = null; st.slot = st.slot === k && !st.pick ? null : k; sync(true); } }); dia.append(b); });
     const paint = () => { const a = list.scrollTop - 160, z = list.scrollTop + 480; order.forEach((c, i) => { const y = Math.floor(i / cols) * ROW, e = els[c.id]; if (y + CH > a && y < z && !e.done) { e.done = 1; e.prepend(canvas(CW, CH, x => paintCard(x, c, CW))); } }); }; list.addEventListener("scroll", () => { st.top = list.scrollTop; paint(); });
-    const put = (slot, id) => { const c = cardOf(id), old = cardOf(sv.line[slot]), from = slotOf(id); if (!c) return; if (c.r) return toast(resting(c)); if (from === slot) return; if (change(() => QC.setSlot(sv, slot, id), from ? `${P(c).tag} 換到${SHORT[slot]}` : `${P(c).tag} 上場，守${SHORT[slot]}`.replace("守先發", "擔任先發").replace("守後援", "擔任後援").replace("守指定", "擔任指定打擊"))) { st.slot = st.pick = null; sync(true); const e = slots[slot]; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); } };
+    const put = (slot, id) => { const c = cardOf(id), old = cardOf(sv.line[slot]), from = slotOf(id); if (!c) return; if (c.r) return toast(resting(c)); if (from === slot) return; if (slot === "C" && !QC.canPlay(P(c), slot)) return toast("捕手的位置只有捕手能站"); if (change(() => QC.setSlot(sv, slot, id), from ? `${P(c).tag} 換到${SHORT[slot]}` : `${P(c).tag} 上場，守${SHORT[slot]}`.replace("守先發", "擔任先發").replace("守後援", "擔任後援").replace("守指定", "擔任指定打擊"))) { st.slot = st.pick = null; sync(true); const e = slots[slot]; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); } };
     function sync(top) {
       const L = QC.lineCards(sv), slot = st.slot, pk = st.pick && cardOf(st.pick), cnt = QC.TEAMS.map((_, i) => QC.mates(L, i)), best = cnt.indexOf(Math.max(...cnt)), act = dragging || (pk && !slot ? pk : null);
       pow.replaceChildren(h("span", {}, "戰力"), h("b", {}, QC.lineScore(sv))); syn.replaceChildren(h("span", {}, `${QC.TEAMS[best].s} ${cnt[best]} 人`), h("b", {}, `+${((QC.synergy(cnt[best]) - 1) * 100).toFixed(1)}%`));
@@ -687,7 +688,7 @@
       can: d => { const c = get(d); if (c && c.r) toast(resting(c)); return !!c && !c.r; }, ghost: d => { const c = get(d); return canvas(92, 129, x => paintCard(x, c, 92)); }, start: d => { dragging = get(d); QM.snd("tap"); mark(); }, end: () => { dragging = null; mark(); },
       ok: (a, b) => { const c = get(a); if (b[0] === "s") return QC.canPlay(P(c), b.slice(2)); return a[0] === "s" && !!get(b) && !get(b).r && QC.canPlay(P(get(b)), a.slice(2)); }, drop: (a, b) => b[0] === "s" ? put(b.slice(2), get(a).id) : put(a.slice(2), get(b).id)
     });
-    function mark() { const n = pan.querySelector(".note"); if (n && dragging) n.textContent = P(dragging).pos === "P" ? "放到「先發」或「後援」" : "白框是擅長的位置，虛線會讓守備變差"; if (!dragging) sync(); QC.SLOTS.forEach(k => { const b = slots[k], can = dragging && QC.canPlay(P(dragging), k); b.classList.remove("fit", "meh", "no"); if (dragging) b.classList.add(can ? isPit(k) || QC.posFit(P(dragging), k) === 1 ? "fit" : "meh" : "no"); }); }
+    function mark() { const n = pan.querySelector(".note"); if (n && dragging) n.textContent = P(dragging).pos === "P" ? "放到「先發」或「後援」" : P(dragging).pos === "C" ? "放到「捕手」或「指定」" : "白框是擅長的位置，虛線會讓守備變差"; if (!dragging) sync(); QC.SLOTS.forEach(k => { const b = slots[k], can = dragging && QC.canPlay(P(dragging), k); b.classList.remove("fit", "meh", "no"); if (dragging) b.classList.add(can ? isPit(k) || QC.posFit(P(dragging), k) === 1 ? "fit" : "meh" : "no"); }); }
     setTimeout(() => { if (list.isConnected) { list.scrollTop = st.top || 0; paint(); } }, 0); sync(); return root;
   }
   // 主畫面要讓哪五個球員站台:把右邊的球員拖到左邊的位置,位置之間也能互拖;也可以點球員再點位置
