@@ -3,19 +3,19 @@
   "short_name": "徒手動作查詢",
   "description": "看圖學徒手健身動作：做法、肌群、注意事項和常見錯誤。",
   "lang": "zh-Hant",
-  "start_url": "./moves.html",
+  "start_url": "./fitness.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#d9f2ff",
   "theme_color": "#ff7a6b",
   "icons": [
     {
-      "src": "icons/moves-192.png",
+      "src": "icons/fitness-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icons/moves-512.png",
+      "src": "icons/fitness-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

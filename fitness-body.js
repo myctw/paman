@@ -1,6 +1,6 @@
 // 徒手動作圖的人體:照成年男性的平均比例(身高 180,單位是公分)算出骨架,再畫外形和肌肉,輸出 SVG 字串。
 // 骨頭長度固定,手腳用反向運動學固定在地面上;肌肉記在「沿著骨頭的位置 d、前後位置 u(-1 背面、1 正面)」,會跟著姿勢移動。
-// 不碰畫面,測試:node scripts/test-moves.cjs
+// 不碰畫面,測試:node scripts/test-fitness.cjs
 const MB = (() => {
   const LEN = { shank: 44, thigh: 44, spine: 57, neck: 10, upper: 33.5, fore: 26, hand: 18, ankle: 7, ball: 13.5, sh: 50 }, rad = a => a * Math.PI / 180;
   const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], len = a => Math.hypot(a[0], a[1]), mix = (a, b, t) => a + (b - a) * t, rot = (p, a) => { const c = Math.cos(rad(a)), s = Math.sin(rad(a)); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; };

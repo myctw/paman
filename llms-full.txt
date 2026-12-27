@@ -284,7 +284,7 @@ Yes, in this device's browser. Nothing is uploaded.
 
 ## 徒手動作查詢 (Bodyweight Exercise Guide)
 
-網址 / URL: https://tools.myctw.cc/moves.html
+網址 / URL: https://tools.myctw.cc/fitness.html
 
 免費的徒手健身動作圖解：伏地挺身、深蹲、棒式、臀橋、引體向上等 25 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。
 

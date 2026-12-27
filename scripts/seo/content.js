@@ -268,7 +268,7 @@ export const PAGES = [
   }
 },
 {
-  file: "moves.html", id: "moves", type: "WebApplication", cat: "HealthApplication", icon: "icons/moves-512.png", zhOnly: true, updated: "2026-12-27",
+  file: "fitness.html", id: "fitness", type: "WebApplication", cat: "HealthApplication", icon: "icons/fitness-512.png", zhOnly: true, updated: "2026-12-27",
   name: "徒手動作查詢", en: "Bodyweight Exercise Guide",
   title: "徒手動作查詢｜25 個徒手健身動作圖解，肌群、做法和注意事項",
   desc: "免費的徒手健身動作圖解：伏地挺身、深蹲、棒式、臀橋、引體向上等 25 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。",

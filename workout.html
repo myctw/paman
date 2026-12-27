@@ -48,7 +48,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261222">
-<link rel="stylesheet" href="moves.css?v=2">
+<link rel="stylesheet" href="fitness.css?v=1">
 <style>
 [hidden]{display:none!important}
 .wrap{max-width:760px}
@@ -157,7 +157,7 @@ body:not([data-tab=mine]) .about{display:none}#logs{list-style:none;margin:10px 
     <a href="index.html" data-i18n="nav.fx">匯率計算機</a>
     <a href="hourglass.html" data-i18n="nav.hourglass">時間沙漏</a>
     <a href="workout.html" aria-current="page" data-i18n="nav.workout">健身計時器</a>
-    <a href="moves.html" data-i18n="nav.moves">徒手動作查詢</a>
+    <a href="fitness.html" data-i18n="nav.moves">徒手動作查詢</a>
     <a href="units.html" data-i18n="nav.units">單位轉換</a>
     <a href="split.html" data-i18n="nav.split">分帳達人</a>
     <a href="unitprice.html" data-i18n="nav.unitprice">比價單價王</a>
@@ -197,7 +197,7 @@ body:not([data-tab=mine]) .about{display:none}#logs{list-style:none;margin:10px 
     <div class="pl"><div><label for="pname">課表名稱</label><input type="text" id="pname" maxlength="24" autocomplete="off"></div><button type="button" class="wb" id="pdel">刪除課表</button></div>
     <div id="list"></div>
     <button type="button" class="wb" id="addex">＋ 加動作</button>
-    <a class="wb" id="mv" href="moves.html">查徒手動作的做法</a>
+    <a class="wb" id="mv" href="fitness.html">查徒手動作的做法</a>
     <div class="startbar" id="startbar"><span id="cnt"></span><button type="button" id="start">開始訓練</button></div>
     </div>
     <datalist id="moves"><option value="槓鈴臥推"><option value="啞鈴臥推"><option value="上斜臥推"><option value="伏地挺身"><option value="深蹲"><option value="前蹲舉"><option value="腿推"><option value="弓箭步"><option value="硬舉"><option value="羅馬尼亞硬舉"><option value="臀推"><option value="引體向上"><option value="滑輪下拉"><option value="槓鈴划船"><option value="啞鈴划船"><option value="坐姿划船"><option value="肩推"><option value="側平舉"><option value="二頭彎舉"><option value="三頭下壓"><option value="腿後彎舉"><option value="腿伸展"><option value="提踵"><option value="跪姿伏地挺身"><option value="派克伏地挺身"><option value="椅子撐體"><option value="徒手深蹲"><option value="後跨弓箭步"><option value="保加利亞分腿蹲"><option value="臀橋"><option value="捲腹"><option value="仰臥抬腿"><option value="死蟲式"><option value="鳥狗式"><option value="俯臥超人式"><option value="仰臥起坐"></datalist>
@@ -234,14 +234,14 @@ body:not([data-tab=mine]) .about{display:none}#logs{list-style:none;margin:10px 
   </footer>
 </div>
 </div>
-<nav class="tabbar" id="tabbar" aria-label="健身功能"><a href="#mine" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5a1.5 1.5 0 0 0-1.5 1.5v13a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H15M9 3h6v3.5H9zM8.8 11.5h6.4M8.8 15.8h6.4"/></svg>我的課表</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5M6.5 7v10M17.5 7v10M21 9.5v5M6.5 12h11"/></svg>運動課表</a><a href="moves.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM4.5 10.2h15M12 10.2v5M12 15l-3.6 6M12 15l3.6 6"/></svg>徒手動作</a><a href="#stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9"/></svg>統計</a><a href="#set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9M15.7 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8.2 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>設定</a></nav>
+<nav class="tabbar" id="tabbar" aria-label="健身功能"><a href="#mine" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5a1.5 1.5 0 0 0-1.5 1.5v13a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H15M9 3h6v3.5H9zM8.8 11.5h6.4M8.8 15.8h6.4"/></svg>我的課表</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5M6.5 7v10M17.5 7v10M21 9.5v5M6.5 12h11"/></svg>運動課表</a><a href="fitness.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM4.5 10.2h15M12 10.2v5M12 15l-3.6 6M12 15l3.6 6"/></svg>徒手動作</a><a href="#stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9"/></svg>統計</a><a href="#set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9M15.7 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8.2 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>設定</a></nav>
 
 <script src="common.js?v=20261222"></script>
-<script src="workout-core.js?v=2"></script>
-<script src="moves-body.js?v=1"></script>
-<script src="moves-data.js?v=1"></script>
-<script src="moves-play.js?v=1"></script>
-<script src="workout-app.js?v=2"></script>
+<script src="workout-core.js?v=3"></script>
+<script src="fitness-body.js?v=1"></script>
+<script src="fitness-data.js?v=1"></script>
+<script src="fitness-play.js?v=1"></script>
+<script src="workout-app.js?v=3"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ac358c83eee140fe873f9148459ec28c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

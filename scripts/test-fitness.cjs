@@ -1,5 +1,5 @@
-// 徒手動作圖的檢查:骨頭長度、關節角度、有沒有穿過地面、手腳有沒有滑動、站著的重心。node scripts/test-moves.cjs
-const fs = require("fs"), path = require("path"), rd = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), { MB, MV } = new Function(rd("moves-body.js") + rd("moves-data.js") + ";return { MB, MV }")(); let bad = 0, n = 0; const ok = (c, m, x) => { n++; if (!c) { bad++; console.log("✗ " + m, x === undefined ? "" : JSON.stringify(x)); } };
+// 徒手動作圖的檢查:骨頭長度、關節角度、有沒有穿過地面、手腳有沒有滑動、站著的重心。node scripts/test-fitness.cjs
+const fs = require("fs"), path = require("path"), rd = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8"), { MB, MV } = new Function(rd("fitness-body.js") + rd("fitness-data.js") + ";return { MB, MV }")(); let bad = 0, n = 0; const ok = (c, m, x) => { n++; if (!c) { bad++; console.log("✗ " + m, x === undefined ? "" : JSON.stringify(x)); } };
 const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), ang = (a, b, c) => { const u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]]; return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v)))) * 180 / Math.PI; }, L = MB.LEN, near = (a, b, e = .3) => Math.abs(a - b) <= e;
 const lowest = s => { let y = 1e9; for (const m of s.matchAll(/d="([^"]+)"/g)) for (const q of m[1].matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) y = Math.min(y, -q[2]); return y; }, seen = new Set(), feet = ["squat", "calf-raise", "reverse-lunge", "split-squat"];
 MV.list.forEach(x => {

@@ -1,4 +1,4 @@
-// 徒手動作圖的外框、縮圖和播放器,徒手動作查詢和健身計時器共用。圖在 moves-body.js、內容在 moves-data.js
+// 徒手動作圖的外框、縮圖和播放器,徒手動作查詢和健身計時器共用。圖在 fitness-body.js、內容在 fitness-data.js
 const MP = (() => {
   const h = (t, a = {}, ...k) => { const e = document.createElement(t); Object.entries(a).forEach(([n, v]) => { if (n === "onclick") e.addEventListener("click", v); else e.setAttribute(n, v); }); e.append(...k.flat()); return e; };
   const still = matchMedia("(prefers-reduced-motion:reduce)").matches, on = x => ({ ...Object.fromEntries(x.m2.map(k => [k, 2])), ...Object.fromEntries(x.m1.map(k => [k, 1])) });
