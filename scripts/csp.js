@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const ROOT = new URL("../", import.meta.url), MARK = "<!-- csp(由 scripts/csp.js 產生) -->";
-const FIREBASE = /account\.js|split-app\.js|up-app\.js|hsr-app\.js|duel\/main\.js|qball-ui\.js|split-config\.js/;   // 這一頁會用到登入、雲端
+const FIREBASE = /account\.js|split-app\.js|up-app\.js|hsr-app\.js|duel\/main\.js|qball-ui\.js|workout-app\.js|split-config\.js/;   // 這一頁會用到登入、雲端
 const WEB3 = "https://api.web3forms.com";                              // 意見回饋寄信
 
 export function policy(html) {

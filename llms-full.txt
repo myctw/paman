@@ -227,20 +227,21 @@ Averages: a year is 365.2425 days and a month is 30.436875 days.
 
 網址 / URL: https://tools.myctw.cc/workout.html
 
-免費的健身組間休息計時器：自訂每個動作的重量、次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。
+免費的健身組間休息計時器：自訂每個動作的次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。
 
 ### 中文說明
 
-先把今天要做的動作、重量、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。
+先把今天要做的動作、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。
 
 - 每個動作可以設定不同的休息秒數
-- 每一組可以設定不同的重量和次數，單位可選公斤或磅
+- 每一組可以設定不同的次數
+- 註冊後可以記錄每組重量，單位可選公斤或磅
 - 最後 3 秒倒數，時間到響三聲，聲音可以關閉
 - 休息中可以加減 15 秒、暫停或跳過
 - 打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步
-- 記錄每次訓練的日期、開始時間、總運動時間、組數和總重量
+- 記錄每次訓練的日期、開始時間、總運動時間和組數
 - 統計每月、每年運動幾次
-- 可以存好幾份課表，例如胸日、背日、腿日
+- 沒註冊可以存 3 份課表，註冊後最多 12 份
 
 **鎖定螢幕後還會提醒嗎？**
 會，請先打開「鎖定畫面計時」。倒數會像音樂一樣顯示在鎖定畫面上，時間到會響，但是正在播放的音樂會暫停。
@@ -249,19 +250,23 @@ Averages: a year is 365.2425 days and a month is 30.436875 days.
 可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。
 
 **關掉網頁後，課表和紀錄還在嗎？**
-還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳。
+還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳，換裝置要重新設定。
+
+**一定要註冊嗎？**
+不用。計時、課表和訓練紀錄都可以直接用。註冊免費，用 Google 帳號登入，可以多記錄每組重量，課表從 3 份增加到 12 份。
 
 ### English
 
-Plan your exercises with weight, reps and sets, then follow them one by one. After each set the rest timer starts, and a sound tells you when to begin the next set. The interface is in Traditional Chinese.
+Plan your exercises with reps and sets, then follow them one by one. After each set the rest timer starts, and a sound tells you when to begin the next set. The interface is in Traditional Chinese.
 
 - A separate rest time for each exercise
-- Different weight and reps for every set, in kg or lb
+- Different reps for every set
+- Weight for every set, in kg or lb, after a free sign-up
 - A three-second countdown and a finishing sound that can be turned off
 - Add or remove 15 seconds, pause or skip a rest
 - Optional countdown on the phone's lock screen
-- Logs the date, start time, duration, sets and volume of each workout, with monthly and yearly counts
-- Save several workout plans
+- Logs the date, start time, duration and sets of each workout, with monthly and yearly counts
+- Save 3 workout plans, or 12 after a free sign-up
 
 **Does it work when the screen is locked?**
 Yes. Turn on the lock screen option and the countdown appears like a music player, with a sound at the end. Other music is paused in this mode.

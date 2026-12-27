@@ -1,6 +1,6 @@
 // 健身計時器的計算:課表、進度、提示音音軌。不碰畫面,測試:node scripts/test-workout.cjs
 const WK = (() => {
-  const LIM = { rest: [5, 900], kg: [0, 999], reps: [1, 999], sets: 20, ex: 30, plans: 12, name: 24, log: 3000 };
+  const LIM = { rest: [5, 900], kg: [0, 999], reps: [1, 999], sets: 20, ex: 30, plans: 12, free: 3, name: 24, log: 3000 };
   const num = (v, [lo, hi], d, dec) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, dec ? Math.round(n * 100) / 100 : Math.round(n))) : d; };
   const text = (v, d) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, LIM.name) || d;
   const newEx = (n = "", rest = 90) => ({ n, rest, sets: [1, 2, 3].map(() => ({ kg: 0, reps: 10 })) });
@@ -12,6 +12,8 @@ const WK = (() => {
     const log = arr(d.log).filter(x => x && x.at > 0 && x.fin >= x.at).slice(0, LIM.log).map(x => ({ n: text(x.n, "課表"), at: +x.at, fin: +x.fin, sets: num(x.sets, [0, 9999], 0), kg: num(x.kg, [0, 1e9], 0), unit: x.unit === "lb" ? "lb" : "kg" }));
     return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg" }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
   }
+  // 沒註冊:最多 LIM.free 份課表,不能記重量(已經存的不會刪,註冊後就回來)
+  const max = reg => reg ? LIM.plans : LIM.free, lite = p => ({ ...p, ex: p.ex.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, kg: 0 })) })) });
   const steps = p => p.ex.flatMap((e, x) => e.sets.map((s, i) => ({ x, i })));
   // 進度:i 做到第幾組;ph:work 做組、rest 休息、done 結束;end 休息結束的時間,left 暫停時剩幾毫秒
   const start = (p, now) => ({ plan: JSON.parse(JSON.stringify(p)), i: 0, ph: "work", at: now, end: 0, all: 0, left: null });
@@ -46,5 +48,5 @@ const WK = (() => {
   const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
   // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
   function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
-  return { LIM, num, text, newEx, sample, clean, steps, start, at, done, finish, record, span, years, months, remain, go, pause, resume, add, back, total, mmss, wav, notes, chime, RATE, TAIL };
+  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, pause, resume, add, back, total, mmss, wav, notes, chime, RATE, TAIL };
 })();

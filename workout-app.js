@@ -4,8 +4,10 @@
   const h = (t, a = {}, ...k) => { const e = document.createElement(t); Object.entries(a).forEach(([n, v]) => { if (v == null || v === false) return; if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else if (n === "value") e.value = v; else e.setAttribute(n, v === true ? "" : v); }); e.append(...k.flat().filter(x => x != null && x !== false)); return e; };
   const SVG = { up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", x: "M6 6l12 12M18 6L6 18" }, icon = k => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", SVG[k]); s.append(p); return s; };
   let D; try { D = WK.clean(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (_) { D = WK.clean(null); }
+  // 註冊:用 Google 登入,全站同一個帳號(account.js)。上次的結果先記著,沒網路時照舊
+  let reg = false, who = "", A = null; try { reg = localStorage.getItem("workoutReg") === "1"; } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) {} };
-  const plan = () => D.plans[D.cur], weight = kg => kg ? `${kg} ${D.set.unit === "lb" ? "磅" : "公斤"}` : "徒手", goal = s => `${weight(s.kg)} × ${s.reps} 次`, exName = e => e.n || "沒有名稱的動作";
+  const plan = () => D.plans[D.cur], weight = kg => kg ? `${kg} ${D.set.unit === "lb" ? "磅" : "公斤"}` : "徒手", goal = s => (reg ? weight(s.kg) + " × " : "") + `${s.reps} 次`, exName = e => e.n || "沒有名稱的動作";
 
   // ---------- 聲音 ----------
   // 鎖定畫面模式:整段休息做成一段音軌,交給 <audio> 播放,系統會把它當成音樂,鎖定時也不會停,鎖定畫面看得到倒數。
@@ -66,7 +68,7 @@
     const r = D.run; $("edit").hidden = !!r; $("run").hidden = !r; $("startbar").hidden = !!r; document.body.classList.toggle("training", !!r && r.ph !== "done"); if (!r) { ending = false; return; }
     const ph = r.ph, m = $("runMain"); $("since").textContent = clk(r.at); $("total").textContent = WK.span((r.fin || now()) - r.at); $("times").hidden = ph === "done"; $("run").dataset.ph = ph; drawNote();
     if (ph === "done") {
-      const l = r.n, kg = Math.round(WK.total(r.plan, l)); $("ring").hidden = true; $("phase").textContent = l === WK.steps(r.plan).length ? "訓練完成" : "訓練結束";
+      const l = r.n, kg = reg ? Math.round(WK.total(r.plan, l)) : 0; $("ring").hidden = true; $("phase").textContent = l === WK.steps(r.plan).length ? "訓練完成" : "訓練結束";
       m.replaceChildren(h("h2", {}, r.plan.n), h("dl", { class: "sum" }, [["總運動時間", WK.span(r.fin - r.at)], ["開始", clk(r.at)], ["結束", clk(r.fin)], ["組數", l + " 組"], kg ? ["總重量", `${kg.toLocaleString("zh-TW")} ${D.set.unit === "lb" ? "磅" : "公斤"}`] : null].filter(Boolean).map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))))); $("dots").replaceChildren(); $("nextup").textContent = "";
       return $("ctl").replaceChildren(btn("回到課表", () => { D.run = null; save(); sync(); draw(); drawEdit(); }, "pri"));
     }
@@ -87,7 +89,7 @@
     $("ysum").replaceChildren(...[["全年總時間", long(y.ms)], ["平均一次", long(y.ms / y.n)]].map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))));
     $("chart").setAttribute("aria-label", `${vy} 年每月運動次數`); $("chart").replaceChildren(...M.map((q, i) => { const bar = h("i"); bar.style.height = q.n ? Math.max(5, q.n / top * 100) + "%" : "0"; return h("button", { type: "button", "aria-pressed": String(i === vm), "aria-label": `${i + 1} 月 ${q.n} 次`, title: q.n ? `${i + 1} 月：${q.n} 次，${long(q.ms)}` : null, disabled: !q.n, onclick: () => { vm = i; drawLog(); } }, h("span", { class: "col" }, q.n ? h("b", {}, q.n) : null, bar), h("small", {}, i + 1)); }));
     $("mttl").textContent = `${vm + 1} 月，${M[vm].n} 次，共 ${long(M[vm].ms)}`;
-    $("logs").replaceChildren(...D.log.map((x, i) => [x, i]).filter(([x]) => { const d = new Date(x.at); return d.getFullYear() === vy && d.getMonth() === vm; }).map(([x, i]) => h("li", {}, h("div", {}, h("b", {}, x.n), h("small", {}, `${day(x.at)} ${clk(x.at)} 開始`), h("small", {}, `${x.sets} 組` + (x.kg ? `，總重量 ${x.kg.toLocaleString("zh-TW")} ${x.unit === "lb" ? "磅" : "公斤"}` : ""))), h("strong", {}, WK.span(x.fin - x.at)), mini("x", "刪除這筆紀錄", () => { D.log.splice(i, 1); redraw(); undo("刪除了一筆紀錄", () => { D.log.splice(i, 0, x); redraw(); }); }))));
+    $("logs").replaceChildren(...D.log.map((x, i) => [x, i]).filter(([x]) => { const d = new Date(x.at); return d.getFullYear() === vy && d.getMonth() === vm; }).map(([x, i]) => h("li", {}, h("div", {}, h("b", {}, x.n), h("small", {}, `${day(x.at)} ${clk(x.at)} 開始`), h("small", {}, `${x.sets} 組` + (reg && x.kg ? `，總重量 ${x.kg.toLocaleString("zh-TW")} ${x.unit === "lb" ? "磅" : "公斤"}` : ""))), h("strong", {}, WK.span(x.fin - x.at)), mini("x", "刪除這筆紀錄", () => { D.log.splice(i, 1); redraw(); undo("刪除了一筆紀錄", () => { D.log.splice(i, 0, x); redraw(); }); }))));
   }
   let ending = false, endT = 0;
 
@@ -96,15 +98,15 @@
   const redraw = () => { save(); drawEdit(); };
   function field(v, lim, label, set, dec) { const e = h("input", { type: "number", inputmode: dec ? "decimal" : "numeric", min: lim[0], max: lim[1], step: dec ? "any" : 1, value: v, "aria-label": label, onfocus: () => e.select(), onchange: () => { const n = WK.num(e.value, lim, v, dec); e.value = v = n; set(n); save(); count(); } }); return e; }
   function drawEdit() {
-    const p = plan(); $("tabs").replaceChildren(...D.plans.map((x, i) => h("button", { type: "button", "aria-pressed": String(i === D.cur), onclick: () => { D.cur = i; redraw(); } }, x.n)), D.plans.length < WK.LIM.plans ? h("button", { type: "button", class: "new", onclick: () => { D.plans.push({ n: "課表 " + (D.plans.length + 1), ex: [WK.newEx()] }); D.cur = D.plans.length - 1; redraw(); $("pname").focus(); $("pname").select(); } }, "＋ 新課表") : "");
+    const cap = WK.max(reg); if (D.cur >= cap) D.cur = 0; const p = plan(); $("tabs").replaceChildren(...D.plans.map((x, i) => h("button", { type: "button", class: i < cap ? null : "off", "aria-pressed": String(i === D.cur), "aria-label": i < cap ? null : x.n + "，註冊後才能使用", onclick: () => { if (i >= cap) return ask(); D.cur = i; redraw(); } }, x.n)), D.plans.length < WK.LIM.plans ? h("button", { type: "button", class: "new", onclick: () => { if (D.plans.length >= cap) return ask(); D.plans.push({ n: "課表 " + (D.plans.length + 1), ex: [WK.newEx()] }); D.cur = D.plans.length - 1; redraw(); $("pname").focus(); $("pname").select(); } }, "＋ 新課表") : "");
     $("pname").value = p.n; $("pdel").hidden = D.plans.length < 2;
     $("list").replaceChildren(...p.ex.map((e, x) => {
       const label = () => exName(e), rest = field(e.rest, WK.LIM.rest, "組間休息秒數", n => { e.rest = n; }), step = d => { e.rest = WK.num(e.rest + d, WK.LIM.rest, 90); rest.value = e.rest; save(); };
       return h("section", { class: "card ex", "aria-label": label() }, h("div", { class: "exh" }, h("input", { type: "text", class: "nm", list: "moves", maxlength: WK.LIM.name, placeholder: "動作名稱，例如：深蹲", "aria-label": "動作名稱", value: e.n, autocomplete: "off", oninput: ev => { e.n = WK.text(ev.target.value, ""); save(); } }), mini("up", "往上移", () => { p.ex.splice(x - 1, 0, ...p.ex.splice(x, 1)); redraw(); }, !x), mini("down", "往下移", () => { p.ex.splice(x + 1, 0, ...p.ex.splice(x, 1)); redraw(); }, x === p.ex.length - 1), mini("x", "刪除這個動作", () => { const o = p.ex.splice(x, 1); redraw(); undo(`刪除了${label()}`, () => { p.ex.splice(x, 0, ...o); redraw(); }); })),
         h("div", { class: "rest" }, h("span", {}, "組間休息"), btn("−", () => step(-15), "st", { "aria-label": "休息少 15 秒" }), rest, h("span", { class: "u" }, "秒"), btn("＋", () => step(15), "st", { "aria-label": "休息多 15 秒" })),
-        h("ol", { class: "sets" }, e.sets.map((s, i) => h("li", {}, h("b", {}, `第 ${i + 1} 組`), field(s.kg, WK.LIM.kg, `第 ${i + 1} 組重量`, n => { s.kg = n; }, true), h("span", { class: "u" }, D.set.unit === "lb" ? "磅" : "公斤"), h("span", { class: "u" }, "×"), field(s.reps, WK.LIM.reps, `第 ${i + 1} 組次數`, n => { s.reps = n; }), h("span", { class: "u" }, "次"), mini("x", `刪除第 ${i + 1} 組`, () => { e.sets.splice(i, 1); redraw(); }, e.sets.length < 2)))),
+        h("ol", { class: "sets" }, e.sets.map((s, i) => h("li", {}, h("b", {}, `第 ${i + 1} 組`), reg && [field(s.kg, WK.LIM.kg, `第 ${i + 1} 組重量`, n => { s.kg = n; }, true), h("span", { class: "u" }, D.set.unit === "lb" ? "磅" : "公斤"), h("span", { class: "u" }, "×")], field(s.reps, WK.LIM.reps, `第 ${i + 1} 組次數`, n => { s.reps = n; }), h("span", { class: "u" }, "次"), mini("x", `刪除第 ${i + 1} 組`, () => { e.sets.splice(i, 1); redraw(); }, e.sets.length < 2)))),
         btn("＋ 加一組", () => { e.sets.push({ ...e.sets[e.sets.length - 1] }); redraw(); }, "add", { disabled: e.sets.length >= WK.LIM.sets }));
-    })); $("addex").disabled = p.ex.length >= WK.LIM.ex; count(); drawLog();
+    })); $("addex").disabled = p.ex.length >= WK.LIM.ex; count(); drawLog(); $("unit").hidden = !reg; $("join").hidden = reg; $("me").hidden = !reg; $("who").textContent = who ? `已註冊：${who}` : "已註冊";
     $("snd").checked = $("snd2").checked = D.set.snd; $("lock").checked = D.set.lock; $("lockT").textContent = D.set.lock ? "鎖定螢幕也會倒數和提醒，但 Spotify 等音樂會被暫停。" : "關閉：跟 Spotify 等音樂一起播。訓練時螢幕會保持亮著，iPhone 請關掉靜音模式。"; document.querySelectorAll("[data-unit]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.unit === D.set.unit)));
   }
   function count() { const n = WK.steps(plan()).length; $("cnt").textContent = `${plan().ex.length} 個動作 ${n} 組`; $("start").disabled = !n; }
@@ -117,7 +119,19 @@
   $("lock").addEventListener("change", e => { D.set.lock = e.target.checked; redraw(); });
   document.querySelectorAll("[data-unit]").forEach(b => b.addEventListener("click", () => { D.set.unit = b.dataset.unit; redraw(); }));
   $("try").addEventListener("click", () => { unlock(); if (!ctx) return; WK.notes().filter(q => q[0] >= 0).forEach(q => tone(q[0], q)); });
-  $("start").addEventListener("click", () => { D.run = WK.start(plan(), now()); save(); sync(); draw(); scrollTo(0, 0); $("runMain").focus({ preventScroll: true }); });
+  $("start").addEventListener("click", () => { D.run = WK.start(reg ? plan() : WK.lite(plan()), now()); save(); sync(); draw(); scrollTo(0, 0); $("runMain").focus({ preventScroll: true }); });
   $("wake").addEventListener("click", () => { sync(); draw(); });
+
+  // ---------- 註冊 ----------
+  const ask = () => $("askd").showModal(), inApp = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|MicroMessenger|; wv\)/i.test(navigator.userAgent);
+  const setReg = (v, n) => { who = n || ""; const ch = v !== reg; reg = v; try { if (v) localStorage.setItem("workoutReg", "1"); else localStorage.removeItem("workoutReg"); } catch (_) {} drawEdit(); if (ch) draw(); };
+  const ready = import("./account.js?v=20261226").then(m => { A = m.default; A.onChange(s => { if (!s.user) return; const g = s.user.google, n = g ? s.user.name : ""; if (g !== reg || n !== who) setReg(g, n); }); return A.start(); }).catch(() => { A = null; });
+  async function join(e) {
+    const tell = (m, ms) => { $("askd").close(); window.toast(m, ms); };   // 視窗開著時提示會被蓋住,先關掉
+    if (inApp) return tell("這個 App 裡的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開。", 6000); const b = e.currentTarget; b.disabled = true;
+    try { if (!A) await ready; if (!A) throw 0; if (await A.linkGoogle()) tell("註冊完成，可以記錄重量了", 4000); } catch (_) { tell("登入沒有完成。請確認有網路，或改用 Safari、Chrome 打開再試一次。", 6000); } b.disabled = false;
+  }
+  document.querySelectorAll(".join").forEach(b => b.addEventListener("click", join)); $("askx").addEventListener("click", () => $("askd").close());
+  $("out").addEventListener("click", async e => { const b = e.currentTarget; b.disabled = true; try { if (!A) await ready; if (!A) throw 0; await A.signOut(); setReg(false); window.toast("已登出。重量和課表還留在這台裝置，再登入就能使用。", 5000); } catch (_) { window.toast("登出沒有完成，請確認有網路再試一次。", 5000); } b.disabled = false; });
   drawEdit(); tick(); draw();
 })();
