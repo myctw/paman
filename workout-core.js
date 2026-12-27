@@ -41,7 +41,7 @@ const WK = (() => {
   // 回上一組(按錯時用)
   const back = (r, now) => r.i && r.ph !== "done" ? go({ ...r, i: r.i - 1 }, now) : r;
   const total = (p, n) => steps(p).slice(0, n).reduce((a, q) => { const s = p.ex[q.x].sets[q.i]; return a + (s.sec ? 0 : s.kg * s.reps); }, 0);
-  // 套餐:n 名稱、w 一週幾次,ex 裡的 m 是 moves-data.js 的動作編號,flip 示範圖左右相反
+  // 套餐:n 名稱、w 一週幾次,ex 裡的 m 是 fitness-data.js 的動作編號,flip 示範圖左右相反
   const P = (n, m, v, o = {}) => ({ n, m, rest: 15, sets: [{ kg: 0, reps: 10, ...v }], ...o });
   const PACKS = [{ pk: "belly", n: "瘦肚子特餐", w: 3, ex: [P("平板支撐", "plank", { sec: 30 }), P("死蟲式", "dead-bug", { reps: 20 }, { note: "左右各 10 次" }), P("臀橋", "glute-bridge", { reps: 20 }), P("登山跑", "mountain-climber", { sec: 30 }), P("側橋（左邊）", "side-plank", { sec: 20 }), P("側橋（右邊）", "side-plank", { sec: 20 }, { flip: true }), P("拉伸", "cobra", { sec: 60 }, { last: true })] }];
   // 套餐可以調的:round 做幾輪、rest 動作之間休息幾秒、gap 每輪之間休息幾秒

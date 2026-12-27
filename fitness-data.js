@@ -1,4 +1,4 @@
-// 徒手動作查詢的資料。姿勢的寫法見 moves-body.js 的 solve / front;f 是關鍵姿勢,show 是要並排顯示的那幾個。
+// 徒手動作查詢的資料。姿勢的寫法見 fitness-body.js 的 solve / front;f 是關鍵姿勢,show 是要並排顯示的那幾個。
 // m1 主要肌群、m2 協同肌群;how 做法、tip 注意事項、err 常見錯誤
 const MV = (() => {
   const M = { pec: ["胸大肌", "Pectoralis major"], delt: ["三角肌", "Deltoid"], tri: ["肱三頭肌", "Triceps brachii"], bi: ["肱二頭肌", "Biceps brachii"], fore: ["前臂肌群", "Forearm muscles"], lat: ["背闊肌", "Latissimus dorsi"], trap: ["斜方肌", "Trapezius"], cuff: ["旋轉肌群", "Rotator cuff"], erec: ["豎脊肌", "Erector spinae"], abs: ["腹直肌", "Rectus abdominis"], obl: ["腹斜肌", "Obliques"], serr: ["前鋸肌", "Serratus anterior"], glut: ["臀大肌", "Gluteus maximus"], gmed: ["臀中肌", "Gluteus medius"], quad: ["股四頭肌", "Quadriceps"], ham: ["腿後肌群", "Hamstrings"], add: ["內收肌群", "Hip adductors"], calf: ["腓腸肌", "Gastrocnemius"], sol: ["比目魚肌", "Soleus"], tib: ["脛骨前肌", "Tibialis anterior"] };

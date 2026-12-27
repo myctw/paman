@@ -1,4 +1,4 @@
-// 徒手動作查詢的畫面。圖在 moves-body.js、內容在 moves-data.js
+// 徒手動作查詢的畫面。圖在 fitness-body.js、內容在 fitness-data.js
 (() => {
   const $ = id => document.getElementById(id), h = (t, a = {}, ...k) => { const e = document.createElement(t); Object.entries(a).forEach(([n, v]) => { if (v == null || v === false) return; if (n.startsWith("on")) e.addEventListener(n.slice(2), v); else if (n === "svg") e.innerHTML = v; else e.setAttribute(n, v === true ? "" : v); }); e.append(...k.flat().filter(x => x != null && x !== false)); return e; };
   const L = MV.list, { svg, on, thumb } = MP;

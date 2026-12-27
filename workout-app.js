@@ -136,7 +136,7 @@
 
   // ---------- 套餐和動作示範 ----------
   const move = e => MV.list.find(x => e.m ? x.id === e.m : x.zh === e.n || (x.aka || []).includes(e.n)); let show = null;
-  function demo(e) { const x = move(e); if (show) show.stop(); show = MP.player(x, { flip: e.flip }); $("demoT").textContent = exName(e); $("demoE").textContent = x.en; $("demoP").replaceChildren(...show.el); $("demoL").replaceChildren(...x.tip.map(t => h("li", {}, t))); $("demoA").href = "moves.html#" + x.id; $("demo").showModal(); $("demo").scrollTop = 0; }
+  function demo(e) { const x = move(e); if (show) show.stop(); show = MP.player(x, { flip: e.flip }); $("demoT").textContent = exName(e); $("demoE").textContent = x.en; $("demoP").replaceChildren(...show.el); $("demoL").replaceChildren(...x.tip.map(t => h("li", {}, t))); $("demoA").href = "fitness.html#" + x.id; $("demo").showModal(); $("demo").scrollTop = 0; }
   $("demo").addEventListener("close", () => { if (show) show.stop(); show = null; }); $("demoX").addEventListener("click", () => $("demo").close());
   // 動作清單收起來,點開才看;重畫時記得哪一份是打開的
   const openL = new Set(), row = e => { const b = h("button", { type: "button", onclick: () => demo(e) }, h("span", { class: "art" }), h("b", {}, e.n, e.note && h("small", {}, e.note)), e.sets && h("span", { class: "g" }, goal(e.sets[0])), h("span", { class: "s" }, "看示範")); b.firstChild.innerHTML = MP.thumb(move(e), e.flip); return h("li", {}, b); };
