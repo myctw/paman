@@ -45,7 +45,7 @@ function graph(p, g) {
     out.push({ "@type": "HowTo", "@id": u + "#howto", name: p.name, description: p.desc, url: u, inLanguage: langs, author, isPartOf: site,
       step: g.steps.map(([n, t], i) => ({ "@type": "HowToStep", position: i + 1, name: n, text: t })) });
   } else out.push({ "@type": p.type, "@id": u + "#page", name: p.name, description: p.desc, url: u, inLanguage: langs, isPartOf: site });
-  const faq = p.fullscreen ? null : p.about ? p.about["zh-Hant"].q : g && g.faq;   // 常見問題要頁面上看得到才能標
+  const faq = p.fullscreen || p.hideAbout ? null : p.about ? p.about["zh-Hant"].q : g && g.faq;   // 常見問題要頁面上看得到才能標
   if (faq) out.push({ "@type": "FAQPage", "@id": u + "#faq", url: u, inLanguage: "zh-Hant", isPartOf: site, mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
   if (p.id === "index") out.push({ "@type": "ItemList", "@id": SITE + "#tools", name: BRAND, itemListElement: APPS.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, url: url(x) })) });
   else out.push({ "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: BRAND, item: SITE }, { "@type": "ListItem", position: 2, name: p.name, item: u }] });
@@ -94,7 +94,7 @@ for (const p of PAGES) {
        .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(p.desc)}">`);
   if (!s.includes("<!-- seo:head")) s = s.replace(/<meta (?:property="og:|name="twitter:)[^>]*>\n/g, "");   // 舊的 og 標籤改由這裡統一產生
   s = setBlock(s, "head", head(p, g), (t, b) => must(t, '<meta name="description"').replace(/(<meta name="description"[^>]*>)/, (m) => m + "\n" + b));
-  if (p.about && !p.fullscreen) {
+  if (p.about && !p.fullscreen && !p.hideAbout) {
     const cls = p.id === "baseball" ? "how about" : p.id === "duel" ? "howto about" : "card about";
     const block = `<!-- seo:about -->\n<details class="${cls}" data-i18n-block="about">${inner(p.about["zh-Hant"])}</details>\n<!-- /seo:about -->`;
     s = setBlock(s, "about", block, (t, b) => {
