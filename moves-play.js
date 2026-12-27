@@ -10,7 +10,7 @@ const MP = (() => {
   function player(x, o = {}) {
     let raf = 0; const F = x.f, seq = x.loop ? [...F, F[0]] : F.length > 1 ? [...F, ...F.slice(0, -1).reverse()] : F, bx = box(F.map(p => pic(x, p))), st = h("div", { class: "art", id: "stage" }), g = [], name = `${x.zh}的示範圖`; st.innerHTML = svg(bx, pic(x, F[0]), name); if (o.flip) st.classList.add("flip"); const G = st.querySelector("g"), set = p => { G.innerHTML = pic(x, p); };
     const bs = keys(x).map((k, i) => h("button", { type: "button", class: "wb", onclick: () => stop(k) }, x.lab[i])), pb = h("button", { type: "button", class: "wb", onclick: () => playing ? stop() : play() }); let playing = false, t = 0, last = 0;
-    const mark = k => bs.forEach((b, i) => b.setAttribute("aria-pressed", String(keys(x)[i] === k))), HOLD = 450, MOVE = x.loop || F.length > 2 ? 420 : 1100;
+    const mark = k => bs.forEach((b, i) => b.setAttribute("aria-pressed", String(keys(x)[i] === k))), HOLD = x.fast ? 90 : 450, MOVE = x.fast ? (x.id === "march" ? 330 : 240) : x.loop || F.length > 2 ? 420 : 1100;
     function stop(k) { playing = false; cancelAnimationFrame(raf); pb.textContent = "播放動作"; if (k != null) { set(F[k]); mark(k); } }
     function step(n) { if (!playing) return; if (!last) last = n; if (n - last >= 33) { t += Math.min(100, n - last); last = n; const S = MOVE + HOLD, N = seq.length - 1, all = N * S; t %= all; const i = Math.floor(t / S), u = Math.max(0, (t - i * S - HOLD) / MOVE), e = u * u * (3 - 2 * u); set(MB.lerp(seq[i], seq[i + 1], e)); } raf = requestAnimationFrame(step); }
     function play() { playing = true; last = 0; mark(null); pb.textContent = "暫停"; raf = requestAnimationFrame(step); }

@@ -10,7 +10,7 @@ const WK = (() => {
     d = d && typeof d === "object" ? d : {}; const arr = v => Array.isArray(v) ? v : [], plans = arr(d.plans).slice(0, LIM.plans).map(p => ({ n: text(p && p.n, "課表"), ex: arr(p && p.ex).slice(0, LIM.ex).map(e => ({ n: text(e && e.n, ""), rest: num(e && e.rest, LIM.rest, 90), sets: arr(e && e.sets).slice(0, LIM.sets).map(s => ({ kg: num(s && s.kg, LIM.kg, 0, 1), reps: num(s && s.reps, LIM.reps, 10), ...(s && s.sec > 0 ? { sec: num(s.sec, LIM.sec, 30) } : {}) })) })).filter(e => e.sets.length) }));
     if (!plans.length) plans.push(sample()); const o = d.set || {}, r = d.run;
     const log = arr(d.log).filter(x => x && x.at > 0 && x.fin >= x.at).slice(0, LIM.log).map(x => ({ n: text(x.n, "課表"), at: +x.at, fin: +x.fin, sets: num(x.sets, [0, 9999], 0), kg: num(x.kg, [0, 1e9], 0), unit: x.unit === "lb" ? "lb" : "kg", ...(x.pk ? { pk: text(x.pk, "") } : {}) }));
-    return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg", pack: Object.fromEntries(PACKS.map(p => [p.pk, packSet(o.pack && o.pack[p.pk])])) }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
+    return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg", hiit: HMIN(o.hiit), pack: Object.fromEntries(PACKS.map(p => [p.pk, packSet(o.pack && o.pack[p.pk])])) }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
   }
   // 沒註冊:最多 LIM.free 份課表,不能記重量(已經存的不會刪,註冊後就回來)
   const max = reg => reg ? LIM.plans : LIM.free, lite = p => ({ ...p, ex: p.ex.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, kg: 0 })) })) });
@@ -48,6 +48,17 @@ const WK = (() => {
   const packSet = o => ({ round: num(o && o.round, [1, 3], 1), rest: num(o && o.rest, [5, 120], 15), gap: num(o && o.gap, [15, 300], 60) });
   // 照設定展開成一份課表。last 的動作(拉伸)只在最後一輪做;rd 第幾輪、k 這輪的第幾個、kn 這輪共幾個
   function pack(p, o) { const { round, rest, gap } = packSet(o), ex = []; for (let r = 1; r <= round; r++) { const l = p.ex.filter(e => !e.last || r === round); l.forEach((e, i) => ex.push({ ...e, rest: i === l.length - 1 ? gap : rest, rd: r, k: i + 1, kn: l.length })); } return { pk: p.pk, n: p.n, round, ex }; }
+  // HIIT:選總時間(10 分鐘起,每次加 5 分鐘),動作排好了。暖身 2 分鐘,主要動作一個 1 分鐘(做 40 秒、休息 20 秒),最後收操。
+  // 連開始前準備的 READY 秒算在內,剛好是選的時間。MAIN 照順序輪流,同一個部位和跳躍的動作盡量不連在一起
+  const T = (n, m, note) => ({ n, m, ...(note ? { note } : {}) });
+  const WARM = [T("原地踏步", "march", "慢慢加快"), T("開合跳", "jumping-jack", "放慢速度做"), T("徒手深蹲", "squat", "放慢速度做"), T("後跨弓箭步", "reverse-lunge", "左右輪流，放慢速度做")];
+  const MAIN = [T("高抬膝", "high-knees"), T("徒手深蹲", "squat"), T("伏地挺身", "push-up", "撐不住就改成膝蓋著地"), T("登山跑", "mountain-climber"), T("後跨弓箭步", "reverse-lunge", "左右輪流"), T("平板支撐", "plank"), T("開合跳", "jumping-jack"), T("俯臥超人式", "superman"), T("深蹲跳", "squat-jump", "膝蓋不舒服就改成徒手深蹲"), T("捲腹", "crunch"), T("波比跳", "burpee", "太累就不要跳，走回來站直")];
+  const COOL = [T("原地踏步", "march", "慢慢變慢，讓呼吸緩下來"), T("拉伸", "cobra")];
+  const HMIN = v => 5 * Math.round(num(v, [10, 30], 10) / 5);
+  function hiit(min) {
+    const t = HMIN(min), sec = (l, ph, s, rest) => l.map((e, i) => ({ ...e, rest, ph, k: i + 1, kn: l.length, sets: [{ kg: 0, reps: 10, sec: s }] }));
+    return { pk: "hiit", n: `HIIT ${t} 分鐘`, ex: [...sec(WARM, "暖身", 25, 5), ...sec(Array.from({ length: t - 3 }, (_, i) => MAIN[i % MAIN.length]), "HIIT", 40, 20), ...sec(COOL, "收操", 20, 10)] };
+  }
   // 大約幾分鐘:算次數的一次抓 3 秒,最後一個動作後面不休息
   const mins = p => { const l = steps(p); return Math.round(l.reduce((a, q, i) => { const e = p.ex[q.x], s = e.sets[q.i]; return a + (s.sec || s.reps * 3) + (i < l.length - 1 ? e.rest : 0); }, READY) / 60); };
   // 這週(週一開始)有幾天做完套餐,做完一輪的組數就算
@@ -64,5 +75,5 @@ const WK = (() => {
   const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
   // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
   function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
-  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, mins, week, mmss, wav, notes, chime, RATE, TAIL };
+  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, mmss, wav, notes, chime, RATE, TAIL };
 })();
