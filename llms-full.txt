@@ -311,7 +311,7 @@ Yes. Wins, losses and ties are kept for each game length. A guest's record stays
 
 網址 / URL: https://tools.myctw.cc/qball.html
 
-Q 版棒球養成遊戲:六隊 430 位球員,每天免費抽卡,組隊打三局積分賽,也能用房間編號和朋友對戰。不用課金。
+免費的 Q 版線上棒球遊戲：抽 430 位球員卡組隊，親手投球、打擊，打積分賽升聯盟，也能和朋友連線對戰。手機、電腦打開瀏覽器就能玩，不用安裝、不用課金。
 
 ### 中文說明
 
@@ -322,7 +322,9 @@ Q 版棒球養成遊戲,用手機或電腦的瀏覽器就能玩,免費、免安�
 - 積分賽打三局,分五個聯盟,每三個月結算一次
 - 投打都自己操作:巧打、強打、短打,投球可以選球種和落點,還能牽制和換投手
 - 球員可以升級,同稀有度、同星數的卡三張合成升一星
-- 用三碼房間編號和朋友連線對戰
+- 用三碼房間編號和朋友連線對戰，也能搭檔一起打電腦
+- 全壘打大賽、週末限定賽、打擊練習
+- 四位傳奇球員 UR，各有專屬技能
 
 **要付費嗎?**
 不用,遊戲裡沒有付費項目。抽卡次數每天 09:00 補充。
@@ -342,7 +344,9 @@ A chibi-style baseball team-building game that runs in the browser on a phone or
 - Three-inning ranked games across five leagues, with a new season every three months
 - You control both sides: contact, power and bunt swings, pitch type and location, pickoffs and pitching changes
 - Level up players, and combine three cards of the same rarity and stars to add a star
-- Play a friend online with a 3-digit room code
+- Play a friend online with a 3-digit room code, or team up against the computer
+- Home run derby, weekend games and batting practice
+- Four legendary UR players, each with a unique skill
 
 **Does it cost anything?**
 No. There is nothing to buy in the game. Draws are refilled every day at 09:00 Taiwan time.
@@ -352,6 +356,34 @@ Create a room and tell your friend the 3-digit code. The game starts when they j
 
 **Will I lose my progress on a new phone?**
 Not if you sign up with Google: progress is saved online. Without signing up, it stays on the original device.
+
+## 職棒背號王玩法介紹 (How to Play Jersey Number King)
+
+網址 / URL: https://tools.myctw.cc/qball-guide.html
+
+職棒背號王是免費的網頁棒球遊戲。介紹怎麼開始、六種比賽模式、球員卡養成、選手體力、UR 傳奇球員機率和好友對戰，附遊戲畫面。
+
+Guide to Jersey Number King, a free browser baseball game in Traditional Chinese: how to start, game modes, player cards, and frequently asked questions.
+
+1. 選一支球隊:工匠、丸子、雷鳴、鐵盾、翠蛙、橘虎，六隊選一隊。開局就有 15 張球員卡，五位是投手。
+2. 抽卡補強:每天早上 9:00 補充一般池 10 抽、菁英池 2 抽。全部有 430 位球員，可以跨隊組隊。
+3. 排守備和棒次:把球員拖到擅長的位置，或按「一鍵編隊」。同隊球員越多，全隊能力越高。
+4. 打積分賽升聯盟:一場三局。從城市棒球聯盟開始，一路打到職棒、日本、高階和大聯盟。
+
+**要付費嗎？**
+不用，遊戲裡沒有付費項目。抽卡次數每天早上 9:00 補充，比賽、任務和簽到也會送。
+
+**要下載 App 嗎？**
+不用，用手機、平板或電腦的瀏覽器打開網址就能玩。手機請橫著拿。
+
+**怎麼和朋友對戰？**
+進「對戰」建立房間，把三碼編號告訴朋友，對方輸入後就開打。
+
+**換手機進度會不見嗎？**
+用 Google 登入後，進度會存到雲端，換手機登入同一個帳號就能接著玩。沒有登入的話，進度只存在原本的裝置。
+
+**UR 傳奇球員怎麼抽？**
+菁英池抽得到，機率 1%，100 抽內一定有一張。
 
 ## 動物射擊對決 (Animal Shootout)
 
