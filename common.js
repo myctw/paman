@@ -182,5 +182,21 @@
     window.scrollTo({top: 0, behavior: reduce ? "auto" : "smooth"});
   });
 
+  // 健身計時器還在訓練時,其他頁面提供「回到訓練」。
+  // 在 iPhone 鎖定畫面點正在倒數的計時器,系統可能打開別的分頁,或讓主畫面的 App 從它自己的首頁重新開始:剛啟動的 App 直接轉回去,其他情況顯示按鈕
+  (function(){
+    var page = location.pathname.split("/").pop().replace(/\.html$/, ""), box = null; if (page === "workout") return;
+    function training(){ try { var r = JSON.parse(localStorage.getItem("workout")).run, t = Date.now(); return !!r && r.ph !== "done" && t - Math.max(r.at || 0, r.end || 0) < 20 * 6e4; } catch (e) { return false; } }
+    var app = navigator.standalone === true || matchMedia("(display-mode:standalone)").matches, first = false;
+    try { first = !sessionStorage.getItem("opened"); sessionStorage.setItem("opened", "1"); } catch (e) {}
+    if (app && first && !document.referrer && training()) return location.replace("workout.html");
+    function show(){
+      var on = document.visibilityState === "visible" && training();
+      if (on && !box) { box = document.createElement("a"); box.className = "goback"; box.href = "workout.html"; box.textContent = T("nav.training"); document.body.appendChild(box); }
+      if (box) box.hidden = !on;
+    }
+    show(); document.addEventListener("visibilitychange", show); addEventListener("pageshow", show); addEventListener("focus", show);
+  })();
+
   if (window.I18N) I18N.ready(); // 翻譯完成,顯示頁面
 })();
