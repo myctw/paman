@@ -249,12 +249,13 @@
   // 鎖定的卡不會被當成合成材料
   function lockCard(c, re) { const v = QC.lock(sv, c.id); save(); QM.snd("tap"); toast(v ? `${P(c).name} 鎖定了，不會被當成材料` : `${P(c).name} 解除鎖定`); re(); }
   const lockBtn = (c, re) => B(c.lk ? "解除鎖定" : "鎖定", () => lockCard(c, re), "sm", { "aria-pressed": String(!!c.lk) });
+  // 手臂的 z 一律用 0 或 1(畫在頭的後面):2 會蓋住嘴巴
   // UR 預告:還抽不到,只在選秀會露出剪影。人物用同隊同背號球員的造型整個塗黑
   const UR = QC.URS.map(p => ({ i: p.i, t: p.t, num: p.num, n: p.nick, sub: `${QC.TEAMS[p.t].n} ${p.num} 號`, sk: QC.SKILL[p.sk].n, say: QC.SKILL[p.sk].t, ...{
-    kam: { run: true, face: "focus", hd: "wind", at: [70, 142, .17, .98], P: { turn: .85, hip: [-2, -26], lean: 10, head: [0, -4, 0], feet: [[-42, -13], [35, -7]], knee: [4, -6], hands: [[-39, -39], [42, -42]], bend: [-6, 10], z: [0, 2] } },
-    quiet: { talk: true, hd: "long", face: "joy", at: [52, 160, 0, 1.06], P: { turn: .85, lean: 5, feet: [[-12, 0], [12, 0]], hands: [[-33, -40], [38, -33]], bend: [-10, 9], z: [0, 2] } },   // 張著嘴一直講話,旁邊擠滿對話框
-    fans: { fans: true, face: "smirk", hd: "helmet", at: [57, 141, 0, .95], P: { ...QB.POSE.swing, lean: -4, hands: [[50, -34], [55, -41]], bat: -78, fx: null } },   // 舉著球棒,下面滿滿都是揮手的球迷
-    wall: { wall: true, face: "happy", hd: "curl", at: [54, 139, 0, .94], P: { turn: .6, hip: [2, -14], lean: 8, head: [0, 1, 0], feet: [[-26, 0], [30, 0]], knee: [3, -5], hands: [[-27, -24], [66, -47]], bend: [-8, 5], z: [0, 2], glove: 1, ballIn: 1 } }   // 踩著壘包伸長手套接球,背後一道鐵壁
+    kam: { run: true, face: "focus", hd: "wind", at: [70, 142, .17, .98], P: { turn: .85, hip: [-2, -26], lean: 10, head: [0, -4, 0], feet: [[-42, -13], [35, -7]], knee: [4, -6], hands: [[-39, -39], [42, -38]], bend: [-6, 10], z: [0, 1] } },
+    quiet: { talk: true, hd: "long", face: "joy", at: [52, 160, 0, 1.06], P: { turn: .85, lean: 5, feet: [[-12, 0], [12, 0]], hands: [[-33, -40], [39, -27]], bend: [-10, 9], z: [0, 1] } },   // 張著嘴一直講話,旁邊擠滿對話框
+    fans: { fans: true, face: "smirk", hd: "helmet", at: [57, 141, 0, .95], P: { ...QB.POSE.swing, lean: -4, hands: [[46, -27], [52, -33]], z: [1, 1], bat: -78, fx: null } },   // 舉著球棒,下面滿滿都是揮手的球迷
+    wall: { wall: true, face: "happy", hd: "curl", at: [54, 139, 0, .94], P: { turn: .6, hip: [2, -14], lean: 8, head: [0, 1, 0], feet: [[-26, 0], [30, 0]], knee: [3, -5], hands: [[-27, -24], [66, -36]], bend: [-8, 11], z: [0, 1], glove: 1, ballIn: 1 } }   // 踩著壘包伸長手套接球,背後一道鐵壁
   }[p.sk] }));
   // 剪影的帽子和髮型,每個人輪廓都不同。原點在頭的中心,臉朝右;line:只畫裡面的分界線
   function urHead(g, u, line, real) {
