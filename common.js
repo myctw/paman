@@ -51,6 +51,37 @@
     }
   });
 
+  // 每頁選單上的帳號按鈕:全站共用同一個 Google 登入,在哪一頁登入都算。
+  // 狀態直接讀 Firebase 存在這個瀏覽器的登入資料,不用載入 Firebase,也不連網路;登入和登出的視窗在 login.js
+  function whoami(cb){
+    function pick(l){ var u = l.filter(function(v){ return v && v.uid && !v.isAnonymous && v.providerData && v.providerData.length; })[0]; cb(u ? { uid: u.uid, name: u.displayName || (u.email || "").split("@")[0] } : null); }
+    var r; try { r = indexedDB.open("firebaseLocalStorageDb"); } catch (e) { return cb(null); }
+    r.onupgradeneeded = function(){ r.transaction.abort(); };   // 還沒有這個資料庫:不要建立,留給 Firebase
+    r.onerror = function(e){ e.preventDefault(); cb(null); };
+    r.onsuccess = function(){
+      var d = r.result; if (!d.objectStoreNames.contains("firebaseLocalStorage")) { d.close(); return cb(null); }
+      var q = d.transaction("firebaseLocalStorage").objectStore("firebaseLocalStorage").getAll();
+      q.onsuccess = function(){ d.close(); pick(q.result.filter(function(o){ return /^firebase:authUser:/.test(o.fbase_key); }).map(function(o){ return o.value; })); };
+      q.onerror = function(){ d.close(); cb(null); };
+    };
+  }
+  function accountButton(nav){
+    var b = document.createElement("button"), who = null, key = "";
+    b.type = "button"; b.className = "navacct"; b.setAttribute("aria-haspopup", "dialog");
+    function draw(){
+      var a = document.createElement("span"), t = document.createElement("span"); a.className = "av"; t.className = "nm";
+      if (who) { a.textContent = Array.from(who.name || "G")[0].toUpperCase(); t.textContent = who.name || "Google"; }
+      else { a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>'; t.textContent = T("login.btn"); }
+      b.classList.toggle("on", !!who); b.setAttribute("aria-label", who ? T("login.on") + ", " + t.textContent : T("login.title")); b.replaceChildren(a, t);
+    }
+    function check(){ if (document.visibilityState === "visible") whoami(function(w){ var k = w ? w.uid + w.name : ""; if (k !== key) { key = k; who = w; draw(); } }); }
+    draw(); check(); setInterval(check, 3000); addEventListener("focus", check); document.addEventListener("visibilitychange", check);   // 在別的分頁或這一頁的其他按鈕登入,也會跟著變
+    b.addEventListener("click", function(){
+      import("./login.js?v=1").then(function(m){ m.open({ who: who, reload: /^(split|unitprice)(\.html)?$/.test(location.pathname.split("/").pop()), done: check }); }, function(){ toast(T("login.off"), 5000); });
+    });
+    nav.appendChild(b);
+  }
+
   // 窄螢幕的「目錄」按鈕:把選單項目包進 .navmenu,按鈕切換展開
   var nav = document.querySelector(".sidenav");
   if (nav) {
@@ -78,6 +109,7 @@
         if (a !== fbk) { a.classList.add("fbdup"); var hr = a.previousElementSibling; if (hr && hr.tagName === "HR") hr.classList.add("fbdup"); }
       });
     }
+    accountButton(nav);
     if (window.I18N) menu.appendChild(I18N.switcher()); // 語言切換放在選單最下面
     // 選單分類:記住使用者展開或收合的狀態(各頁共用);目前這頁所在的分類一定展開
     menu.querySelectorAll("details.navgroup").forEach(function(d){
@@ -149,6 +181,22 @@
     var reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
     window.scrollTo({top: 0, behavior: reduce ? "auto" : "smooth"});
   });
+
+  // 健身計時器還在訓練時,其他頁面提供「回到訓練」。
+  // 在 iPhone 鎖定畫面點正在倒數的計時器,系統可能打開別的分頁,或讓主畫面的 App 從它自己的首頁重新開始:剛啟動的 App 直接轉回去,其他情況顯示按鈕
+  (function(){
+    var page = location.pathname.split("/").pop().replace(/\.html$/, ""), box = null; if (page === "workout") return;
+    function training(){ try { var r = JSON.parse(localStorage.getItem("workout")).run, t = Date.now(); return !!r && r.ph !== "done" && t - Math.max(r.at || 0, r.end || 0) < 20 * 6e4; } catch (e) { return false; } }
+    var app = navigator.standalone === true || matchMedia("(display-mode:standalone)").matches, first = false;
+    try { first = !sessionStorage.getItem("opened"); sessionStorage.setItem("opened", "1"); } catch (e) {}
+    if (app && first && !document.referrer && training()) return location.replace("workout.html");
+    function show(){
+      var on = document.visibilityState === "visible" && training();
+      if (on && !box) { box = document.createElement("a"); box.className = "goback"; box.href = "workout.html"; box.textContent = T("nav.training"); document.body.appendChild(box); }
+      if (box) box.hidden = !on;
+    }
+    show(); document.addEventListener("visibilitychange", show); addEventListener("pageshow", show); addEventListener("focus", show);
+  })();
 
   if (window.I18N) I18N.ready(); // 翻譯完成,顯示頁面
 })();
