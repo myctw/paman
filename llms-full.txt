@@ -286,21 +286,25 @@ Yes, in this device's browser. Nothing is uploaded.
 
 網址 / URL: https://tools.myctw.cc/fitness.html
 
-免費的健身動作圖解：胸、背、肩、腿、臀、手臂、核心、全身的暖身和徒手訓練，共 47 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。
+免費的健身動作圖解：胸、背、肩、腿、臀、手臂、核心、全身的暖身、健身房器材和徒手訓練，共 72 個動作，附中英文名稱、肌肉圖、步驟、注意事項和常見錯誤，可以加進健身計時器的課表。
 
 ### 中文說明
 
-收錄 47 個不用健身房器材的動作，23 個暖身、24 個訓練和伸展。每個動作都有會動的線條圖，標出主要出力和協助出力的肌肉，並說明步驟、注意事項和常見錯誤。
+收錄 72 個動作：23 個暖身、25 台健身房器材、24 個徒手訓練和伸展。器材都是插銷選重量的機型，不用自己搬槓片。每個動作都有會動的線條圖，標出主要出力和協助出力的肌肉，並說明步驟、注意事項和常見錯誤。
 
 - 每個動作都有中文和英文名稱
 - 可以用動作名稱或肌肉名稱搜尋，中英文都可以
 - 依全身、胸、背、肩、腿、臀、手臂、核心分類，每個部位都有暖身和訓練動作
+- 25 台健身房器材的外觀圖，標出插銷、座椅調整和握把的位置
 - 線條圖標出肌肉的位置，另附正面和背面的肌肉圖
 - 圖可以播放、暫停，也可以停在每個關鍵姿勢
 - 可以把動作加進健身計時器的課表
 
 **每個部位要做哪些暖身？**
 先做 1 到 2 個全身暖身，例如原地踏步、蹲站舉手，再做今天要練的部位。每個動作約 30 秒，由慢到快，做到身體微微發熱。
+
+**健身房的器材要怎麼調重量？**
+找到機器上一疊配重片，把插銷拔出來，插進要用的重量那一片的洞，插到底。第一次先插在上面第 2 或第 3 片，試做 10 下，太輕鬆就一次加 1 片。
 
 **新手要從哪些動作開始？**
 先選標示「入門」的動作，例如徒手深蹲、臀橋、跪姿伏地挺身、棒式和鳥狗式。姿勢穩定後再增加次數或換難一點的動作。
@@ -313,11 +317,12 @@ Yes, in this device's browser. Nothing is uploaded.
 
 ### English
 
-An illustrated guide to 47 warm-up and bodyweight exercises. Each one has an animated line drawing showing the main and assisting muscles, with steps, form tips and common mistakes. The interface is in Traditional Chinese, with English exercise and muscle names.
+An illustrated guide to 72 exercises: warm-ups, 25 pin-loaded gym machines and bodyweight moves. Each one has an animated line drawing showing the main and assisting muscles, with steps, form tips and common mistakes. The interface is in Traditional Chinese, with English exercise and muscle names.
 
 - Chinese and English names for every exercise
 - Search by exercise or muscle
 - Browse by body part, with warm-ups for each
+- See what each gym machine looks like and where to set the weight
 - Front and back muscle maps
 - Play the movement or stop at a key position
 - Add an exercise to a Workout Timer plan
