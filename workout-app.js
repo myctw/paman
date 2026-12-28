@@ -198,7 +198,23 @@
       moves("hiit", [{ t: "暖身，每個 25 秒", l: WK.WARM }, { t: "主要動作，每個做 40 秒、休息 20 秒" + (n > l.length ? `，輪流做滿 ${n} 個` : ""), l }, { t: "收操，每個 20 秒", l: WK.COOL }], `看動作和示範（主要動作 ${n} 個）`),
       h("p", { class: "tipp" }, "一週做 2 到 3 次，中間至少隔一天。有心臟病、高血壓、懷孕，或很久沒運動，先問過醫師。頭暈或胸悶就馬上停止。"), btn("開始 HIIT", () => begin(p), "pri")));
   }
+  // 固定式器材:一鍵加到我的課表;已經加過的改成打開那一份
+  const openG = new Set();
+  function drawGym() {
+    const cap = WK.max(reg), left = Math.max(0, cap - D.plans.length);
+    $("gym").replaceChildren(h("section", { class: "card pack", "aria-label": "固定式器材" }, h("div", { class: "pkh" }, h("div", {}, h("h2", {}, "固定式器材"), h("p", {}, "全部用健身房的器材和滑輪機，不用槓鈴和啞鈴"))), h("ul", { class: "gym" }, WK.GYM.map((g, k) => {
+      const i = D.plans.findIndex((q, j) => j < cap && q.n === g.n), p = WK.gym(g), open = openG.has(k);
+      return h("li", {}, h("div", {}, h("button", { type: "button", class: "gt", "aria-expanded": String(open), onclick: () => { if (open) openG.delete(k); else openG.add(k); drawGym(); $("gym").querySelectorAll(".gt")[k].focus({ preventScroll: true }); } }, h("b", {}, g.t), h("small", {}, g.d), h("small", {}, `${p.ex.length} 個動作，約 ${WK.mins(p)} 分鐘`)),
+        i >= 0 ? btn("打開", () => { D.cur = i; openE = null; redraw(); location.hash = "mine"; }, "ga in", { "aria-label": `打開${g.n}` }) : btn("＋ 加入", () => {
+          if (D.plans.length >= cap) return reg ? window.toast(`課表最多 ${cap} 份，請先刪除不用的課表。`, 4000) : ask();
+          const was = D.cur; D.plans.push(p); D.cur = D.plans.length - 1; openE = null; redraw(); $("gym").querySelectorAll(".ga")[k].focus({ preventScroll: true });
+          undo(`「${g.n}」已加到我的課表`, () => { const j = D.plans.indexOf(p); if (j < 0) return; D.plans.splice(j, 1); D.cur = Math.min(was, D.plans.length - 1); redraw(); });
+        }, "ga", { "aria-label": `把${g.t}加到我的課表` })),
+        open && h("ol", {}, g.l.map(q => h("li", {}, h("b", {}, q.e.n, h("small", {}, q.m)), h("span", {}, `${q.e.sets.length} 組 × ${q.e.sets[0].reps} 次`, h("small", {}, `休息 ${q.e.rest} 秒`))))));
+    })), h("p", { class: "tipp" }, (reg ? "" : left ? `沒註冊最多 3 份課表，還能加 ${left} 份。` : "沒註冊最多 3 份課表，已經滿了。") + "重量選最後兩三次有點吃力、姿勢還能維持的。同一個部位隔兩天再練。加入後可以自己改。")));
+  }
   function drawPack() {
+    drawGym();
     drawHiit();
     const step = (o, k, d, t) => { const set = v => { o[k] = WK.packSet({ ...o, [k]: v })[k]; redraw(); }; return h("div", { class: "rest" }, h("span", {}, t), btn("−", () => set(o[k] - d), "st", { "aria-label": t + `少 ${d} 秒` }), h("output", {}, o[k]), h("span", { class: "u" }, "秒"), btn("＋", () => set(o[k] + d), "st", { "aria-label": t + `多 ${d} 秒` })); };
     $("packs").replaceChildren(...WK.PACKS.map(p => { const o = D.set.pack[p.pk], full = WK.pack(p, o), n = Math.min(p.w, WK.week(D.log, p, now())); return h("section", { class: "card pack", "aria-label": p.n },

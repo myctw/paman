@@ -66,6 +66,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .pack ol{list-style:none;margin:0;padding:0}.pack li button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;border:0;border-top:2px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}
 .pack .art{flex:none;width:84px;height:52px;padding:3px;border-radius:10px;overflow:hidden}.pack li b{flex:1;min-width:0;font-weight:700}.pack .g{white-space:nowrap;font-weight:500}.pack .s,.see.wb{color:var(--accent);font-size:.9rem;font-weight:700;white-space:nowrap}.pack li button:hover .s{text-decoration:underline}
 .pks{border-top:2px solid var(--line);padding-top:4px}.pks output{min-width:2.2em;text-align:center;font:600 1.25rem var(--rune)}.pack .unit button{color:var(--muted);min-height:40px}.pack .unit button[aria-pressed=true]{color:var(--field)}
+.gym{list-style:none;margin:12px 0 0;padding:0}.gym>li{border-top:2px solid var(--line)}.gym>li>div{display:flex;align-items:center;gap:10px}.pack .gym .gt{display:block;flex:1;min-width:0;min-height:72px;padding:10px 0 10px 24px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;position:relative}.gt::before{content:"";position:absolute;left:2px;top:19px;width:8px;height:8px;border:solid var(--accent);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg)}.gt[aria-expanded=true]::before{transform:rotate(45deg)}.gt b{font-size:1.1rem}.gym small{display:block;color:var(--muted);font-size:.88rem;font-weight:400}.pack .gym .ga{display:block;flex:none;width:92px;min-height:46px;padding:4px;border:2px solid var(--accent);color:var(--accent);text-align:center;white-space:nowrap}.pack .gym .ga.in{border-color:var(--line);color:var(--ink)}.gym ol{padding:0 0 10px 24px}.gym ol li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.gym ol span{flex:none;text-align:right}
 .tipp{margin:12px 0 14px;color:var(--muted);font-size:.92rem}.pack>.pri{width:100%;min-height:56px;font-size:1.1rem}
 .see.wb{min-height:36px;margin-left:10px;padding:2px 14px;border-radius:999px}
 #demo{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:2px solid var(--line);border-radius:22px;background:var(--bg1);color:var(--ink)}#demo::backdrop{background:rgba(10,20,40,.55)}#demo .dh{display:flex;align-items:start;justify-content:space-between;gap:12px;margin-bottom:12px}#demo h2{margin:0;font:900 1.4rem/1.3 var(--sans)}#demo .dh p{margin:0;color:var(--muted)}#demo #stage{height:clamp(200px,38dvh,320px)}#demo h3{margin:16px 0 4px;font-size:1.05rem}#demo ul{margin:0 0 12px;padding-left:1.3em;line-height:1.6}#demo a{color:var(--accent);font-weight:700}
@@ -190,6 +191,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 
   <div id="edit">
     <div id="v-plan" hidden><h2 class="mine">運動課表</h2>
+    <div id="gym"></div>
     <div id="packs"></div>
     <div id="hiit"></div>
     </div>
@@ -235,11 +237,11 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 <nav class="tabbar" id="tabbar" aria-label="健身功能"><a href="#mine" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H6.5a1.5 1.5 0 0 0-1.5 1.5v13a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H15M9 3h6v3.5H9zM8.8 11.5h6.4M8.8 15.8h6.4"/></svg>我的課表</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5M6.5 7v10M17.5 7v10M21 9.5v5M6.5 12h11"/></svg>運動課表</a><a href="fitness.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM4.5 10.2h15M12 10.2v5M12 15l-3.6 6M12 15l3.6 6"/></svg>徒手動作</a><a href="#stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9"/></svg>統計</a><a href="#set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9M15.7 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8.2 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>設定</a></nav>
 
 <script src="common.js?v=20261229"></script>
-<script src="workout-core.js?v=5"></script>
+<script src="workout-core.js?v=7"></script>
 <script src="fitness-body.js?v=1"></script>
 <script src="fitness-data.js?v=1"></script>
 <script src="fitness-play.js?v=1"></script>
-<script src="workout-app.js?v=5"></script>
+<script src="workout-app.js?v=7"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ac358c83eee140fe873f9148459ec28c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
