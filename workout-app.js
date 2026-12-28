@@ -185,8 +185,8 @@
   $("start").addEventListener("click", () => begin(reg ? plan() : WK.lite(plan())));
 
   // ---------- 套餐和動作示範 ----------
-  const move = e => MV.list.find(x => e.m ? x.id === e.m : x.zh === e.n || (x.aka || []).includes(e.n)); let show = null;
-  function demo(e) { const x = move(e); if (show) show.stop(); show = MP.player(x, { flip: e.flip }); $("demoT").textContent = exName(e); $("demoE").textContent = x.en; const mc = x.g ? h("div", { class: "art" }) : null; if (mc) mc.innerHTML = MP.machine(x); $("demoP").replaceChildren(...show.el, ...(mc ? [h("h3", {}, "這台長這樣"), mc, h("p", {}, x.look), h("ol", {}, x.parts.map(t => h("li", {}, t)))] : [])); $("demoL").replaceChildren(...x.tip.map(t => h("li", {}, t))); $("demoA").href = "fitness.html#" + x.id; $("demo").showModal(); $("demo").scrollTop = 0; }
+  const move = e => { const n = String(e.n || "").replace(/（.*）$/, ""); return MV.list.find(x => e.m ? x.id === e.m : x.zh === n || (x.aka || []).includes(n)); }; let show = null;
+  function demo(e) { const x = move(e); if (show) show.stop(); show = MP.player(x, { flip: e.flip || /右邊/.test(e.n) }); $("demoT").textContent = exName(e); $("demoE").textContent = x.en; const mc = x.g ? h("div", { class: "art" }) : null; if (mc) mc.innerHTML = MP.machine(x); $("demoP").replaceChildren(...show.el, ...(mc ? [h("h3", {}, "這台長這樣"), mc, h("p", {}, x.look), h("ol", {}, x.parts.map(t => h("li", {}, t)))] : [])); $("demoL").replaceChildren(...x.tip.map(t => h("li", {}, t))); $("demoA").href = "fitness.html#" + x.id; $("demo").showModal(); $("demo").scrollTop = 0; }
   $("demo").addEventListener("close", () => { if (show) show.stop(); show = null; }); $("demoX").addEventListener("click", () => $("demo").close());
   // 動作清單收起來,點開才看;重畫時記得哪一份是打開的
   const openL = new Set(), row = e => { const b = h("button", { type: "button", onclick: () => demo(e) }, h("span", { class: "art" }), h("b", {}, e.n, e.note && h("small", {}, e.note)), e.sets && h("span", { class: "g" }, goal(e.sets[0])), h("span", { class: "s" }, "看示範")); b.firstChild.innerHTML = MP.thumb(move(e), e.flip); return h("li", {}, b); };
@@ -196,20 +196,26 @@
     $("hiit").replaceChildren(h("section", { class: "card pack", "aria-label": "HIIT" }, h("div", { class: "pkh" }, h("div", {}, h("h2", {}, "HIIT 高強度間歇"), h("p", {}, "動作都排好了，選時間就能開始"))),
       h("div", { class: "pks" }, h("div", { class: "rest" }, h("span", {}, "總時間"), btn("−", () => set(t - 5), "st", { "aria-label": "少 5 分鐘", disabled: t <= 10 }), h("output", {}, t), h("span", { class: "u" }, "分鐘"), btn("＋", () => set(t + 5), "st", { "aria-label": "多 5 分鐘", disabled: t >= 30 }))),
       moves("hiit", [{ t: "暖身，每個 25 秒", l: WK.WARM }, { t: "主要動作，每個做 40 秒、休息 20 秒" + (n > l.length ? `，輪流做滿 ${n} 個` : ""), l }, { t: "收操，每個 20 秒", l: WK.COOL }], `看動作和示範（主要動作 ${n} 個）`),
-      h("p", { class: "tipp" }, "一週做 2 到 3 次，中間至少隔一天。有心臟病、高血壓、懷孕，或很久沒運動，先問過醫師。頭暈或胸悶就馬上停止。"), btn("開始 HIIT", () => begin(p), "pri")));
+      h("p", { class: "tipp" }, "一週做 2 到 3 次，中間至少隔一天。有心臟病、高血壓、懷孕，或很久沒運動，先問過醫師。頭暈或胸悶就馬上停止。"), h("div", { class: "pkb" }, ownB(p, "hiit"), btn("開始 HIIT", () => begin(p), "pri"))));
   }
+  // 一鍵加到我的課表;已經有同名的那份就改成打開。t [加入, 打開] 的字、l 給報讀的名稱、el 重畫後把焦點放回按鈕
+  function adder(p, t, c, l, el) {
+    const cap = WK.max(reg), i = D.plans.findIndex((q, j) => j < cap && q.n === p.n);
+    return i >= 0 ? btn(t[1], () => { D.cur = i; openE = null; redraw(); location.hash = "mine"; }, c + " in", { "aria-label": l[1] }) : btn(t[0], () => {
+      if (D.plans.length >= cap) return reg ? window.toast(`課表最多 ${cap} 份，請先刪除不用的課表。`, 4000) : ask();
+      const was = D.cur; D.plans.push(p); D.cur = D.plans.length - 1; openE = null; redraw(); el().focus({ preventScroll: true });
+      undo(`「${p.n}」已加到我的課表`, () => { const j = D.plans.indexOf(p); if (j < 0) return; D.plans.splice(j, 1); D.cur = Math.min(was, D.plans.length - 1); redraw(); });
+    }, c, { "aria-label": l[0] });
+  }
+  const ownB = (p, id) => { const o = WK.own(p); return adder(o, ["加入我的課表", "打開我的課表"], "own", [`把${o.n}加入我的課表`, `打開我的課表裡的${o.n}`], () => $(id).querySelector(".own")); };
   // 固定式器材:一鍵加到我的課表;已經加過的改成打開那一份
   const openG = new Set();
   function drawGym() {
     const cap = WK.max(reg), left = Math.max(0, cap - D.plans.length);
     $("gym").replaceChildren(h("section", { class: "card pack", "aria-label": "固定式器材" }, h("div", { class: "pkh" }, h("div", {}, h("h2", {}, "固定式器材"), h("p", {}, "全部是插銷選重量的器材，不用自己搬槓片。點開部位，再點圖看器材長怎樣"))), h("ul", { class: "gym" }, WK.GYM.map((g, k) => {
-      const i = D.plans.findIndex((q, j) => j < cap && q.n === g.n), p = WK.gym(g), open = openG.has(k);
+      const p = WK.gym(g), open = openG.has(k);
       return h("li", {}, h("div", {}, h("button", { type: "button", class: "gt", "aria-expanded": String(open), onclick: () => { if (open) openG.delete(k); else openG.add(k); drawGym(); $("gym").querySelectorAll(".gt")[k].focus({ preventScroll: true }); } }, h("b", {}, g.t), h("small", {}, g.d), h("small", {}, `${p.ex.length} 個動作，約 ${WK.mins(p)} 分鐘`)),
-        i >= 0 ? btn("打開", () => { D.cur = i; openE = null; redraw(); location.hash = "mine"; }, "ga in", { "aria-label": `打開${g.n}` }) : btn("＋ 加入", () => {
-          if (D.plans.length >= cap) return reg ? window.toast(`課表最多 ${cap} 份，請先刪除不用的課表。`, 4000) : ask();
-          const was = D.cur; D.plans.push(p); D.cur = D.plans.length - 1; openE = null; redraw(); $("gym").querySelectorAll(".ga")[k].focus({ preventScroll: true });
-          undo(`「${g.n}」已加到我的課表`, () => { const j = D.plans.indexOf(p); if (j < 0) return; D.plans.splice(j, 1); D.cur = Math.min(was, D.plans.length - 1); redraw(); });
-        }, "ga", { "aria-label": `把${g.t}加到我的課表` })),
+        adder(p, ["＋ 加入", "打開"], "ga", [`把${g.t}加到我的課表`, `打開${g.n}`], () => $("gym").querySelectorAll(".ga")[k])),
         open && h("ol", {}, g.l.map(q => { const pic = h("button", { type: "button", class: "gp art", "aria-label": `看${q.e.n}的外觀和示範`, onclick: () => demo(q.e) }); pic.innerHTML = MP.thumb(move(q.e)); return h("li", {}, pic, h("b", {}, q.e.n, h("small", {}, q.m)), h("span", {}, `${q.e.sets.length} 組 × ${q.e.sets[0].reps} 次`, h("small", {}, `休息 ${q.e.rest} 秒`))); })));
     })), h("p", { class: "tipp" }, (reg ? "" : left ? `沒註冊最多 3 份課表，還能加 ${left} 份。` : "沒註冊最多 3 份課表，已經滿了。") + "重量選最後兩三次有點吃力、姿勢還能維持的。同一個部位隔兩天再練。加入後可以自己改。")));
   }
@@ -221,7 +227,7 @@
       h("div", { class: "pkh" }, h("div", {}, h("h2", {}, p.n), h("p", {}, `${p.ex.length} 個動作，約 ${WK.mins(full)} 分鐘，一週 ${p.w} 次`)), h("div", { class: "wk" }, h("b", {}, n < p.w ? `這週 ${n}/${p.w} 次` : "這週完成了"), h("span", { "aria-hidden": "true" }, Array.from({ length: p.w }, (_, i) => h("i", { class: i < n ? "ok" : "" }))))),
       moves(p.pk, p.ex, `看 ${p.ex.length} 個動作和示範`),
       h("div", { class: "pks" }, h("div", { class: "rest" }, h("span", {}, "做幾輪"), h("div", { class: "unit", role: "group", "aria-label": "做幾輪" }, [1, 2, 3].map(k => h("button", { type: "button", "aria-pressed": String(o.round === k), onclick: () => { o.round = k; redraw(); } }, k + " 輪")))), step(o, "rest", 5, "動作之間休息"), o.round > 1 && step(o, "gap", 15, "每輪之間休息")),
-      h("p", { class: "tipp" }, (o.round > 1 ? "拉伸只在最後一輪做。" : "") + "建議隔一天做一次。這份是練核心，要瘦肚子還要搭配飲食和有氧運動。"), btn("開始特餐", () => begin(full), "pri")); }));
+      h("p", { class: "tipp" }, (o.round > 1 ? "拉伸只在最後一輪做。" : "") + "建議隔一天做一次。這份是練核心，要瘦肚子還要搭配飲食和有氧運動。"), h("div", { class: "pkb" }, ownB(full, "packs"), btn("開始特餐", () => begin(full), "pri"))); }));
   }
 
   // ---------- 底部的分頁 ----------
