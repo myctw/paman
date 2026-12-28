@@ -13,3 +13,7 @@
 .tabbar a:hover{color:var(--ink)}.tabbar a[aria-current]{color:var(--accent);font-weight:700}
 .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.totop{bottom:calc(86px + env(safe-area-inset-bottom))}.toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 @media (min-width:900px){.tabbar{left:220px;padding-left:calc(50% - 490px);padding-right:calc(50% - 490px)}}
+/* 健身房器材 */
+.mo,.mf,.ml,.mp,.mg2,.mc{fill:none;stroke-linecap:round;stroke-linejoin:round}.mo{stroke:#23405a}.mf{stroke:#c3d2dc}.ml{stroke:#5fb7ad}.mp{stroke:#4d6a80}.mg2{stroke:#7b8f9e}.mc{stroke:#23405a;stroke-width:.9}
+.mq{fill:#8fa3b1;stroke:#23405a;stroke-width:.5}.mb{fill:#a9bcc8;stroke:#23405a;stroke-width:.8}.mr{fill:#4d6a80;stroke:#23405a;stroke-width:.9}.mh{fill:#5fb7ad;stroke:#23405a;stroke-width:.9}.mw{fill:#fff;stroke:#23405a;stroke-width:1.1}.mk{fill:#23405a}.mg{fill:#7b8f9e;stroke:#23405a;stroke-width:.8}.mn{fill:#ffc531;stroke:#23405a;stroke-width:.8}
+.no circle{fill:#23405a;stroke:#fff;stroke-width:1.4}.no text{fill:#fff;font:700 10px sans-serif;text-anchor:middle}
