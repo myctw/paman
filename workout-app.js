@@ -107,24 +107,74 @@
   // ---------- 課表編輯 ----------
   const mini = (k, label, f, dis) => h("button", { type: "button", class: "ic", "aria-label": label, title: label, onclick: f, disabled: !!dis }, icon(k));
   const redraw = () => { save(); drawEdit(); };
-  function field(v, lim, label, set, dec) { const e = h("input", { type: "number", inputmode: dec ? "decimal" : "numeric", min: lim[0], max: lim[1], step: dec ? "any" : 1, value: v, "aria-label": label, onfocus: () => e.select(), onchange: () => { const n = WK.num(e.value, lim, v, dec); e.value = v = n; set(n); save(); count(); } }); return e; }
+  // 按住加減會連續跳;鍵盤按 Enter 走 click(detail 是 0)
+  let holdT = 0; const letgo = () => { clearTimeout(holdT); holdT = 0; }; ["pointerup", "pointercancel", "blur"].forEach(k => addEventListener(k, letgo));
+  function hold(t, label, f) { const b = btn(t, ev => { if (!ev.detail) f(); }, "st", { "aria-label": label, onpointerdown: ev => { if (ev.button) return; f(); letgo(); const go = () => { if (!b.isConnected) return; f(); holdT = setTimeout(go, 90); }; holdT = setTimeout(go, 450); }, oncontextmenu: ev => ev.preventDefault() }); return b; }
+  // 一個動作一行,點開才調整。one 是只改第幾組,-1 是全部一起改
+  let openE = null, one = -1, split = false;
+  function exCard(e, x) {
+    const p = plan(), open = openE === e, name = exName(e), sec = !!e.sets[0].sec, unit = D.set.unit === "lb" ? "磅" : "公斤", brief = () => WK.brief(e, reg ? unit : ""), small = h("small", {}, brief()), li = h("li", { class: "card ex" + (open ? " on" : "") });
+    li.append(h("div", { class: "exh" }, grip(e, x, li), h("button", { type: "button", class: "exb", "aria-expanded": String(open), onclick: () => { openE = open ? null : e; one = -1; split = false; drawEdit(); document.querySelectorAll(".ex .exb")[x].focus({ preventScroll: true }); } }, h("b", {}, name), small), mini("x", `刪除${name}`, () => { p.ex.splice(x, 1); redraw(); undo(`刪除了${name}`, () => { p.ex.splice(x, 0, e); redraw(); }); })));
+    if (!open) return li;
+    const outs = [], chips = h("div", { class: "per" }), fill = () => { outs.forEach(f => f()); small.textContent = brief(); per(); save(); count(); };
+    const cells = () => one < 0 ? e.sets : [e.sets[one]];
+    // get 回傳現在的數字,每組不同時回傳 null
+    const line = (t, u, lim, d, get, put, dec) => {
+      const i = h("input", { type: "number", inputmode: dec ? "decimal" : "numeric", min: lim[0], max: lim[1], step: dec ? "any" : 1, "aria-label": t, placeholder: "不同", onfocus: () => i.select(), onchange: () => { if (i.value !== "") put(() => WK.num(i.value, lim, lim[0], dec)); fill(); } }), go = q => () => { put(v => WK.num(WK.nudge(v, q), lim, v, dec)); fill(); };
+      const show = () => { const v = get(); i.value = v == null ? "" : v; }; outs.push(show); show(); return h("div", { class: "line" }, h("span", {}, t), hold("−", `${t}減 ${d}`, go(-d)), h("div", {}, i, h("span", { class: "u" }, u)), hold("＋", `${t}加 ${d}`, go(d)));
+    };
+    const all = k => [() => { const l = cells(); return l.every(s => s[k] === l[0][k]) ? l[0][k] : null; }, f => cells().forEach(s => { s[k] = f(s[k]); })];
+    function per() {
+      const diff = ["reps", "kg", "sec"].some(k => (k !== "kg" || reg) && e.sets.some(s => s[k] !== e.sets[0][k])); if (one >= e.sets.length) one = -1;
+      if (!split && !diff) return chips.replaceChildren(...(e.sets.length > 1 ? [btn("每組設不一樣", () => { split = true; per(); }, "txt")] : [])); split = true;
+      const chip = (i, ...k) => h("button", { type: "button", "aria-pressed": String(one === i), onclick: () => { one = i; fill(); chips.children[i + 1].focus({ preventScroll: true }); } }, ...k);
+      chips.replaceChildren(chip(-1, "全部"), ...e.sets.map((s, i) => chip(i, h("small", {}, `第 ${i + 1} 組`), sec ? s.sec + " 秒" : (reg && s.kg ? `${s.kg}×` : "") + s.reps + (reg && s.kg ? "" : " 次"))));
+    }
+    li.append(h("div", { class: "lines" }, line("組數", "組", [1, WK.LIM.sets], 1, () => e.sets.length, f => { const n = f(e.sets.length); while (e.sets.length < n) e.sets.push({ ...e.sets[e.sets.length - 1] }); e.sets.length = n; }),
+      sec ? line("時間", "秒", WK.LIM.sec, 5, ...all("sec")) : line("次數", "次", WK.LIM.reps, 1, ...all("reps")), reg && !sec && line("重量", unit, WK.LIM.kg, D.set.unit === "lb" ? 5 : 2.5, ...all("kg"), true), line("休息", "秒", WK.LIM.rest, 15, () => e.rest, f => { e.rest = f(e.rest); }), chips,
+      h("div", { class: "more" }, move(e) && btn("看示範", () => demo(e), "txt"), btn("換動作", () => library(e), "txt")))); per(); return li;
+  }
+  // 拖曳左邊的點排序:被拖的留在手上,旁邊的讓位;靠近螢幕上下緣會自動捲動。鍵盤用上下鍵
+  function grip(e, x, li) {
+    const p = plan(), g = h("button", { type: "button", class: "grip", "aria-label": `拖曳排序${exName(e)}，或按上下鍵`, onkeydown: ev => { const d = ev.key === "ArrowUp" ? -1 : ev.key === "ArrowDown" ? 1 : 0; if (!d) return; ev.preventDefault(); if (!p.ex[x + d]) return; p.ex.splice(x + d, 0, ...p.ex.splice(x, 1)); redraw(); document.querySelectorAll(".grip")[x + d].focus(); },
+      onpointerdown: ev => {
+        if (ev.button) return; ev.preventDefault(); const ul = li.parentNode; let cy = ev.clientY, y = cy + scrollY, raf = 0; li.classList.add("drag"); g.setPointerCapture(ev.pointerId);
+        const put = () => {
+          const at = () => { li.style.transform = `translateY(${cy + scrollY - y}px)`; }; at(); const r = li.getBoundingClientRect(), a = li.previousElementSibling, b = li.nextElementSibling, q = b && b.getBoundingClientRect(), w = a && a.getBoundingClientRect();
+          if (b && r.bottom > q.top + q.height / 2) { y += q.height + 8; ul.insertBefore(b, li); } else if (a && r.top < w.top + w.height / 2) { y -= w.height + 8; ul.insertBefore(a, li.nextSibling); } at();
+        };
+        const roll = () => { const d = cy < 90 ? -8 : cy > innerHeight - 190 ? 8 : 0; if (d) { scrollBy(0, d); put(); } raf = requestAnimationFrame(roll); }, mv = z => { cy = z.clientY; put(); };
+        const end = () => { cancelAnimationFrame(raf); g.removeEventListener("pointermove", mv); ["pointerup", "pointercancel"].forEach(k => g.removeEventListener(k, end)); const to = [...ul.children].indexOf(li); if (to >= 0 && to !== x) p.ex.splice(to, 0, ...p.ex.splice(x, 1)); redraw(); };
+        g.addEventListener("pointermove", mv); ["pointerup", "pointercancel"].forEach(k => g.addEventListener(k, end)); raf = requestAnimationFrame(roll);
+      } }); g.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="6" cy="4" r="1.7"/><circle cx="12" cy="4" r="1.7"/><circle cx="6" cy="9" r="1.7"/><circle cx="12" cy="9" r="1.7"/><circle cx="6" cy="14" r="1.7"/><circle cx="12" cy="14" r="1.7"/></svg>'; return g;
+  }
+  // 動作庫:勾好幾個一次加入;從「換動作」打開時點一個就換掉
+  let lib = null, cat = 0, way = 0;
+  function library(e) { lib = { e: e && e.n !== undefined ? e : null, on: [] }; $("libT").textContent = lib.e ? "換成哪個動作" : "勾選動作"; $("libF").hidden = !!lib.e; $("libQ").value = ""; drawLib(); $("lib").showModal(); $("libL").scrollTop = 0; $("libT").focus(); }
+  function drawLib() {
+    const q = WK.text($("libQ").value, ""), all = [...new Set(WK.LIB.flatMap(g => g.l))], aka = n => { const m = move({ n }); return m ? (m.aka || []).concat(m.en).join(" ").toLowerCase() : ""; }, l = q ? all.filter(n => n.includes(q) || aka(n).includes(q.toLowerCase())) : WK.LIB[cat].l, room = WK.LIM.ex - plan().ex.length;
+    $("libC").replaceChildren(...WK.LIB.map((g, i) => h("button", { type: "button", "aria-pressed": String(!q && i === cat), onclick: () => { cat = i; $("libQ").value = ""; drawLib(); $("libL").scrollTop = 0; $("libC").children[i].focus({ preventScroll: true }); } }, g.t)));
+    const own = lib.on.filter(n => !all.includes(n)), row = n => { const i = lib.on.indexOf(n), has = plan().ex.some(z => z.n === n); return h("button", { type: "button", "aria-pressed": lib.e ? null : String(i >= 0), onclick: () => {
+      if (lib.e) { const w = WK.swap(lib.e, n), k = plan().ex.indexOf(lib.e); if (k >= 0) { plan().ex[k] = openE = w; one = -1; redraw(); } return $("lib").close(); }
+      if (i >= 0) lib.on.splice(i, 1); else if (lib.on.length < room) lib.on.push(n); if (!all.includes(n)) $("libQ").value = ""; const t = $("libL").scrollTop, k = [...$("libL").children].findIndex(z => z.contains(document.activeElement)); drawLib(); $("libL").scrollTop = t; if (k >= 0 && $("libL").children[k]) $("libL").children[k].focus({ preventScroll: true }); } }, h("span", {}, n), has && h("small", {}, "課表裡有了"), !lib.e && h("i", { "aria-hidden": "true" }, i >= 0 ? i + 1 : "")); };
+    $("libL").replaceChildren(...(q ? [] : own.map(row)), ...l.map(row), ...(q && !all.includes(q) && !own.includes(q) ? [(b => { b.firstChild.textContent = `新增自己的動作「${q}」`; return b; })(row(q))] : []));
+    $("libW").replaceChildren(...WK.WAYS.map((w, i) => h("button", { type: "button", "aria-pressed": String(i === way), onclick: () => { way = i; drawLib(); $("libW").children[i].focus(); } }, h("b", {}, w[0]), h("small", {}, `${w[1]} 組 ${w[2]} 次`), h("small", {}, `休息 ${w[3]} 秒`))));
+    $("libOk").disabled = !lib.on.length; $("libOk").textContent = lib.on.length ? `加入 ${lib.on.length} 個動作` : "先勾選動作";
+  }
+  $("libQ").addEventListener("input", drawLib); $("libX").addEventListener("click", () => $("lib").close()); $("lib").addEventListener("click", ev => { if (ev.target === $("lib")) $("lib").close(); });
+  $("libOk").addEventListener("click", () => { const l = lib.on.map(n => WK.pick(n, WK.WAYS[way])); plan().ex.push(...l); openE = l.length === 1 ? l[0] : null; one = -1; split = false; redraw(); $("lib").close(); const c = $("list").children; c[c.length - l.length].scrollIntoView({ block: "center" }); });
   function drawEdit() {
-    const cap = WK.max(reg); if (D.cur >= cap) D.cur = 0; const p = plan(); $("tabs").replaceChildren(...D.plans.map((x, i) => h("button", { type: "button", class: i < cap ? null : "off", "aria-pressed": String(i === D.cur), "aria-label": i < cap ? null : x.n + "，註冊後才能使用", onclick: () => { if (i >= cap) return ask(); D.cur = i; redraw(); } }, x.n)), D.plans.length < WK.LIM.plans ? h("button", { type: "button", class: "new", onclick: () => { if (D.plans.length >= cap) return ask(); D.plans.push({ n: "課表 " + (D.plans.length + 1), ex: [WK.newEx()] }); D.cur = D.plans.length - 1; redraw(); $("pname").focus(); $("pname").select(); } }, "＋ 新課表") : "");
+    const cap = WK.max(reg); if (D.cur >= cap) D.cur = 0; const p = plan(); $("tabs").replaceChildren(...D.plans.map((x, i) => h("button", { type: "button", class: i < cap ? null : "off", "aria-pressed": String(i === D.cur), "aria-label": i < cap ? null : x.n + "，註冊後才能使用", onclick: () => { if (i >= cap) return ask(); D.cur = i; redraw(); } }, x.n)), D.plans.length < WK.LIM.plans ? h("button", { type: "button", class: "new", onclick: () => { if (D.plans.length >= cap) return ask(); D.plans.push({ n: "課表 " + (D.plans.length + 1), ex: [] }); D.cur = D.plans.length - 1; redraw(); library(); } }, "＋ 新課表") : "");
     $("pname").value = p.n; $("pdel").hidden = D.plans.length < 2;
-    $("list").replaceChildren(...p.ex.map((e, x) => {
-      const label = () => exName(e), rest = field(e.rest, WK.LIM.rest, "組間休息秒數", n => { e.rest = n; }), step = d => { e.rest = WK.num(e.rest + d, WK.LIM.rest, 90); rest.value = e.rest; save(); };
-      return h("section", { class: "card ex", "aria-label": label() }, h("div", { class: "exh" }, h("input", { type: "text", class: "nm", list: "moves", maxlength: WK.LIM.name, placeholder: "動作名稱，例如：深蹲", "aria-label": "動作名稱", value: e.n, autocomplete: "off", oninput: ev => { e.n = WK.text(ev.target.value, ""); save(); } }), mini("up", "往上移", () => { p.ex.splice(x - 1, 0, ...p.ex.splice(x, 1)); redraw(); }, !x), mini("down", "往下移", () => { p.ex.splice(x + 1, 0, ...p.ex.splice(x, 1)); redraw(); }, x === p.ex.length - 1), mini("x", "刪除這個動作", () => { const o = p.ex.splice(x, 1); redraw(); undo(`刪除了${label()}`, () => { p.ex.splice(x, 0, ...o); redraw(); }); })),
-        h("div", { class: "rest" }, h("span", {}, "組間休息"), btn("−", () => step(-15), "st", { "aria-label": "休息少 15 秒" }), rest, h("span", { class: "u" }, "秒"), btn("＋", () => step(15), "st", { "aria-label": "休息多 15 秒" })),
-        h("ol", { class: "sets" }, e.sets.map((s, i) => h("li", {}, h("b", {}, `第 ${i + 1} 組`), reg && !s.sec && [field(s.kg, WK.LIM.kg, `第 ${i + 1} 組重量`, n => { s.kg = n; }, true), h("span", { class: "u" }, D.set.unit === "lb" ? "磅" : "公斤"), h("span", { class: "u" }, "×")], s.sec ? field(s.sec, WK.LIM.sec, `第 ${i + 1} 組秒數`, n => { s.sec = n; }) : field(s.reps, WK.LIM.reps, `第 ${i + 1} 組次數`, n => { s.reps = n; }), h("span", { class: "u" }, s.sec ? "秒" : "次"), mini("x", `刪除第 ${i + 1} 組`, () => { e.sets.splice(i, 1); redraw(); }, e.sets.length < 2)))),
-        btn("＋ 加一組", () => { e.sets.push({ ...e.sets[e.sets.length - 1] }); redraw(); }, "add", { disabled: e.sets.length >= WK.LIM.sets }));
-    })); $("addex").disabled = p.ex.length >= WK.LIM.ex; count(); drawLog(); drawPack(); $("unit").hidden = !reg; $("join").hidden = $("joinS").hidden = reg; $("me").hidden = !reg; $("who").textContent = who ? `已註冊：${who}` : "已註冊";
+    $("list").replaceChildren(...(p.ex.length ? p.ex.map(exCard) : [h("p", { class: "none" }, "還沒有動作，按「加動作」從清單裡勾選。")]));
+    $("addex").disabled = p.ex.length >= WK.LIM.ex; count(); drawLog(); drawPack(); $("unit").hidden = !reg; $("join").hidden = $("joinS").hidden = reg; $("me").hidden = !reg; $("who").textContent = who ? `已註冊：${who}` : "已註冊";
     $("snd").checked = $("snd2").checked = D.set.snd; $("voice").checked = D.set.voice; $("voice").disabled = !D.set.snd; $("lock").checked = D.set.lock; $("lockT").textContent = D.set.lock ? "鎖定螢幕也會倒數和提醒，但 Spotify 等音樂會被暫停。" : "關閉：跟 Spotify 等音樂一起播。訓練時螢幕會保持亮著，iPhone 請關掉靜音模式。"; document.querySelectorAll("[data-unit]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.unit === D.set.unit)));
   }
   function count() { const n = WK.steps(plan()).length; $("cnt").textContent = `${plan().ex.length} 個動作 ${n} 組`; $("start").disabled = !n; }
   function undo(msg, f) { window.toast(msg, 5000); const t = $("toast"); t.append(h("button", { type: "button", class: "undo", onclick: () => { f(); t.classList.remove("show"); } }, "復原")); }
   $("pname").addEventListener("change", e => { plan().n = WK.text(e.target.value, "課表"); redraw(); });
   $("pdel").addEventListener("click", () => { const i = D.cur, o = D.plans.splice(i, 1); D.cur = Math.max(0, i - 1); redraw(); undo(`刪除了${o[0].n}`, () => { D.plans.splice(i, 0, ...o); D.cur = i; redraw(); }); });
-  $("addex").addEventListener("click", () => { const p = plan(), b = p.ex[p.ex.length - 1]; p.ex.push(WK.newEx("", b ? b.rest : 90)); redraw(); const l = document.querySelectorAll(".ex .nm"); l[l.length - 1].focus(); });
+  $("addex").addEventListener("click", () => library());
   const setSnd = v => { D.set.snd = v; if (!v) shut(); save(); $("voice").disabled = !v; $("snd").checked = $("snd2").checked = v; if (D.run && WK.ticking(D.run)) sync(); };   // 提示音已經排好了,開關後要重排
   ["snd", "snd2"].forEach(k => $(k).addEventListener("change", e => setSnd(e.target.checked)));
   $("voice").addEventListener("change", e => { D.set.voice = e.target.checked; if (!D.set.voice) shut(); save(); }); $("tryV").addEventListener("click", () => say("還剩 10 秒，下一個動作是平板支撐", 0, true)); voiceNote();

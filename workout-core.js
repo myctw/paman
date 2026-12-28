@@ -4,6 +4,16 @@ const WK = (() => {
   const num = (v, [lo, hi], d, dec) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, dec ? Math.round(n * 100) / 100 : Math.round(n))) : d; };
   const text = (v, d) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, LIM.name) || d;
   const newEx = (n = "", rest = 90) => ({ n, rest, sets: [1, 2, 3].map(() => ({ kg: 0, reps: 10 })) });
+  // 動作庫:分類勾選用。算秒數的動作另外列;練法是 [名稱, 組數, 次數, 休息秒數]
+  const LIB = [["胸", "槓鈴臥推 啞鈴臥推 上斜臥推 伏地挺身 跪姿伏地挺身"], ["背", "引體向上 滑輪下拉 槓鈴划船 啞鈴划船 坐姿划船 硬舉 俯臥超人式"], ["腿", "深蹲 前蹲舉 腿推 弓箭步 硬舉 羅馬尼亞硬舉 臀推 腿後彎舉 腿伸展 提踵 徒手深蹲 後跨弓箭步 保加利亞分腿蹲 臀橋 靠牆坐"], ["肩", "肩推 側平舉 派克伏地挺身"], ["手臂", "二頭彎舉 三頭下壓 椅子撐體"], ["核心", "棒式 側棒式 捲腹 仰臥起坐 仰臥抬腿 死蟲式 鳥狗式 登山者"], ["有氧", "開合跳 高抬膝 原地踏步 波比跳 深蹲跳"], ["伸展", "眼鏡蛇伸展"]].map(([t, l]) => ({ t, l: l.split(" ") }));
+  const SECS = new Set("棒式 側棒式 靠牆坐 登山者 開合跳 高抬膝 原地踏步 眼鏡蛇伸展".split(" ")), WAYS = [["增肌", 3, 12, 60], ["力量", 5, 5, 180], ["耐力", 3, 20, 45]];
+  const pick = (n, [, s, reps, rest]) => ({ n, rest, sets: Array.from({ length: s }, () => ({ kg: 0, reps, ...(SECS.has(n) ? { sec: 30 } : {}) })) });
+  // 換動作:組數、重量、休息留著,只有算次和算秒不同時才換
+  const swap = (e, n) => ({ ...e, n, sets: e.sets.map(({ sec, ...s }) => SECS.has(n) ? { ...s, sec: sec || 30 } : s) });
+  // 加減一格:先對齊整格,例如 41 公斤加 2.5 會到 42.5
+  const nudge = (v, d) => { const a = Math.abs(d), k = v / a; return (d > 0 ? Math.floor(k + 1e-9) + 1 : Math.ceil(k - 1e-9) - 1) * a; };
+  const sizes = (e, k) => { const l = e.sets.map(s => s[k] || 0), lo = Math.min(...l), hi = Math.max(...l); return lo === hi ? String(lo) : l.length > 6 ? `${lo} 到 ${hi}` : l.join("/"); };
+  const brief = (e, u) => `${e.sets.length} 組 × ` + (e.sets[0].sec ? sizes(e, "sec") + " 秒" : sizes(e, "reps") + " 次") + (u && e.sets.some(s => s.kg && !s.sec) ? `，${sizes(e, "kg")} ${u}` : "") + `，休息 ${e.rest} 秒`;
   const sample = () => ({ n: "我的課表", ex: [{ n: "槓鈴臥推", rest: 90, sets: [{ kg: 40, reps: 10 }, { kg: 50, reps: 8 }, { kg: 50, reps: 8 }] }, { n: "啞鈴划船", rest: 60, sets: [{ kg: 16, reps: 12 }, { kg: 16, reps: 12 }, { kg: 16, reps: 12 }] }] });
   // 存檔讀進來先整理,壞掉的欄位用預設值
   function clean(d) {
@@ -93,5 +103,5 @@ const WK = (() => {
   const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
   // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
   function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
-  return { LIM, num, text, newEx, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, tell, cues, cue, mmss, wav, notes, chime, RATE, TAIL };
+  return { LIM, num, text, newEx, LIB, SECS, WAYS, pick, swap, nudge, brief, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, tell, cues, cue, mmss, wav, notes, chime, RATE, TAIL };
 })();
