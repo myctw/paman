@@ -1,7 +1,7 @@
 {
-  "name": "徒手動作查詢",
-  "short_name": "徒手動作查詢",
-  "description": "看圖學徒手健身動作：做法、肌群、注意事項和常見錯誤。",
+  "name": "動作圖解",
+  "short_name": "動作圖解",
+  "description": "依部位看圖學暖身和徒手訓練動作：做法、肌群、注意事項和常見錯誤。",
   "lang": "zh-Hant",
   "start_url": "./fitness.html",
   "scope": "./",
