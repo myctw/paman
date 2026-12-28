@@ -9,7 +9,7 @@ import { host, join, quick, validCode, ROOM_MS } from "./net.js?v=20261226";
 var T = window.I18N ? I18N.t : function (k) { return k; };
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 var PA = null;
-import("../account.js?v=20261226").then(function (m) {
+import("../account.js?v=20261230").then(function (m) {
   PA = m.default;
   PA.mount($("acctBox"), [{ label: T("duel.statAi"), game: "duAi" }, { label: T("duel.statOn"), game: "duOn" }], T, window.toast);
 }).catch(function () {});

@@ -246,7 +246,7 @@
   // ---------- 註冊 ----------
   const ask = () => $("askd").showModal(), inApp = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|MicroMessenger|; wv\)/i.test(navigator.userAgent);
   const setReg = (v, n) => { who = n || ""; const ch = v !== reg; reg = v; try { if (v) localStorage.setItem("workoutReg", "1"); else localStorage.removeItem("workoutReg"); } catch (_) {} drawEdit(); if (ch) draw(); };
-  const ready = import("./account.js?v=20261226").then(m => { A = m.default; A.onChange(s => { if (!s.user) return; const g = s.user.google, n = g ? s.user.name : ""; if (g !== reg || n !== who) setReg(g, n); }); return A.start(); }).catch(() => { A = null; });
+  const ready = import("./account.js?v=20261230").then(m => { A = m.default; A.onChange(s => { if (!s.user) return; const g = s.user.google, n = g ? s.user.name : ""; if (g !== reg || n !== who) setReg(g, n); }); return A.start(); }).catch(() => { A = null; });
   async function join(e) {
     const tell = (m, ms) => { $("askd").close(); window.toast(m, ms); };   // 視窗開著時提示會被蓋住,先關掉
     if (inApp) return tell("這個 App 裡的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開。", 6000); const b = e.currentTarget; b.disabled = true;

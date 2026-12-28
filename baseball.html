@@ -2,10 +2,10 @@
 <html lang="zh-Hant" data-i18n-title="bb.title" data-i18n-desc="bb.desc">
 <head>
 <meta charset="utf-8">
-<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' 'sha256-gDNq06Bo7clb5Dl81AX7Q3g2sGBXfHFqtYhZcOfeKkk=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' 'sha256-Y5GY79qZ8TW17zE4g5YhMVVK+cR/pmjmyipGGgtcaws=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261221"></script>
-<script src="i18n/common.js?v=20261228"></script>
+<script src="i18n/common.js?v=20261230"></script>
 <script src="i18n/baseball.js?v=20261222e"></script>
 <script src="i18n/about-baseball.js?v=e3c3998b"></script>
 <title>小小棒球王|免費線上棒球遊戲,可單人或和朋友連線對戰</title>
@@ -302,7 +302,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 </div>
 </div>
 
-<script src="common.js?v=20261229"></script>
+<script src="common.js?v=20261230"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -2534,7 +2534,7 @@ $("quitBtn").addEventListener("click", () => { setPause(false); $("pause").hidde
 document.addEventListener("visibilitychange", () => { if (document.hidden && G && !G.net && G.state !== "over") setPause(true); });
 // 帳號與戰績(全站共用的帳號;沒登入也會有這台裝置的快取帳號)
 let PA = null;
-import("./account.js?v=20261226").then(m => {
+import("./account.js?v=20261230").then(m => {
   PA = m.default;
   PA.mount($("acctBox"), [{ label: T("inn3"), game: "bb3" }, { label: T("inn6"), game: "bb6" }, { label: T("inn9"), game: "bb9" }], (k, v) => I18N.t(k, v), window.toast,
     { shareLabel: T("shareStats"), onShare: st => shareImage(statsCard(st), T("shareStatsTxt")) });

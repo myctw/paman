@@ -140,6 +140,7 @@ export async function createCloudStore(config) {
     // 綁定 Google:匿名身分升級成 Google 帳號,紀錄都保留。
     // 這個 Google 帳號之前在別台裝置用過的話,改成登入那個帳號,並把這台的紀錄搬過去。
     linkGoogle: async function () {
+      if (window.googleGo && window.googleGo()) return null;   // 手機:整頁跳去 Google(common.js)
       var provider = new GoogleAuthProvider();
       try {
         await linkWithPopup(auth.currentUser, provider);

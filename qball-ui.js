@@ -60,8 +60,9 @@
 
   // ---------- 雲端:存檔和排行榜(跟網站其他頁共用同一個帳號) ----------
   const fbx = () => { const r = A && A.raw(); return r && r.fb && r.user ? { ...r, F: r.fb.fs, db: r.fb.db, uid: r.user.uid } : null; };
-  async function cloudInit(test) {                                   // test:檢查用的假帳號
-    try { A = test || (await import("./account.js?v=20261226")).default; await A.start(); } catch (_) { return; }
+  async function cloudInit(test) {
+    if (window.PA_BACK) return;                                      // 正要轉回別的頁面,不要接手存檔                                   // test:檢查用的假帳號
+    try { A = test || (await import("./account.js?v=20261230")).default; await A.start(); } catch (_) { return; }
     let last = ""; A.onChange(() => { const x = fbx(); if (x && x.uid !== last) { last = x.uid; banLoad(); cloudLoad().then(() => gifts()).then(collect); } nag(); });
   }
   // 主畫面的註冊提醒:還沒用 Google 登入才出現,按 ✕ 後三天內不再顯示,只在「帳號」按鈕留紅點
@@ -80,7 +81,7 @@
     const q = { state: rnd(), nonce: rnd(), at: Date.now(), ...p }; try { localStorage.setItem(AUTH, JSON.stringify(q)); if (!localStorage.getItem(AUTH)) throw 0; } catch (_) { return say("不能登入", "瀏覽器不讓遊戲存資料。如果開著無痕模式，請改用一般視窗。"); }
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: CLIENT, redirect_uri: HOME, response_type: "id_token", scope: "openid email profile", prompt: "select_account", state: q.state, nonce: q.nonce }));
   }
-  let ret = (() => {                                                 // 從 Google 回來:網址 # 後面帶著結果,先拿掉再處理
+  let ret = window.PA_BACK ? null : (() => {                                                 // 從 Google 回來:網址 # 後面帶著結果,先拿掉再處理
     const g = new URLSearchParams(location.hash.slice(1)), id = g.get("id_token"), err = g.get("error"); if (!g.get("state") || (!id && !err)) return null; try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
     let q = null; try { q = JSON.parse(localStorage.getItem(AUTH)); localStorage.removeItem(AUTH); } catch (_) {} if (err) return { err }; try { const c = JSON.parse(atob(id.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); if (!q || q.state !== g.get("state") || q.nonce !== c.nonce || c.aud !== CLIENT || Date.now() - q.at > 9e5) throw 0; return { id, t: q.t, name: q.name }; } catch (_) { return { bad: 1 }; }
   })();

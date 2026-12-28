@@ -80,6 +80,7 @@ export async function createFirebaseStore(config) {
     // 綁定 Google:原本的匿名身分升級成 Google 帳號,資料都保留。
     // 若這個 Google 帳號之前已在別台裝置綁過,改成直接登入那個帳號(回到那邊的計畫)。
     linkGoogle: async function () {
+      if (window.googleGo && window.googleGo()) return null;   // 手機:整頁跳去 Google(common.js)
       var provider = new GoogleAuthProvider();
       try {
         await linkWithPopup(auth.currentUser, provider);
@@ -97,6 +98,7 @@ export async function createFirebaseStore(config) {
     },
     // 已綁定 Google 的人在新裝置直接登入
     signInGoogle: async function () {
+      if (window.googleGo && window.googleGo()) return null;   // 手機:整頁跳去 Google(common.js)
       try { await signInWithPopup(auth, new GoogleAuthProvider()); return me(); }
       catch (e) { if (e.code === "auth/popup-closed-by-user") return null; throw wrap(e); }
     },
