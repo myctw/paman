@@ -51,10 +51,32 @@
     }
   });
 
+  // 整頁登入 Google:手機和主畫面 App 開新視窗登入,常常收不到結果(看起來登入了,回來卻還是沒登入),所以整頁跳去 Google 再跳回來。
+  // Google 只准跳回登記過的網址 qball.html,由它開頭的一小段程式(PA_BACK)轉回原本的頁面;跟職棒背號王自己的登入分開,用 state 認。
+  // 回傳 true 表示已經處理(正在跳走,或這個瀏覽器不能登入),false 就照舊開視窗。force:電腦也用整頁
+  var SITE = "https://tools.myctw.cc", CLIENT = "779822352322-1j50hgoi0e8svi16knb1hqt6p41av4tg.apps.googleusercontent.com", AUTH = "paAuth";
+  window.googleGo = function(force){
+    if (/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|MicroMessenger|; wv\)/i.test(navigator.userAgent)) { toast(T("login.inapp"), 6000); return true; }
+    if (location.origin !== SITE || !(force || matchMedia("(pointer: coarse)").matches || matchMedia("(display-mode: standalone)").matches || navigator.standalone)) return false;
+    var rnd = function(){ return Array.from(crypto.getRandomValues(new Uint8Array(18)), function(b){ return b.toString(16).padStart(2, "0"); }).join(""); }, q = { state: rnd(), nonce: rnd(), at: Date.now(), back: location.pathname, hash: location.hash };
+    try { localStorage.setItem(AUTH, JSON.stringify(q)); if (!localStorage.getItem(AUTH)) return false; } catch (e) { return false; }
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: CLIENT, redirect_uri: SITE + "/qball.html", response_type: "id_token", scope: "openid email profile", prompt: "select_account", state: q.state, nonce: q.nonce }));
+    return true;
+  };
+  // 從 Google 回來:先把結果從網址拿掉、核對過,再交給 login.js 完成登入
+  (function(){
+    var g = new URLSearchParams(location.hash.slice(1)), id = g.get("id_token"), q = null; if (!g.get("state") || !(id || g.get("error"))) return;
+    try { q = JSON.parse(localStorage.getItem(AUTH)); localStorage.removeItem(AUTH); } catch (e) {}
+    history.replaceState(null, "", location.pathname + location.search + (q && /^#[\w-]+$/.test(q.hash) ? q.hash : "")); if (!id) return;
+    try { var c = JSON.parse(atob(id.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); if (q.state !== g.get("state") || q.nonce !== c.nonce || c.aud !== CLIENT || Date.now() - q.at > 9e5) id = ""; } catch (e) { id = ""; }
+    import("./login.js?v=3").then(function(m){ m.finish(id); }, function(){ toast(T("login.off"), 5000); });
+  })();
+  try { if (sessionStorage.getItem("paHi")) { sessionStorage.removeItem("paHi"); toast(T("login.hi"), 4000); } } catch (e) {}
+
   // 每頁選單上的帳號按鈕:全站共用同一個 Google 登入,在哪一頁登入都算。
   // 狀態直接讀 Firebase 存在這個瀏覽器的登入資料,不用載入 Firebase,也不連網路;登入和登出的視窗在 login.js
   function whoami(cb){
-    function pick(l){ var u = l.filter(function(v){ return v && v.uid && !v.isAnonymous && v.providerData && v.providerData.length; })[0]; cb(u ? { uid: u.uid, name: u.displayName || (u.email || "").split("@")[0] } : null); }
+    function pick(l){ var u = l.filter(function(v){ return v && v.uid && !v.isAnonymous && v.providerData && v.providerData.length; })[0]; cb(u ? { uid: u.uid, name: u.displayName || u.providerData[0].displayName || (u.email || u.providerData[0].email || "").split("@")[0] } : null); }
     var r; try { r = indexedDB.open("firebaseLocalStorageDb"); } catch (e) { return cb(null); }
     r.onupgradeneeded = function(){ r.transaction.abort(); };   // 還沒有這個資料庫:不要建立,留給 Firebase
     r.onerror = function(e){ e.preventDefault(); cb(null); };
@@ -77,7 +99,7 @@
     function check(){ if (document.visibilityState === "visible") whoami(function(w){ var k = w ? w.uid + w.name : ""; if (k !== key) { key = k; who = w; draw(); } }); }
     draw(); check(); setInterval(check, 3000); addEventListener("focus", check); document.addEventListener("visibilitychange", check);   // 在別的分頁或這一頁的其他按鈕登入,也會跟著變
     b.addEventListener("click", function(){
-      import("./login.js?v=2").then(function(m){ m.open({ who: who, reload: /^(split|unitprice)(\.html)?$/.test(location.pathname.split("/").pop()), done: check }); }, function(){ toast(T("login.off"), 5000); });
+      import("./login.js?v=3").then(function(m){ m.open({ who: who, reload: /^(split|unitprice)(\.html)?$/.test(location.pathname.split("/").pop()), done: check }); }, function(){ toast(T("login.off"), 5000); });
     });
     nav.appendChild(b);
   }

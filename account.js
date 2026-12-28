@@ -23,7 +23,7 @@ const listeners = [];
 function state() {
   return {
     stats: local, cloud,
-    user: user ? { google: !user.isAnonymous, name: user.displayName || (user.email || "").split("@")[0] || "" } : null
+    user: user ? { google: !user.isAnonymous, name: user.displayName || ((user.providerData || [])[0] || {}).displayName || (user.email || "").split("@")[0] || "" } : null
   };
 }
 function emit() { const s = state(); listeners.forEach(f => { try { f(s); } catch (_) {} }); }
@@ -137,8 +137,9 @@ const API = {
   },
   // 用 Google 登入:把現在的快取帳號升級成 Google 帳號,戰績保留。
   // 這個 Google 帳號以前在別台裝置用過的話,改成登入那個帳號,並把這台的戰績加過去。
-  // idToken:職棒背號王整頁跳去 Google 登入後帶回來的憑證;沒給就開登入視窗
+  // idToken:職棒背號王(和手機上的其他頁)整頁跳去 Google 登入後帶回來的憑證;沒給就開登入視窗
   async linkGoogle(idToken) {
+    if (!idToken && window.googleGo && window.googleGo()) return null;   // 手機:整頁跳去 Google(common.js),回來後由 login.js 接手
     await start();
     if (!fb || !user) throw new Error("offline");
     const am = fb.am, provider = new am.GoogleAuthProvider(), given = idToken ? am.GoogleAuthProvider.credential(idToken) : null;
