@@ -1,6 +1,6 @@
 // 健身計時器的計算:課表、進度、提示音音軌。不碰畫面,測試:node scripts/test-workout.cjs
 const WK = (() => {
-  const LIM = { rest: [5, 900], kg: [0, 999], reps: [1, 999], sec: [5, 900], sets: 20, ex: 30, plans: 12, free: 3, name: 24, log: 3000 };
+  const LIM = { rest: [5, 900], kg: [0, 999], reps: [1, 999], sec: [5, 900], sets: 20, ex: 40, plans: 12, free: 3, name: 24, log: 3000 };
   const num = (v, [lo, hi], d, dec) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, dec ? Math.round(n * 100) / 100 : Math.round(n))) : d; };
   const text = (v, d) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, LIM.name) || d;
   const newEx = (n = "", rest = 90) => ({ n, rest, sets: [1, 2, 3].map(() => ({ kg: 0, reps: 10 })) });
@@ -21,7 +21,7 @@ const WK = (() => {
   ].map(([t, d, l]) => ({ t, d, n: "器材・" + t, l: l.map(([n, m, ...k]) => ({ m, e: pick(n, ["", ...k]) })) }));
   const gym = g => ({ n: g.n, ex: JSON.parse(JSON.stringify(g.l.map(q => q.e))) });
   // 換動作:組數、重量、休息留著,只有算次和算秒不同時才換
-  const swap = (e, n) => ({ ...e, n, sets: e.sets.map(({ sec, ...s }) => SECS.has(n) ? { ...s, sec: sec || 30 } : s) });
+  const swap = ({ note, ...e }, n) => ({ ...e, n, sets: e.sets.map(({ sec, ...s }) => SECS.has(n) ? { ...s, sec: sec || 30 } : s) });
   // 加減一格:先對齊整格,例如 41 公斤加 2.5 會到 42.5
   const nudge = (v, d) => { const a = Math.abs(d), k = v / a; return (d > 0 ? Math.floor(k + 1e-9) + 1 : Math.ceil(k - 1e-9) - 1) * a; };
   const sizes = (e, k) => { const l = e.sets.map(s => s[k] || 0), lo = Math.min(...l), hi = Math.max(...l); return lo === hi ? String(lo) : l.length > 6 ? `${lo} 到 ${hi}` : l.join("/"); };
@@ -29,7 +29,7 @@ const WK = (() => {
   const sample = () => ({ n: "我的課表", ex: [{ n: "槓鈴臥推", rest: 90, sets: [{ kg: 40, reps: 10 }, { kg: 50, reps: 8 }, { kg: 50, reps: 8 }] }, { n: "啞鈴划船", rest: 60, sets: [{ kg: 16, reps: 12 }, { kg: 16, reps: 12 }, { kg: 16, reps: 12 }] }] });
   // 存檔讀進來先整理,壞掉的欄位用預設值
   function clean(d) {
-    d = d && typeof d === "object" ? d : {}; const arr = v => Array.isArray(v) ? v : [], plans = arr(d.plans).slice(0, LIM.plans).map(p => ({ n: text(p && p.n, "課表"), ex: arr(p && p.ex).slice(0, LIM.ex).map(e => ({ n: text(e && e.n, ""), rest: num(e && e.rest, LIM.rest, 90), sets: arr(e && e.sets).slice(0, LIM.sets).map(s => ({ kg: num(s && s.kg, LIM.kg, 0, 1), reps: num(s && s.reps, LIM.reps, 10), ...(s && s.sec > 0 ? { sec: num(s.sec, LIM.sec, 30) } : {}) })) })).filter(e => e.sets.length) }));
+    d = d && typeof d === "object" ? d : {}; const arr = v => Array.isArray(v) ? v : [], plans = arr(d.plans).slice(0, LIM.plans).map(p => ({ n: text(p && p.n, "課表"), ex: arr(p && p.ex).slice(0, LIM.ex).map(e => ({ n: text(e && e.n, ""), rest: num(e && e.rest, LIM.rest, 90), ...(e && e.note ? { note: text(e.note, "") } : {}), sets: arr(e && e.sets).slice(0, LIM.sets).map(s => ({ kg: num(s && s.kg, LIM.kg, 0, 1), reps: num(s && s.reps, LIM.reps, 10), ...(s && s.sec > 0 ? { sec: num(s.sec, LIM.sec, 30) } : {}) })) })).filter(e => e.sets.length) }));
     if (!plans.length) plans.push(sample()); const o = d.set || {}, r = d.run;
     const log = arr(d.log).filter(x => x && x.at > 0 && x.fin >= x.at).slice(0, LIM.log).map(x => ({ n: text(x.n, "課表"), at: +x.at, fin: +x.fin, sets: num(x.sets, [0, 9999], 0), kg: num(x.kg, [0, 1e9], 0), unit: x.unit === "lb" ? "lb" : "kg", ...(x.pk ? { pk: text(x.pk, "") } : {}) }));
     return { plans, log, cur: num(d.cur, [0, plans.length - 1], 0), set: { snd: o.snd !== false, voice: o.voice !== false, lock: o.lock === true, unit: o.unit === "lb" ? "lb" : "kg", hiit: HMIN(o.hiit), pack: Object.fromEntries(PACKS.map(p => [p.pk, packSet(o.pack && o.pack[p.pk])])) }, run: r && r.plan && arr(r.plan.ex).length && ["work", "rest", "done"].includes(r.ph) && steps(r.plan)[r.i] ? r : null };
@@ -81,10 +81,12 @@ const WK = (() => {
     const t = HMIN(min), sec = (l, ph, s, rest) => l.map((e, i) => ({ ...e, rest, ph, k: i + 1, kn: l.length, sets: [{ kg: 0, reps: 10, sec: s }] }));
     return { pk: "hiit", n: `HIIT ${t} 分鐘`, ex: [...sec(WARM, "暖身", 25, 5), ...sec(Array.from({ length: t - 3 }, (_, i) => MAIN[i % MAIN.length]), "HIIT", 40, 20), ...sec(COOL, "收操", 20, 10)] };
   }
+  // 套餐和 HIIT 加到我的課表:照現在的設定展開成一般課表,之後可以自己改
+  const own = p => ({ n: p.n + (p.round > 1 ? ` ${p.round} 輪` : ""), ex: p.ex.map(({ n, rest, note, sets }) => ({ n, rest, ...(note ? { note } : {}), sets: sets.map(s => ({ ...s })) })) });
   // 大約幾分鐘:算次數的一次抓 3 秒,最後一個動作後面不休息
   const mins = p => { const l = steps(p); return Math.round(l.reduce((a, q, i) => { const e = p.ex[q.x], s = e.sets[q.i]; return a + (s.sec || s.reps * 3) + (i < l.length - 1 ? e.rest : 0); }, READY) / 60); };
-  // 這週(週一開始)有幾天做完套餐,做完一輪的組數就算
-  function week(log, p, now) { const d = new Date(now), from = +new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7), all = steps(p).length; return new Set(log.filter(x => x.pk === p.pk && x.at >= from && x.at <= now && x.sets >= all).map(x => new Date(x.at).toDateString())).size; }
+  // 這週(週一開始)有幾天做完套餐(加到我的課表的那份也算),做完一輪的組數就算
+  function week(log, p, now) { const d = new Date(now), from = +new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7), all = steps(p).length; return new Set(log.filter(x => (x.pk === p.pk || !x.pk && String(x.n).startsWith(p.n)) && x.at >= from && x.at <= now && x.sets >= all).map(x => new Date(x.at).toDateString())).size; }
   // ---------- 語音要說的話 ----------
   // 語音是預先錄好的一句一句,這裡只決定說哪幾句(代號),錄音在 voice/,對照表在 workout-voice.js
   // 代號:n:動作 下一個動作是…、f:動作 第一個動作是…、s 第幾組、r 完成休息幾秒、k 還有幾秒、e 做了幾秒;沒錄到的由 workout-app.js 換成通用的
@@ -120,5 +122,5 @@ const WK = (() => {
   const notes = () => [[-3, .3, 523, .4], [-2, .3, 523, .4], [-1, .3, 523, .4], [0, .6, 659, .6], [.28, .6, 784, .6], [.56, .84, 1047, .55]];   // 相對於時間到的秒數、長度、音高、音量
   // 一聲柔和的鐘聲:慢一點起音,再慢慢變小,不會尖銳刺耳
   function chime([, d, f, g], rate) { const l = new Float32Array(Math.round(d * rate)); for (let i = 0; i < l.length; i++) { const t = i / rate, w = 2 * Math.PI * f * t; l[i] = g * Math.min(1, t / .015, (d - t) / .06) * Math.exp(-4 * t / d) * (.88 * Math.sin(w) + .12 * Math.exp(-8 * t) * Math.sin(2 * w)); } return l; }
-  return { LIM, num, text, newEx, LIB, SECS, WAYS, GYM, gym, pick, swap, nudge, brief, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, packSet, WARM, MAIN, COOL, hiit, mins, week, tell, cues, cue, lines, mmss, wav, notes, chime, RATE, VRATE, TAIL };
+  return { LIM, num, text, newEx, LIB, SECS, WAYS, GYM, gym, pick, swap, nudge, brief, sample, clean, max, lite, steps, start, at, done, finish, record, span, years, months, remain, go, over, timed, ticking, pause, resume, add, back, total, PACKS, pack, own, packSet, WARM, MAIN, COOL, hiit, mins, week, tell, cues, cue, lines, mmss, wav, notes, chime, RATE, VRATE, TAIL };
 })();
