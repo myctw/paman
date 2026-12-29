@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zw5jtBncvLdNxyRs1DcXnwH1DLHiVHSx9X/sAYSy4Zg=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/ https://api.web3forms.com; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zw5jtBncvLdNxyRs1DcXnwH1DLHiVHSx9X/sAYSy4Zg=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/ https://pieshare-d36ef-default-rtdb.asia-southeast1.firebasedatabase.app https://api.web3forms.com; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <script>/* PA_BACK:其他頁面整頁登入 Google 後先回到這裡,馬上轉回原本那一頁(common.js 的 googleGo) */
 try{var g=new URLSearchParams(location.hash.slice(1)),q=JSON.parse(localStorage.getItem("paAuth"));if(q&&g.get("state")===q.state&&/^\/[\w-]*(\.html)?$/.test(q.back)){window.PA_BACK=1;location.replace(q.back+location.hash)}}catch(e){}</script>
@@ -36,7 +36,7 @@ try{var g=new URLSearchParams(location.hash.slice(1)),q=JSON.parse(localStorage.
 <meta name="apple-mobile-web-app-title" content="職棒背號王">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
-<link rel="stylesheet" href="qball.css?v=204">
+<link rel="stylesheet" href="qball.css?v=205">
 </head>
 <body>
 <noscript><h1>職棒背號王</h1><p>免費的 Q 版線上棒球遊戲。請打開瀏覽器的 JavaScript 才能玩，也可以先看<a href="qball-guide.html">玩法介紹</a>。</p></noscript>
@@ -46,19 +46,20 @@ try{var g=new URLSearchParams(location.hash.slice(1)),q=JSON.parse(localStorage.
   <div id="modal" class="modal" hidden></div>
   <div id="toast" role="status"></div>
 </div>
-<script src="qball-art.js?v=204"></script>
-<script src="qball-bg.js?v=204"></script>
-<script src="qball-anim.js?v=204"></script>
-<script src="qball-scene.js?v=204"></script>
-<script src="qball-players.js?v=204"></script>
-<script src="qball-looks.js?v=204"></script>
-<script src="qball-time.js?v=204"></script>
-<script src="qball-core.js?v=204"></script>
-<script src="qball-sound.js?v=204"></script>
-<script src="qball-match.js?v=204"></script>
-<script src="qball-news.js?v=204"></script>
-<script src="qball-share.js?v=204"></script>
-<script src="qball-ui.js?v=204"></script>
+<script src="qball-art.js?v=205"></script>
+<script src="qball-bg.js?v=205"></script>
+<script src="qball-anim.js?v=205"></script>
+<script src="qball-scene.js?v=205"></script>
+<script src="qball-players.js?v=205"></script>
+<script src="qball-looks.js?v=205"></script>
+<script src="qball-time.js?v=205"></script>
+<script src="qball-core.js?v=205"></script>
+<script src="qball-sound.js?v=205"></script>
+<script src="qball-match.js?v=205"></script>
+<script src="qball-news.js?v=205"></script>
+<script src="qball-share.js?v=205"></script>
+<script src="usage.js?v=1"></script>
+<script src="qball-ui.js?v=205"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ac358c83eee140fe873f9148459ec28c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

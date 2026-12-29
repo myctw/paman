@@ -250,6 +250,7 @@ function overlay(kind, data) {
   }
   if (kind === "end") {
     var w = data, left = w === "left", txt = left ? "duel.net.left" : w === -1 ? "duel.draw" : w === game.you ? "duel.win" : "duel.lose";
+    if (!left && window.used) used("duel", 5);
     if (!left && PA) PA.record(game.net ? "duOn" : "duAi", w === -1 ? "d" : w === game.you ? "w" : "l");
     $("ovResult").textContent = T(txt);
     $("ovResult").dataset.r = left ? "left" : w === -1 ? "draw" : w === game.you ? "win" : "lose";

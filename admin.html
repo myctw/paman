@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/ https://pieshare-d36ef-default-rtdb.asia-southeast1.firebasedatabase.app; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<script src="i18n.js?v=20261221"></script>
+<script src="i18n/common.js?v=20261230"></script>
+<title>使用狀況｜PAMAN 小工具</title>
+<script>
+(function(){
+  var t=null; try{t=localStorage.getItem("theme")}catch(e){}
+  if(t!=="light"&&t!=="dark") t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+  document.documentElement.dataset.theme=t;
+})();
+</script>
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="stylesheet" href="common.css?v=20261228">
+<style>
+:root{--card:#fff;--s1:#257de0;--s2:#f47230;--track:#e6eff6;--soft:#54708a}
+:root[data-theme=dark]{--card:#132c4c;--s1:#338ced;--s2:#e76624;--track:#22436b;--soft:#a9c1d8}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:18px}h1{flex:1 1 auto;margin:0;font-size:1.5rem}h2{margin:0 0 12px;font-size:1.1rem}h2 small{margin-left:8px;color:var(--soft);font-size:.8rem;font-weight:400}
+button.b{min-height:44px;padding:6px 16px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}button.b:hover{border-color:var(--s1)}button.b:disabled{opacity:.5}button.pri{border-color:var(--s1);background:var(--s1);color:#fff}
+.card,.tile{border:1px solid var(--line);border-radius:16px;background:var(--card)}.card{margin-top:16px;padding:18px}.msg{max-width:520px;margin:12vh auto 0;text-align:center}.msg p{margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tile{display:grid;gap:2px;padding:14px 16px}.tile span{color:var(--soft);font-size:.85rem}.tile>b{font-size:1.7rem;line-height:1.25}.tile small{color:var(--soft);font-size:.8rem}
+.df{color:var(--soft);font-weight:700;white-space:nowrap}.df.up{color:#0b7a3b}.df.dn{color:#b3382e}:root[data-theme=dark] .df.up{color:#7ddca0}:root[data-theme=dark] .df.dn{color:#ffa79c}
+.bar1{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:26px 0 12px}.bar1 h2{flex:1;margin:0;min-width:7em}#span{display:flex;gap:6px}#span button[aria-pressed=true]{border-color:var(--s1);background:var(--s1);color:#fff}
+.leg{display:flex;gap:18px;margin:0 0 6px;font-size:.88rem}.k{display:inline-block;width:14px;height:4px;margin-right:6px;border-radius:2px;vertical-align:middle}.k.s1{background:var(--s1)}.k.s2{background:var(--s2)}
+#chart svg{display:block;width:100%;height:auto;touch-action:pan-y;border-radius:8px}#chart text{fill:var(--soft);font-size:12px}.grid{stroke:var(--track)}.axis{stroke:var(--soft);opacity:.6}.cur{stroke:var(--soft);stroke-dasharray:3 3}
+.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ln.s1{stroke:var(--s1)}.ln.s2{stroke:var(--s2)}.dt{stroke:var(--card);stroke-width:2}.dt.s1{fill:var(--s1)}.dt.s2{fill:var(--s2)}
+#tip{position:fixed;z-index:50;display:grid;gap:2px;padding:8px 12px;border-radius:10px;background:var(--ink);color:var(--card);font-size:.85rem;pointer-events:none;white-space:nowrap}
+#since{margin:6px 0 0;color:var(--soft);font-size:.85rem}#since:empty{display:none}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:9px 8px;border-top:1px solid var(--track);text-align:right;white-space:nowrap}thead th{border:0;color:var(--soft);font-size:.82rem;font-weight:400}th:first-child{text-align:left}tbody th{font-weight:500;width:46%}tbody th a{color:inherit}
+tbody th i,.bars i{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}tbody th i{margin-top:5px}em{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--s1)}.zero{color:var(--soft)}
+details{margin-top:10px}summary{min-height:44px;display:flex;align-items:center;color:var(--soft);cursor:pointer}summary::after{content:"▾";margin-left:6px}details[open] summary::after{content:"▴"}.scr{max-height:320px;overflow:auto}
+#feats{columns:2;column-gap:28px}.ft{break-inside:avoid;padding-bottom:20px}.ft h3{margin:0 0 6px;font-size:1rem}.ft small{margin-left:8px;color:var(--soft);font-weight:400;font-size:.8rem}
+.bars{margin:0;padding:0;list-style:none}.bars li{display:grid;grid-template-columns:9.5em 1fr 6.2em;align-items:center;gap:10px;min-height:30px;font-size:.9rem}.bars b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.bars b small{margin:0;color:var(--soft);font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}#hours{display:flex;align-items:flex-end;gap:2px;height:170px}#hours button{display:flex;flex-direction:column;justify-content:flex-end;flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:var(--soft);cursor:default}#hours em{height:0;border-radius:4px 4px 0 0;min-height:1px}#hours small{height:20px;overflow:visible;white-space:nowrap;font-size:.75rem;line-height:22px;text-align:left}#hours button:hover em{opacity:.75}
+.set{display:flex;align-items:center;gap:10px;min-height:44px}.set input{width:22px;height:22px}code{word-break:break-all}
+@media(max-width:760px){h1{font-size:1.2rem}#when{font-size:.8rem;white-space:nowrap}header{gap:8px;flex-wrap:nowrap}header button.b{padding:6px 11px;white-space:nowrap}.tiles{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}#feats{columns:1}.wide{display:none}.card{padding:14px}.tile>b{font-size:1.4rem}.bar1 h2{flex-basis:100%}#span{width:100%}#span button{flex:1;padding:6px 4px}.bars li{grid-template-columns:8.6em 1fr 5.8em}tbody th{width:auto}th,td{padding:9px 5px;font-size:.92rem}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>使用狀況</h1><span class="zero" id="when"></span><button type="button" class="b" id="re">更新</button><button type="button" class="b" id="out" hidden>帳號</button></header>
+<section class="msg" id="wait"><p>讀取中…</p></section>
+<section class="msg card" id="in" hidden><p>這一頁只有站長看得到，請用站長的 Google 帳號登入。</p><button type="button" class="b pri" id="go">用 Google 登入</button></section>
+<section class="msg card" id="no" hidden><p id="noWhy" role="status"></p><button type="button" class="b" id="again">再試一次</button></section>
+<section class="msg card" id="setup" hidden><h2>第一次設定</h2><p>先登入，再把規則貼到 Firebase 的 Realtime Database「規則」，全部取代後按「發布」。之後只有這個帳號看得到。</p><p>帳號 ID：<code id="uid"></code></p><button type="button" class="b pri" id="copy">複製規則</button></section>
+<div id="board" hidden>
+<section aria-label="今天"><div class="tiles" id="today"></div></section>
+<div class="bar1"><h2>一段時間</h2><div id="span" role="group" aria-label="看多久"><button type="button" class="b" data-n="7">7 天</button><button type="button" class="b" data-n="30">30 天</button><button type="button" class="b" data-n="90">90 天</button></div></div>
+<div class="tiles" id="sum"></div>
+<section class="card"><h2>每天流量</h2><p class="leg"><span><i class="k s1"></i>瀏覽次數</span><span><i class="k s2"></i>裝置數</span></p><div id="chart"></div><p id="since"></p>
+<details><summary>看每天的數字</summary><div class="scr"><table><thead><tr><th scope="col">日期</th><th scope="col">瀏覽</th><th scope="col">裝置</th></tr></thead><tbody id="dayT"></tbody></table></div></details></section>
+<section class="card"><h2>各頁流量</h2><table><thead><tr><th scope="col">頁面</th><th scope="col">瀏覽</th><th scope="col" class="wide">裝置（每天加總）</th><th scope="col">平均停留</th><th scope="col">跟前一段比</th></tr></thead><tbody id="pages"></tbody></table></section>
+<section class="card"><h2>各功能使用次數</h2><div id="feats"></div></section>
+<div class="two"><section class="card"><h2>從哪裡來</h2><div id="ref"></div></section><section class="card"><h2>用什麼裝置</h2><div id="dev"></div></section></div>
+<section class="card"><h2>幾點最多人<small>台灣時間</small></h2><div id="hours"></div></section>
+<section class="card"><label class="set"><input type="checkbox" id="me">不要計算這台裝置（我自己的瀏覽）</label></section>
+</div>
+</main>
+<div id="tip" role="status" hidden></div>
+<script src="usage.js?v=1"></script>
+<script src="common.js?v=20261231"></script>
+<script type="module" src="admin-app.js?v=1"></script>
+</body>
+</html>

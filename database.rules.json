@@ -1,0 +1,16 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "use": {
+      ".read": "auth != null && auth.uid === 'OWNER_UID'",
+      "$d": {
+        "$k": {
+          "$n": {
+            ".write": "($d === 'd' + (((now + 28800000) - (now + 28800000) % 86400000) / 86400000) || $d === 'd' + (((now + 28200000) - (now + 28200000) % 86400000) / 86400000) || $d === 'd' + (((now + 29400000) - (now + 29400000) % 86400000) / 86400000)) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + ($k === 't' ? 3600 : 50) && ((($k === 'v' || $k === 'u' || $k === 't') && $n.matches(/^(index|units|unitprice|split|hsr|hourglass|workout|fitness|baseball|duel|qball|guide|ios|android|feedback)$/)) || ($k === 'u' && $n === 'all') || ($k === 'e' && $n.matches(/^(index|units|unitprice|split|hsr|hourglass|workout|fitness|baseball|duel|qball|guide|ios|android|feedback)_[0-9][0-9]$/)) || ($k === 'h' && $n.matches(/^h([01][0-9]|2[0-3])$/)) || ($k === 'x' && $n.matches(/^(new|month|phone|desk|google|social|line|search|ai|other|direct)$/)))"
+          }
+        }
+      }
+    }
+  }
+}
