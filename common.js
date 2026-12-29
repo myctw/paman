@@ -220,5 +220,8 @@
     show(); document.addEventListener("visibilitychange", show); addEventListener("pageshow", show); addEventListener("focus", show);
   })();
 
+  // 使用次數統計(只加總次數,不記是誰),站長在 admin.html 看
+  (function(){ var s = document.createElement("script"); s.src = "usage.js?v=1"; s.async = true; document.head.appendChild(s); })();
+
   if (window.I18N) I18N.ready(); // 翻譯完成,顯示頁面
 })();

@@ -320,7 +320,7 @@
   // UR 開放的那一刻:正停在主畫面或選秀會、沒有開著視窗,就直接換成開放後的樣子
   { let z = 0; const fresh = () => { relock(); if (sv && ["home", "draft", "play"].includes(screen) && $("modal").hidden && !QM.live()) go(screen, true); };
     QT.floor = () => sv ? QC.dayStart(sv.day) : 0; QT.on(first => { tick(); if (first) fresh(); clearTimeout(z); const d = QC.URSET.open - QT.now(); if (d > 0 && d < 2e9) z = setTimeout(fresh, d + 300); }); }
-  function go(k, keep) { if (away) k = "away"; else if (locked()) { if (screen !== "lock") { close(); leaveNet(); } k = "lock"; } cancelAnimationFrame(homeRaf); clearInterval(tmr); if (!keep) st = {}; screen = k; const s = $("screen"); s.className = k; s.replaceChildren(...[].concat(SC[k]())); }
+  function go(k, keep) { if (away) k = "away"; else if (locked()) { if (screen !== "lock") { close(); leaveNet(); } k = "lock"; } cancelAnimationFrame(homeRaf); clearInterval(tmr); if (!keep) { st = {}; if (k === "team") use1(10); else if (k === "rank") use1(11); } screen = k; const s = $("screen"); s.className = k; s.replaceChildren(...[].concat(SC[k]())); }
   let st = {};
   // 帳號暫停畫面:說明原因、怎麼寫信回報。回報用網站的意見回饋頁(會寄信給管理員),帳號 ID 和代碼先幫玩家填好
   SC.lock = () => {
@@ -347,7 +347,7 @@
     const el = h("div", { cls: "pick" }, h("div", { cls: "hd" }, h("div", {}, h("div", { cls: "tt" }, h("h1", {}, "職棒背號王"), h("strong", {}, "長時間養成的棒球遊戲，沒有課金機制"), who, newsBtn(false)), h("p", {}, "選球隊", h("b", {}, "只影響一開始手上的球員"), "。之後抽卡", h("b", {}, "六隊球員都抽得到"), "，出賽也", h("b", {}, "可以混合不同隊"), "。"))), h("div", { cls: "teams" }, teams), h("div", { cls: "pf" }, adv, next));
     el.sync = () => { const g = gUser(), t = QC.TEAMS[st.t]; adv.hidden = !!g; who.hidden = !g; who.textContent = g ? "已登入：" + g.name : ""; next.disabled = !t; next.textContent = t ? `選${t.n}，下一步` : "先點一支球隊"; next.style.cssText = t ? `--c:${QB.TEAM[t.k].main};--i:${QB.TEAM[t.k].ink}` : ""; }; el.sync(); return el;
   };
-  function begin(i, name, reg) { if (sv) return; const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, QT.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (was.length) sv.was = was; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
+  function begin(i, name, reg) { if (sv) return; use1(12); const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, QT.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (was.length) sv.was = was; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
   function nameBox(i) {
     const t = QC.TEAMS[i], T = QB.TEAM[t.k], g = gUser(), nm = h("input", { maxlength: 8, value: st.name || (st.name = nick()), "aria-label": "暱稱", autocomplete: "off", enterkeyhint: "done", oninput: () => { st.name = nm.value; } });
     const start = reg => begin(i, st.name, reg);
@@ -830,7 +830,7 @@
       h("div", { cls: "body side" }, h("div", { cls: "row tms" }, QC.TEAMS.map((t, i) => { const T = QB.TEAM[t.k], b = on([canvas(28, 28, c => { c.fillStyle = T.main; c.strokeStyle = QB.INK; c.lineWidth = 2; c.beginPath(); c.arc(14, 14, 12.5, 0, 7); c.fill(); c.stroke(); QB.logo(c, 14, 14, .9, t.k); }), t.s], i, "t"); b.style.cssText = `--c:${T.main};--i:${T.ink}`; return b; }), h("span", { cls: "sp" }), h("span", { cls: "note" }, `${size} 位，每位 ${(rt[st.r] / (UX ? 1 : 6) / size * 100).toFixed(3)}%`)),
         h("div", { cls: "row" }, Object.keys(KIND).map(k => on(KIND[k][0], k, "kd")), h("span", { cls: "sp" }), B(st.by === "pw" ? "排序：能力" : "排序：背號", () => re({ by: st.by === "pw" ? "num" : "pw" }), "sm"), pg.nav), h("div", { cls: "cards", style: `grid-template-columns:repeat(${cols},104px);justify-content:start` }, pg.items.length ? pg.items : h("p", { style: "grid-column:1/-1" }, "這一隊沒有這種位置的球員。")))];
   };
-  function pull(cs, done) {                                          // 先播抽卡動畫,再翻卡
+  function pull(cs, done) { use1(8);                                       // 先播抽卡動畫,再翻卡
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return reveal(cs, done); const l = QC.lineCards(sv).filter(Boolean), b = l.filter(x => P(x).pos !== "P").sort((x, y) => QC.power(y) - QC.power(x))[0] || cs[0], best = Math.max(...cs.map(c => P(c).r));
     const pits = QC.PLAYERS.filter(p => p.pos === "P" && p.r === 3 && p.t !== sv.team && p.look.like && !p.look.like.fz && ["side", "tail", "long"].includes(p.look.like.mane)), pt = pits[Math.floor(R() * pits.length)];   // 對面派出帥氣的王牌投手
     const a = QBA.play({ W, r: best, bat: { ...P(b).look, num: P(b).num }, team: kk(sv.team), pit: { ...pt.look, num: pt.num, left: pt.hand[0] === "L" }, pteam: kk(pt.t), snd: QM.snd, hush: QS.hush, done: () => { close(); reveal(cs, done, best > 2); } }); modal(h("div", { cls: "reveal show" }, a.el, B("跳過", a.skip, "sm skip")));
@@ -898,7 +898,8 @@
   // 比賽球場:只換畫面,不影響比賽。0 每場輪流、1 台北大巨蛋、2 戶外;last 是上一場有沒有在巨蛋,n、r 是戶外的晚上和下雨。接著打的比賽(有 pk)全部沿用
   const PARK = "qbPark", PARKN = ["輪流", "大巨蛋", "戶外"], parkGet = () => { try { const p = JSON.parse(localStorage.getItem(PARK)); return { m: [0, 1, 2].includes(p.m) ? p.m : 0, last: p.last ? 1 : 0, n: p.n ? 1 : 0, r: p.r ? 1 : 0 }; } catch (_) { return { m: 0, last: 0 }; } }, parkPut = p => { try { localStorage.setItem(PARK, JSON.stringify(p)); } catch (_) {} };
   const parkNext = keep => { const p = parkGet(); p.last = p.m ? +(p.m === 1) : keep ? p.last : 1 - p.last; if (!keep) { p.n = +(Math.random() < .45); p.r = +(Math.random() < .28); } parkPut(p); return { dome: !!p.last, night: !!p.n, rain: !!p.r }; };
-  function enter(o) { if (locked()) return go("lock"); cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; $("pz").hidden = !!(o.net || o.co); guard.start(); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...parkNext(!!o.pk), ...o }); }
+  const use1 = n => { if (window.used) used("qball", n); };   // 使用次數統計(usage.js),編號對應的名稱也在那裡
+  function enter(o) { if (locked()) return go("lock"); use1(o.derby ? 4 : o.bp ? 3 : o.co ? 6 : o.net ? 7 : o.match && o.match.wk ? 5 : o.onSave ? 1 : 2); cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; $("pz").hidden = !!(o.net || o.co); guard.start(); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...parkNext(!!o.pk), ...o }); }
   function leave(k) { shut(); tick(); go(k); }
   function shut() { QM.stop(); guard.stop(); QS.music("home"); $("match").hidden = true; $("screen").hidden = false; }
   function halt() { if (!QM.live()) return; if (ctx && ctx.net) { ctx.net.onclose = null; ctx.net.close(); } close(); shut(); }   // 換成別的存檔、被別的裝置接手:比賽直接停,不算成績
@@ -911,7 +912,7 @@
   function ranked(M, i, o) {                                          // 開打一場積分賽(新的、接著打的都走這裡)。o:搭檔賽的連線、打完之後的按鈕
     const { again, bye, pk, ...x } = o; enter({ match: M, me: i.me, lg: i.lg, pk, title: rname(i), onSave: liveSet(i), ...x, onEnd: M => done(M, i, again, bye) });
   }
-  function done(M, i, again, bye) { liveEnd(); const r = QC.addResult(sv, M, i.me, i.own, i.co ? i.lg : null); if (i.co) palGift(r, i.pal, r.w === "w"); save(); clearTimeout(dirty); cloudSave(); leave("play"); result(M, i.me, r, again, bye); }
+  function done(M, i, again, bye) { liveEnd(); use1(9); const r = QC.addResult(sv, M, i.me, i.own, i.co ? i.lg : null); if (i.co) palGift(r, i.pal, r.w === "w"); save(); clearTimeout(dirty); cloudSave(); leave("play"); result(M, i.me, r, again, bye); }
   // 有還沒打完的積分賽就跳出來問,回傳 true;進度不在這台裝置上回傳 false
   function resume() {
     const d = liveGet(); if (!d && sv.live && sv.ld && sv.ld !== DEV) { say("別的裝置有一場還沒打完", ["要接著打，請回到那台裝置。", "在這裡開新的一場，那一場就算輸。"], [B("那場算輸", () => { close(); forfeit(); if (screen === "home" || screen === "play") go(screen, true); }), B("先不打", close, "go")]); return true; }

@@ -2,7 +2,7 @@
 <html lang="zh-Hant" data-i18n-title="bb.title" data-i18n-desc="bb.desc">
 <head>
 <meta charset="utf-8">
-<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' 'sha256-Y5GY79qZ8TW17zE4g5YhMVVK+cR/pmjmyipGGgtcaws=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' 'sha256-R+5/5/2mbumMuYSX1LrZ5RYWZK0kEW58zGVs2EGIwZg=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/ https://pieshare-d36ef-default-rtdb.asia-southeast1.firebasedatabase.app; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261221"></script>
 <script src="i18n/common.js?v=20261230"></script>
@@ -302,7 +302,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 </div>
 </div>
 
-<script src="common.js?v=20261230"></script>
+<script src="common.js?v=20261231"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -872,6 +872,7 @@ function afterResult() {
 function gameOver() {
   G.state = "over"; updateHud();
   const y = G.score.you, c = G.score.cpu;
+  if (window.used) used("baseball", 6);
   if (!G.batOnly && !G.net && PA) PA.record("bb" + G.innings, y > c ? "w" : y < c ? "l" : "d");   // 純打擊模式、連線對戰不算戰績
   $("endTxt").textContent = G.batOnly ? T("batEnd") : T(y > c ? "win" : y < c ? "lose" : "draw");
   $("endScore").textContent = G.batOnly ? T("batScore", { n: y, i: G.innings }) + "(" + T("lv." + level) + ")" : T("you") + " " + y + " : " + c + " " + T(G.net ? "foe" : "cpu") + "(" + (G.net ? T("net.tag") : T("lv." + level)) + ")";

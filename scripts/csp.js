@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 
 const ROOT = new URL("../", import.meta.url), MARK = "<!-- csp(由 scripts/csp.js 產生) -->";
 const FIREBASE = /src="common\.js|account\.js|split-app\.js|up-app\.js|hsr-app\.js|duel\/main\.js|qball-ui\.js|workout-app\.js|split-config\.js/;   // 這一頁會用到登入、雲端(有選單的頁面都有登入按鈕)
+const USAGE = "https://pieshare-d36ef-default-rtdb.asia-southeast1.firebasedatabase.app";   // 使用次數統計(usage.js)
 const WEB3 = "https://api.web3forms.com";                              // 意見回饋寄信
 
 export function policy(html) {
@@ -20,7 +21,7 @@ export function policy(html) {
     "img-src": ["'self'", "data:", "blob:", ...(fb ? ["https://www.google.com", "https://www.gstatic.com"] : [])],
     ...(/workout-app\.js/.test(s) ? { "media-src": ["'self'", "blob:"] } : {}),   // 健身計時器的提示音音軌是在瀏覽器裡產生的
     "connect-src": ["'self'", "https://cloudflareinsights.com", "https://ipapi.co", "https://get.geojs.io",
-      ...(fb ? ["https://*.googleapis.com", "https://www.google.com/recaptcha/"] : []), ...(/web3forms|qball-ui\.js/.test(s) ? [WEB3] : [])],
+      ...(fb ? ["https://*.googleapis.com", "https://www.google.com/recaptcha/"] : []), ...(/src="(common|usage)\.js/.test(s) ? [USAGE] : []), ...(/web3forms|qball-ui\.js/.test(s) ? [WEB3] : [])],
     "frame-src": fb ? ["https://pieshare-d36ef.firebaseapp.com", "https://www.google.com/recaptcha/", "https://recaptcha.google.com/recaptcha/"] : ["'none'"],
     "object-src": ["'none'"], "base-uri": ["'self'"], "form-action": ["'self'"]
   };
