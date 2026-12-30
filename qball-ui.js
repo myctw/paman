@@ -528,7 +528,7 @@
     ["投手在比賽中會越投越累", ["體力條剩一半，球速和控球開始掉。", "體力低的投手大約第二局就累，高的能撐完三局。", "累了可以換後援，一場只能換一次。", "抗壓高的投手，壘上有人、三壞球或落後時更穩。"]],
     ["狀態不好，可以讓他休假", ["狀態有好、普、差，會影響全部能力，每天早上 9:00 更新。", `休假要休 ${QC.RESTG} 場積分賽，回來一定是「好」。`]],
     ["用電腦玩，可以用鍵盤", ["按鍵都在鍵盤左邊，左手不用移動，右手用滑鼠或方向鍵瞄準。", "打擊：空白鍵巧打、F 強打、D 短打、S 盜壘，Q 猜直球、W 猜變化球。", "投球：空白鍵投球、C 全力投球、1~6 選球種、F 自動、D 趨前防守。", "戰術：Q、W、E 牽制一、二、三壘，A 外吊球，Z 故意四壞，X 換投手，R 挑戰判決。", "比賽中按 Esc 暫停，可以看全部按鍵。"]],
-    ["猜球、全力投球、故意四壞", [`猜球：投球前猜直球或變化球，猜中準心和揮棒時機變寬 ${Math.round((QC.GUESS.hit - 1) * 100)}%，猜錯變窄 ${Math.round((1 - QC.GUESS.miss) * 100)}%。`, "全力投球：時機條停在中間的綠色區按下，球更快、更準，也不會失投；按偏了控球會變差。", `全力投球每球多用一點體力，體力剩不到 ${QC.FULL.min} 不能用。`, "故意四壞：按兩次，打者直接上一壘，不用投球。一壘空著、後面打者比較弱時好用。"]],
+    ["猜球、全力投球、故意四壞", [`猜球：投球前猜直球或變化球，猜中準心和揮棒時機變寬 ${Math.round((QC.GUESS.hit - 1) * 100)}%，猜錯變窄 ${Math.round((1 - QC.GUESS.miss) * 100)}%。`, "全力投球：時機條停在中間的綠色區按下，球更快、更準，也不會失投；按偏了控球會變差。", `全力投球每球多用一點體力，體力剩不到 ${QC.FULL.min} 不能用。`, "故意四壞：按兩次，打者直接上一壘，不用投球。一壘空著、後面打者比較弱時好用。", "投球時遇到強打者或中心棒次（3～5 棒），打者資料下面會出現紅色提醒。"]],
     ["每天早上 9:00 換日", ["補充抽卡次數、更新每日任務和球員狀態。"]]]; };
   function help() {
     const l = HOW().map(([t, d]) => { const a = h("ul", { hidden: true }, d.map(x => h("li", {}, x))), b = h("button", { type: "button", "aria-expanded": "false", onclick: () => { QM.snd("tap"); const on = a.hidden; l.forEach(x => { x.a.hidden = true; x.b.setAttribute("aria-expanded", "false"); }); a.hidden = !on; b.setAttribute("aria-expanded", String(on)); if (on) { const e = b.parentNode, z = e.parentNode; z.scrollTop = Math.min(e.offsetTop, Math.max(z.scrollTop, e.offsetTop + e.offsetHeight - z.clientHeight)); } } }, h("span", {}, t), h("i", {})); return { a, b }; });
