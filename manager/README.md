@@ -37,6 +37,8 @@
 ## 比賽畫面
 
 `play.js` 一場比賽的流程和介面(`app.js` 呼叫 `playGame()`)、`field.js` 球場和人物動畫、`names.js` 虛構姓名和球隊、`sound.js` 播放 `snd/` 裡的聲音。
+實景圖(`img/`、`park.webp`)由 `art3d/` 的 Blender 程式算圖產生:`town.py` 首頁園區(三種球場等級)、`shots.py` 各頁橫幅、`park.py` 比賽球場、`top.py` 守備圖、`men.py` 加 `pack.py` 球員圖集、`icons.py` 球衣和帽子、`post.py` 後製輸出。先 `pip install bpy pillow numpy`,在 `art3d/ph/` 用 `get.py` 取材質。材質、天空、樹和棒球模型來自 Poly Haven(CC0)。球衣和帽子是白底圖,顏色由 CSS 相乘;場上球員由 `field.js` 依遮罩圖染成隊色。
+
 `park.webp` 是固定鏡頭的球場圖,鏡頭數字寫在 `field.js` 最上面,換圖要一起改。`num.woff2` 是 Barlow Condensed(SIL OFL 授權)。
 
 ### 聲音來源

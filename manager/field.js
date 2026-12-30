@@ -5,43 +5,28 @@ export function proj(x, y, z) { const dx = x - CAM[0], dy = y - CAM[1], dz = z -
 export const BASE = [[0, 0], [19.4, -19.4], [0, -38.8], [-19.4, -19.4], [0, 0]];
 export const SPOT = { 1: [0, -18.4], 2: [0, 2], 3: [17, -25], 4: [9.5, -37], 5: [-17, -25], 6: [-9.5, -37], 7: [-33, -74], 8: [0, -88], 9: [33, -74] };
 const S = 1.55, mix = (a, b, t) => typeof a === "number" ? a + (b - a) * t : a.map((v, i) => mix(v, b[i], t)), cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ez = t => t * t * (3 - 2 * t);
-const P = {
-  stand: { h: .93, l: .05, k: [[-.14, .5, .06], [.14, .5, .06]], f: [[-.16, .06, 0], [.16, .06, 0]], e: [[-.3, 1.13, -.02], [.3, 1.13, -.02]], d: [[-.22, .95, .2], [.22, .95, .2]] },
-  ready: { h: .7, l: .5, k: [[-.33, .45, .22], [.33, .45, .22]], f: [[-.42, .06, 0], [.42, .06, 0]], e: [[-.34, .82, .32], [.34, .82, .32]], d: [[-.2, .58, .5], [.2, .58, .5]] },
-  squat: { h: .42, l: .3, k: [[-.34, .45, .3], [.34, .45, .3]], f: [[-.32, .06, .02], [.32, .06, .02]], e: [[-.32, .68, .3], [.32, .62, .25]], d: [[-.05, .78, .55], [.3, .4, .2]] },
-  bat: { h: .86, l: .16, k: [[-.28, .47, .12], [.3, .47, .1]], f: [[-.42, .06, 0], [.42, .06, 0]], e: [[-.34, 1.2, .3], [.44, 1.36, .02]], d: [[.16, 1.42, .26], [.21, 1.5, .24]], b: [.52, 2.12, -.16] },
-  load: { h: .84, l: .16, k: [[-.3, .58, .2], [.32, .45, .05]], f: [[-.4, .2, .1], [.42, .06, 0]], e: [[-.24, 1.22, .34], [.52, 1.4, -.08]], d: [[.3, 1.42, .16], [.36, 1.5, .1]], b: [.5, 2.1, -.42] },
-  swing: { h: .82, l: .1, k: [[-.4, .48, .08], [.16, .45, .14]], f: [[-.58, .06, 0], [.36, .1, 0]], e: [[-.42, 1.16, .26], [.12, 1.08, .4]], d: [[-.2, 1.08, .58], [-.12, 1.1, .6]], b: [-.75, 1.05, .95] },
-  follow: { h: .84, l: .0, k: [[-.38, .48, .05], [.1, .45, .14]], f: [[-.58, .06, 0], [.34, .12, .05]], e: [[-.5, 1.25, .05], [-.2, 1.25, .32]], d: [[-.5, 1.5, -.1], [-.44, 1.52, -.04]], b: [-.1, 1.75, -.75] },
-  set: { h: .92, l: .02, k: [[-.1, .5, .05], [.12, .5, .03]], f: [[-.12, .06, 0], [.14, .06, 0]], e: [[-.3, 1.14, .12], [.3, 1.14, .12]], d: [[-.03, 1.18, .28], [.05, 1.18, .28]] },
-  lift: { h: .93, l: -.08, k: [[-.05, .98, .32], [.05, .48, .02]], f: [[-.02, .62, .22], [.05, .06, 0]], e: [[-.3, 1.2, .14], [.3, 1.18, .1]], d: [[-.04, 1.22, .28], [.05, 1.2, .26]] },
-  stride: { h: .8, l: .2, k: [[-.1, .52, .7], [.05, .44, -.3]], f: [[-.1, .1, 1.05], [.05, .1, -.7]], e: [[-.42, 1.32, .4], [.5, 1.42, -.2]], d: [[-.4, 1.3, .75], [.6, 1.8, -.25]] },
-  fire: { h: .76, l: .75, k: [[-.12, .5, .75], [.05, .42, -.25]], f: [[-.12, .06, 1.1], [.1, .28, -.85]], e: [[-.42, 1.05, .25], [.4, 1.22, .55]], d: [[-.36, .92, .3], [.24, .9, .95]] },
-  throw: { h: .84, l: .2, k: [[-.12, .5, .4], [.1, .46, -.2]], f: [[-.12, .06, .6], [.1, .1, -.5]], e: [[-.4, 1.25, .3], [.46, 1.42, 0]], d: [[-.36, 1.15, .6], [.5, 1.8, -.05]] },
-  scoop: { h: .52, l: .95, k: [[-.32, .4, .25], [.32, .4, .2]], f: [[-.42, .06, .1], [.42, .06, -.1]], e: [[-.22, .5, .6], [.22, .52, .55]], d: [[-.05, .16, .78], [.08, .22, .72]] },
-  catch: { h: .93, l: -.05, k: [[-.15, .5, .06], [.15, .5, .02]], f: [[-.2, .06, .08], [.2, .06, -.06]], e: [[-.3, 1.55, .15], [.3, 1.2, .15]], d: [[-.14, 1.92, .3], [.14, 1.45, .36]] },
-  joy: { h: .95, l: 0, k: [[-.14, .5, .06], [.14, .5, .06]], f: [[-.18, .06, 0], [.18, .06, 0]], e: [[-.42, 1.6, 0], [.42, 1.6, 0]], d: [[-.4, 2, .05], [.4, 2, .05]] },
-};
-const blend = (a, b, t) => { const o = {}; for (const k in a) o[k] = b[k] ? mix(a[k], b[k], t) : a[k]; return o; };
-const seq = (list, t) => { for (let i = 1; i < list.length; i++) if (t <= list[i][0]) return blend(P[list[i - 1][1]], P[list[i][1]], ez(cl((t - list[i - 1][0]) / (list[i][0] - list[i - 1][0])))); return P[list[list.length - 1][1]]; };
-const running = q => { const a = Math.sin(q), c = Math.cos(q), leg = (s, b) => ({ k: [.1 * b, .52 + .14 * Math.max(0, s), .36 * s + .06], f: [.1 * b, .12 + .42 * Math.max(0, -Math.cos(q + (b < 0 ? 0 : Math.PI))) * .7, .5 * s - .16] }), L = leg(a, -1), R = leg(-a, 1); return { h: .9 + .04 * Math.abs(c), l: .3, k: [L.k, R.k], f: [L.f, R.f], e: [[-.3, 1.12, .1 - .3 * a], [.3, 1.12, .1 + .3 * a]], d: [[-.2, 1.12, .32 - .42 * a], [.2, 1.12, .32 + .42 * a]] }; };
+const P = Object.fromEntries("stand ready squat bat load swing follow set lift stride fire throw scoop catch joy".split(" ").map(n => [n, { n }]));
+// 動作之間的中間影格(圖集裡有畫的才有)
+const MID = { bat: { load: [[.25, "bat"], [.75, "bat_load"], [1, "load"]] }, load: { swing: [[.17, "load"], [.5, "sw1"], [.83, "sw2"], [1, "swing"]] }, swing: { follow: [[.25, "swing"], [.75, "sw3"], [1, "follow"]] }, set: { lift: [[.25, "set"], [.75, "set_lift"], [1, "lift"]] }, lift: { stride: [[.25, "lift"], [.75, "lift_stride"], [1, "stride"]] }, stride: { fire: [[.25, "stride"], [.75, "stride_fire"], [1, "fire"]] } };
+const seq = (list, t) => { for (let i = 1; i < list.length; i++) if (t <= list[i][0]) { const a = list[i - 1][1], b = list[i][1], u = cl((t - list[i - 1][0]) / (list[i][0] - list[i - 1][0])), m = MID[a]?.[b]; return { n: m ? m.find(x => u <= x[0])[1] : u < .5 ? a : b }; } return P[list[list.length - 1][1]]; };
+const running = q => ({ n: "run" + (Math.round(q / (Math.PI / 4)) % 8 + 8) % 8 });
 
-export function field(cv, img) {
+export function field(cv, img, men0, mask0) {
   const c = cv.getContext("2d"); let kit = null, idle = [], view = { x: W / 2, y: 545, z: 1 }, raf = 0, cur = null, big = null, tint = "#fff";
   const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); if (!r.width) return; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); draw(); };
-  function bone(a, b, w1, col, hi) { const p = proj(...a), q = proj(...b), s = (p[2] + q[2]) / 2; c.lineWidth = Math.max(.8, w1 * 2 * s); c.strokeStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); if (hi && c.lineWidth > 2) { const o = c.lineWidth * .22; c.lineWidth *= .4; c.strokeStyle = hi; c.beginPath(); c.moveTo(p[0] - o, p[1] - o * .5); c.lineTo(q[0] - o, q[1] - o * .5); c.stroke(); } }
+  // 球員圖集:近景動作每格 260x250,其他動作 16 個方向、每格 172x165。遮罩圖的紅、綠、藍是球衣、帽子襪子、褲子
+  const NEAR = ["bat", "bat_load", "load", "sw1", "sw2", "swing", "sw3", "follow", "set", "set_lift", "lift", "lift_stride", "stride", "stride_fire", "fire", "squat"], ALL = ["stand", "ready", "throw", "scoop", "catch", "joy", "run0", "run1", "run2", "run3", "run4", "run5", "run6", "run7"], dyed = new Map(), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  function dye(k) {   // 把球衣顏色染進圖集,同一套只染一次
+    const key = k.top + k.cap + k.pant; if (dyed.has(key)) return dyed.get(key); if (dyed.size > 3) dyed.delete(dyed.keys().next().value);
+    const o = document.createElement("canvas"); o.width = men0.width; o.height = men0.height; const x = o.getContext("2d", { willReadFrequently: true }); x.drawImage(mask0, 0, 0, o.width, o.height); const m = x.getImageData(0, 0, o.width, o.height).data; x.clearRect(0, 0, o.width, o.height); x.drawImage(men0, 0, 0);
+    const im = x.getImageData(0, 0, o.width, o.height), d = im.data, T = rgb(k.top), C = rgb(k.cap), Q = rgb(k.pant); for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const a = m[i] / 255, b = m[i + 1] / 255, e = m[i + 2] / 255; if (a + b + e > .02) for (let j = 0; j < 3; j++) d[i + j] *= (1 - a * (1 - T[j])) * (1 - b * (1 - C[j])) * (1 - e * (1 - Q[j])); }
+    x.putImageData(im, 0, 0); dyed.set(key, o); return o;
+  }
   function man(m) {
-    const J = m.pose, ca = Math.cos(m.ry), sa = Math.sin(m.ry), fx = m.flip ? -1 : 1, w = ([x, y, z]) => [m.x + (x * fx * ca + z * sa) * S, y * S + (m.y || 0), m.z + (-x * fx * sa + z * ca) * S], k = m.kit, g = proj(m.x, 0, m.z);
-    c.globalAlpha = m.a ?? 1; c.fillStyle = "rgba(8,20,10,.20)"; for (const [ox, oy] of [[-.55, .1], [.55, .1], [0, .12]]) { c.beginPath(); c.ellipse(g[0] + ox * g[2] * S, g[1] + oy * g[2], .62 * g[2] * S, .15 * g[2] * S, 0, 0, 7); c.fill(); }
-    const hip = [0, J.h, -J.l * .12], nk = [0, J.h + Math.cos(J.l) * .5, hip[2] + Math.sin(J.l) * .5], sh = [-.2, .2].map(x => [x, nk[1] - .06, nk[2]]), skin = "#b98058";
-    c.lineCap = "round"; const back = Math.cos(m.ry) < 0;
-    for (const i of [0, 1]) { const h = [i ? .1 : -.1, J.h - .04, hip[2]]; bone(w(h), w(J.k[i]), .1 * S, k.pant, k.hi); const an = mix(J.f[i], J.k[i], .22); bone(w(J.k[i]), w(an), .068 * S, k.pant, k.hi); bone(w(an), w(J.f[i]), .05 * S, k.cap); bone(w([J.f[i][0], .05 + J.f[i][1] - .06, J.f[i][2] - .05]), w([J.f[i][0], .04 + J.f[i][1] - .06, J.f[i][2] + .15]), .05 * S, "#14171a"); }
-    const arms = () => { for (const i of [0, 1]) { bone(w(sh[i]), w(J.e[i]), .064 * S, k.top, k.hi); bone(w(J.e[i]), w(J.d[i]), .042 * S, skin); if (!i && k.glove) bone(w(J.d[i]), w([J.d[i][0], J.d[i][1] + .06, J.d[i][2] + .02]), .105 * S, "#74451f"); } if (J.b) { const a = w(mix(J.d[0], J.d[1], .5)); bone(a, w(J.b), .03 * S, "#caa067", "#ecd2a2"); } };
-    if (back) arms(); const lo = mix(hip, nk, .1), hi2 = mix(hip, nk, .84); bone(w(lo), w(hi2), .165 * S, k.top, k.hi); bone(w([-.1, hi2[1], hi2[2]]), w([.1, hi2[1], hi2[2]]), .13 * S, k.top);
-    if (back && k.no && g[2] * S * m.zoom > 40) { const q = proj(...w([0, J.h + .34, -.18])); c.fillStyle = k.cap; c.font = `600 ${.3 * S * q[2]}px Num,sans-serif`; c.textAlign = "center"; c.fillText(k.no, q[0], q[1] + .1 * S * q[2]); }
-    const hd = [0, nk[1] + .2, nk[2] + .05], q = proj(...w(hd)), r = .125 * S * q[2]; bone(w(nk), w(hd), .06 * S, skin); c.fillStyle = skin; c.beginPath(); c.ellipse(q[0], q[1], r * .92, r * 1.12, 0, 0, 7); c.fill();
-    c.fillStyle = k.cap; c.beginPath(); c.ellipse(q[0], q[1] - r * .12, r * 1.06, r * 1.08, 0, Math.PI, 0); if (back) c.ellipse(q[0], q[1] - r * .12, r * 1.06, r * .5, 0, 0, Math.PI); c.fill(); const v = proj(...w([0, hd[1] + .03, hd[2] + .2])); if (!back) { c.lineWidth = r * .32; c.strokeStyle = k.cap; c.beginPath(); c.moveTo(v[0] - r * .55, v[1]); c.lineTo(v[0] + r * .55, v[1]); c.stroke(); }
-    if (!back) arms(); c.globalAlpha = 1;
+    const g = proj(m.x, 0, m.z), n = m.pose.n, near = NEAR.indexOf(n), u = S * g[2], w = 2.6 * u, h = 2.5 * u, sh = proj(m.x, m.y || 0, m.z);
+    c.globalAlpha = (m.a ?? 1) * .9; c.fillStyle = "rgba(6,14,8,.22)"; for (const [ox, oy] of [[-.5, .08], [.5, .08], [0, .1], [0, 0]]) { c.beginPath(); c.ellipse(g[0] + ox * u, g[1] + oy * g[2], (ox || oy ? .55 : .3) * u, (ox || oy ? .12 : .09) * u, 0, 0, 7); c.fill(); }
+    c.globalAlpha = m.a ?? 1; let sx, sy, sw, sh2; if (near >= 0) { sw = 260; sh2 = 250; sx = near % 10 * 260; sy = (near / 10 | 0) * 250; } else { const rel = (m.ry + Math.atan2(m.x - CAM[0], CAM[2] - m.z)) * (m.flip ? -1 : 1), k = (Math.round(rel / (Math.PI / 8)) % 16 + 16) % 16; sw = 172; sh2 = 165; sx = k * 172; sy = 500 + Math.max(0, ALL.indexOf(n)) * 165; }
+    c.save(); c.translate(sh[0], sh[1]); if (m.flip) c.scale(-1, 1); c.drawImage(dye(m.kit), sx, sy, sw, sh2, -w / 2, -h * .8525, w, h); c.restore(); c.globalAlpha = 1;
   }
   function draw(t = 0) {
     const w = cv.width, h = cv.height, fit = Math.max(w / W, h / H * 1.02), z = fit * view.z, x = cl(view.x, w / 2 / z, W - w / 2 / z), y = cl(view.y, h / 2 / z, H - h / 2 / z);

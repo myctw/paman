@@ -148,7 +148,8 @@ $("#snd").onclick = () => {
   box.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.c) { snd.catchStyle(b.dataset.c); show(); snd.test("mitt"); } else if (b.dataset.t) snd.test(b.dataset.t); else if (b.id === "mute") { snd.mute(!snd.get().off); show(); } else if (b.dataset.p) { snd.preset(b.dataset.p); show(); } }; show();
 };
 sndLab();
-export function boot() { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { F = field($("#cv"), img); new ResizeObserver(() => { if (park.offsetHeight) F.size(); }).observe(park); window.__try = { get g() { return g; }, pick: i => ask4?.(i), F }; ok(); }; img.onerror = no; img.src = "park.webp"; }); }
+const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+export async function boot() { F = field($("#cv"), ...await Promise.all(["park.webp", "img/men.webp", "img/men-mask.webp"].map(load))); new ResizeObserver(() => { if (park.offsetHeight) F.size(); }).observe(park); window.__try = { get g() { return g; }, pick: i => ask4?.(i), F }; }
 // o = { away, home, me:主隊 1 客隊 0, club, foe:兩隊的顏色, seed, plan, data, see, save, end(g,x,d), next(), all, g }
 export function playGame(o) { V = o; snd.start(); snd.match(true); F.size(); match(); }
 export { sheet, close, planRows, planOn, snd };
