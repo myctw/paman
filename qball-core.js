@@ -139,7 +139,7 @@ const QC = (() => {
     return PLAYERS.filter(p => p.t === s.team && p.start === p.r && p.pos === "C" && !have.has(p.who)).sort((a, b) => a.r - b.r).slice(0, Math.max(0, 2 - have.size));
   }
   function catGift(s) { const l = catOf(s); if (!l) return null; s.c2 = 1; s.tk.e += CGIFT; l.forEach(p => { addCard(s, p.i).lk = 1; }); if (!s.line.C) fillC(s); return l; }
-  function upgrade(s) { s.cards.forEach(c => { if (!c.l) c.s = Math.min(MAXSTAR, (c.s || 0) + 1); c.l = lvOf(c); c.x = c.x || 0; c.s = c.s || 1; }); s.xp = s.xp || 0; if (s.up == null) s.up = leagueOf(s.pts); if (!s.td) s.td = newDay(s.day); if (!s.tw) s.tw = newWeek(weekOf(s.day)); if (!Array.isArray(s.tw.ok)) { const o = s.tw.ok ? 1 : 0; s.tw.ok = [o, o, o]; s.tw.all = o; } fixC(s); return s; }   // 舊版每週任務只記「全部完成」,已經領過的不再送
+  function upgrade(s) { s.cards.forEach(c => { if (!c.l) c.s = Math.min(MAXSTAR, (c.s || 0) + 1); c.l = lvOf(c); c.x = c.x || 0; c.s = c.s || 1; }); s.xp = s.xp || 0; if (s.up == null) s.up = leagueOf(s.pts); if (!s.td) s.td = newDay(s.day); if (!s.tw) s.tw = newWeek(weekOf(s.day)); if (!Array.isArray(s.tw.ok)) { const o = s.tw.ok ? 1 : 0; s.tw.ok = [o, o, o]; s.tw.all = o; } s.img = s.img ? cleanImg(s.img) : newImg(); fixC(s); return s; }   // 舊版每週任務只記「全部完成」,已經領過的不再送
 
   // ---------- 每日任務、每週任務 ----------
   // 每日四個:贏一場、兩個輪流換的(這三個只算積分賽)、跟朋友連線打完一場。每週三個
@@ -771,6 +771,38 @@ const QC = (() => {
     if (m.inn < INN || m.b || m.s || m.bases[0] != null || (m.bases[1] == null && m.bases[2] == null)) return false; const O = off(m), df = def(m).score - O.score, key = [m.inn, m.half, O.idx, m.o, m.bases.join("-")].join();
     if (!m.ibk || m.ibk.key !== key) { const a = effOf(O, O.bats[O.idx]), b = effOf(O, O.bats[(O.idx + 1) % 9]); m.ibk = { key, on: df >= 0 && df <= 1 && a.pow >= 70 && a.pow + a.con > b.pow + b.con + 25 && rnd() < .6 ? 1 : 0 }; } return !!m.ibk.on;
   }
+  // ---------- 玩家分身:記下玩家平常打電腦的習慣,別人挑戰時電腦照著這些習慣打 ----------
+  // 每一項都是 [做了幾次, 機會幾次];太多就整體縮小,舊的習慣慢慢淡掉。dt:揮棒時機 [總和, 平方和, 次數];ae:準心偏差 [平方和, 次數];
+  // ti:投第幾個球種(球種清單的順序,0 是主力球);loc:落點 5×5 格的次數。打滿 IMG.min 場電腦才能被挑戰
+  const IMG = { min: 5, cap: 400, k: 12 }, IMGB = ["zs", "os", "big", "st", "bt", "pk", "po", "di", "ib"];
+  function newImg() { const o = { v: 1, g: 0, dt: [0, 0, 0], ae: [0, 0], ti: [0, 0, 0, 0, 0], loc: Array(25).fill(0) }; IMGB.forEach(k => { o[k] = [0, 0]; }); return o; }
+  function cleanImg(d) {                                             // 別人的分身資料先檢查,格式不對就當成沒有
+    if (!d || typeof d !== "object") return null; const o = newImg(), num = (v, a, b) => Number.isFinite(+v) ? clamp(+v, a, b) : 0;
+    IMGB.forEach(k => { const x = Array.isArray(d[k]) ? d[k] : []; o[k] = [num(x[0], 0, 1e4), num(x[1], 0, 1e4)]; o[k][0] = Math.min(o[k][0], o[k][1]); });
+    o.g = num(d.g, 0, 1e6) | 0; o.dt = [0, 1, 2].map(i => num((d.dt || [])[i], i === 0 ? -1e6 : 0, 1e8)); o.ae = [0, 1].map(i => num((d.ae || [])[i], 0, 1e6)); o.ti = [0, 1, 2, 3, 4].map(i => num((d.ti || [])[i], 0, 1e4)); o.loc = Array.from({ length: 25 }, (_, i) => num((d.loc || [])[i], 0, 1e4)); return o;
+  }
+  const imgPack = o => JSON.stringify(o, (k, v) => typeof v === "number" ? +v.toFixed(2) : v);
+  const fade = (l, n) => { if (n > IMG.cap) l.forEach((v, i) => { l[i] = v * .9; }); };
+  const imgHit = (o, k, yes) => { const a = o[k]; a[1]++; if (yes) a[0]++; fade(a, a[1]); };
+  // 打擊:這一球有沒有揮(短打、外吊球不算)。sw:{ dt, cx, cy, bx, by, big }
+  function imgBat(o, pt, sw) { if (pt.po || sw && sw.bunt) return; imgHit(o, inZone(pt.x, pt.y) ? "zs" : "os", !!sw); if (!sw) return; o.dt[0] += sw.dt; o.dt[1] += sw.dt * sw.dt; o.dt[2]++; fade(o.dt, o.dt[2]); o.ae[0] += (sw.cx - sw.bx) ** 2 + (sw.cy - sw.by) ** 2; o.ae[1]++; fade(o.ae, o.ae[1]); imgHit(o, "big", !!sw.big); }
+  const cell = v => clamp(Math.floor((v + 1.55) / 3.1 * 5), 0, 4);
+  function imgPit(o, ti, x, y) { o.ti[clamp(ti, 0, 4)]++; o.loc[cell(y) * 5 + cell(x)]++; fade(o.ti, o.ti.reduce((a, b) => a + b, 0)); fade(o.loc, o.loc.reduce((a, b) => a + b, 0)); }
+  // 機會太少的項目往電腦的預設值靠:次數越多越像本人
+  const imgRate = (o, k, def) => { const a = o[k]; return (a[0] + def * IMG.k) / (a[1] + IMG.k); };
+  const imgReady = o => !!o && o.g >= IMG.min;
+  function imgSwing(o, m, pt, lg, rnd, bunt) {
+    if (pt.po) return null; const L = LEAGUE[lg], z = inZone(pt.x, pt.y);
+    if (bunt) return Math.max(Math.abs(pt.x), Math.abs(pt.y)) < 1.25 || squeeze(m) ? { bunt: 1, cx: pt.x + gauss(rnd) * .27, cy: pt.y + gauss(rnd) * .24 - .1, bx: pt.x, by: pt.y, dt: 0 } : null;
+    if (rnd() > (z ? imgRate(o, "zs", .7) : imgRate(o, "os", .3))) return null;
+    const n = o.dt[2], w = n / (n + IMG.k), mu = n ? o.dt[0] / n : 0, sd0 = n > 1 ? Math.sqrt(Math.max(0, o.dt[1] / n - mu * mu)) : L.tim, sd = clamp(sd0 * w + L.tim * (1 - w), 12, 160), ae = o.ae[1] ? Math.sqrt(o.ae[0] / o.ae[1] / 2) : L.aim * AIM, a = clamp(ae * (o.ae[1] / (o.ae[1] + IMG.k)) + L.aim * AIM * (IMG.k / (o.ae[1] + IMG.k)), .03, 1.2);
+    return { cx: pt.x + gauss(rnd) * a, cy: pt.y + gauss(rnd) * a, dt: mu * w + gauss(rnd) * sd, big: rnd() < imgRate(o, "big", .35), bx: pt.x, by: pt.y };
+  }
+  function imgPitch(o, m, lg, rnd) {
+    const ty = P(pitcher(m)).types, wt = ty.map((_, i) => o.ti[Math.min(i, 4)] + (i ? 1 : 2)), tot = o.loc.reduce((a, b) => a + b, 0); let r = rnd() * wt.reduce((a, b) => a + b, 0), i = 0; while (i < ty.length - 1 && (r -= wt[i]) > 0) i++;
+    if (tot < 10) { const a = aimPitch(m, lg, rnd); return makePitch(m, ty[i], a.x, a.y, rnd); }
+    let q = rnd() * tot, c = 0; while (c < 24 && (q -= o.loc[c]) > 0) c++; const at = k => -1.55 + (k + rnd()) * 3.1 / 5; return makePitch(m, ty[i], at(c % 5), at(Math.floor(c / 5)), rnd);
+  }
   // 盜壘成功率:跑者的跑速對上捕手的守備力,投手球速和球種也有一點影響
   function stealP(m, i, type) { const O = off(m), s = effOf(O, O.bats[m.bases[i]]).spd; if (i === 2) return clamp(.13 + (s - 58) * .004, .04, .3); const c = fielder(m, "C").fld, v = pitStat(m).vel; return clamp(.6 + (s - 58) * .0068 - (c - 58) * .0055 - (v - 58) * .0014 + (type && type !== "FB" ? .05 : 0) - (i === 1 ? .08 : 0), .08, .95); }
   // 牽制出局的機率:跑者離壘很遠(準備盜壘或裝的)才比較抓得到
@@ -839,5 +871,5 @@ const QC = (() => {
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
-    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
+    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();

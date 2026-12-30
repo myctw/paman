@@ -287,6 +287,33 @@ service cloud.firestore {
         && season.matches('^[0-9]{4}$') && seasonOpen(int(season)) && qballPace(int(season), request.resource.data)
         && qballStep(resource.data, request.resource.data);
     }
+    // Q 版棒球的玩家分身:每人一筆,只能寫自己的;登入的人都能讀(才能挑戰)。img 是打電腦的習慣(JSON),g 是學了幾場
+    match /qballImg/{u} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u && qballOk()
+        && request.resource.data.keys().hasOnly(['name', 'team', 'pts', 'line', 'img', 'g', 'at'])
+        && validName(request.resource.data.name, 8)
+        && request.resource.data.team is int && request.resource.data.team >= 0 && request.resource.data.team <= 5
+        && request.resource.data.pts is int && request.resource.data.pts >= 0
+        && request.resource.data.line is string && request.resource.data.line.size() < 2000
+        && request.resource.data.img is string && request.resource.data.img.size() < 4000
+        && request.resource.data.g is int && request.resource.data.g >= 0
+        && request.resource.data.at == request.time;
+      // 挑戰紀錄:文件 ID 是挑戰者,只有挑戰者能寫自己的那一筆,每次只能多一場;被挑戰的人和挑戰者看得到
+      match /vs/{c} {
+        allow read: if signedIn() && (request.auth.uid == u || request.auth.uid == c);
+        allow create: if signedIn() && request.auth.uid == c && c != u && qballOk() && validVs(request.resource.data)
+          && request.resource.data.w + request.resource.data.l + request.resource.data.d == 1;
+        allow update: if signedIn() && request.auth.uid == c && qballOk() && validVs(request.resource.data)
+          && request.resource.data.w >= resource.data.w && request.resource.data.l >= resource.data.l && request.resource.data.d >= resource.data.d
+          && request.resource.data.w + request.resource.data.l + request.resource.data.d == resource.data.w + resource.data.l + resource.data.d + 1;
+      }
+    }
+    function validVs(d) {
+      return d.keys().hasOnly(['name', 'w', 'l', 'd', 'at']) && validName(d.name, 8)
+        && d.w is int && d.w >= 0 && d.l is int && d.l >= 0 && d.d is int && d.d >= 0 && d.at == request.time;
+    }
     // 防作弊(擋誇張的假成績):一場比賽實際上最快也要將近 5 分鐘
     // 整季:開季先給 60 勝,之後每天最多再多 100 勝(每天連打 8 小時以上才會到);全壘打、盜壘平均每場最多 30
     function qballPace(k, d) {

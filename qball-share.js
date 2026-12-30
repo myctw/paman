@@ -9,6 +9,8 @@ const QSH = (() => {
     if (!z || z.pos === "P" || !in2(hr, 1, 150) || !in2(far, 60, 250) || !in2(l, 1, QC.MAXLV) || !in2(s, 1, QC.MAXSTAR) || !in2(c, 0, 2) || !in2(team, 0, 5)) return null;
     return { hr, far, p, l, s, c, team, name: QC.cleanName(q.get("n")) || "朋友" };
   }
+  // 玩家分身的挑戰連結:?im=帳號 ID,點開讀雲端上那位玩家的分身
+  const imLink = uid => HOME + "?im=" + uid + "&openExternalBrowser=1", imRead = q => { const u = q.get("im"); return u && /^[A-Za-z0-9]{20,64}$/.test(u) ? u : null; };
   const beat = (a, d) => Math.sign(a.hr - d.hr || a.far - d.far);     // 先比支數,一樣再比最遠:1 贏、0 平手、-1 輸
 
   // 分享圖 1080 × 1080。o:{ bg, ray, top, big, unit, sub, ask, cards, tag },card(c, 卡, 寬) 畫一張球員卡,qr 是畫好的 QR 碼
@@ -27,5 +29,5 @@ const QSH = (() => {
     const w = qr ? 700 : 960; txt(o.ask, 64, 874, 62, w, "#d8372f", null, "left"); txt("職棒背號王", 64, 950, 44, w, INK, null, "left"); txt(qr ? "掃描就能玩，不用下載" : "tools.myctw.cc/qball.html", 64, 1010, 34, w, "#6b5f70", null, "left");
     if (qr) { const n = qr.width, z = Math.max(1, Math.floor(260 / n)) * n; c.imageSmoothingEnabled = false; c.drawImage(qr, 920 - z / 2, 930 - z / 2, z, z); c.imageSmoothingEnabled = true; }
   }
-  return { HOME, link, read, beat, paint, words, SIZE, FONT };
+  return { HOME, link, read, imLink, imRead, beat, paint, words, SIZE, FONT };
 })();

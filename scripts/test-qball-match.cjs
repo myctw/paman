@@ -63,6 +63,14 @@ for (let g = 0; g < 24; g++) { if (g % N !== PART) continue;                    
   }
   if (!w.S() || w.S().cur.st !== "over") fail("比賽沒有打完", g); const M = w.M(); if (!(M.sides[0].score !== M.sides[1].score || M.inn === 3)) fail("比分", g);
 }
+// 玩家分身:打電腦時記習慣,接著拿這份習慣當對手打完整場;戰術機率調高,牽制、外吊球、故意四壞也要跑到
+{ const G = {}; for (let g = 0; g < 8; g++) { if (g % N !== PART) continue; const w = world(6100 + g), me = g % 2; w.sb.A = mk(w, g % 6, "我"); w.sb.REC = g < 4 ? w.run("QC.newImg()") : null;
+    if (g >= 4) { const o = w.run("QC.newImg()"); Object.assign(o, JSON.parse(G.img || w.run("JSON.stringify(QC.newImg())"))); o.g = 9; if (g % 2) { o.pk = [60, 100]; o.po = [40, 100]; o.ib = [80, 100]; o.st = [50, 100]; o.bt = [40, 100]; o.di = [90, 100]; } w.sb.IMG = o; w.run("{ const f = QC.imgSwing, p = QC.imgPitch; QC.imgSwing = (...a) => (SW = (typeof SW === 'number' ? SW : 0) + 1, f(...a)); QC.imgPitch = (...a) => (PT = (typeof PT === 'number' ? PT : 0) + 1, p(...a)); }"); }
+    w.run(`{ const n = QC.npcSide(2, 4, Math.random); QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, lg: 2, me: ${me}, match: ${me} ? QC.newMatch(n, A) : QC.newMatch(A, n), rec: REC, img: typeof IMG === "undefined" ? null : IMG, onEnd() {} }); }`);
+    let i = 0, pk = 0, po = 0, ib = 0; while (i++ < 60000 && w.S().cur.st !== "over") { act(w, 170); w.tick(20, i % 8); const z = w.S().cur; if (z.sd === me && !z.cnt && (z.st === "pick" || z.pt && z.pt.po || z.r && z.r.ibb)) { z.cnt = 1; if (z.st === "pick") pk++; else if (z.pt && z.pt.po) po++; else ib++; } }
+    if (i >= 60000) fail("分身比賽卡住", g + w.S().cur.st);
+    if (g < 4) { const o = w.sb.REC; if (!(o.zs[1] + o.os[1] > 5 && o.ti.some(v => v > 0) && o.loc.some(v => v > 0))) fail("打電腦沒有記下習慣", JSON.stringify(o).slice(0, 200)); G.img = w.run("QC.imgPack(REC)"); kinds.分身記錄 = (kinds.分身記錄 || 0) + 1; }
+    else { const sw = w.run("typeof SW === 'number' ? SW : 0"), pt = w.run("typeof PT === 'number' ? PT : 0"); if (!sw || !pt) fail("分身沒有照習慣打", [sw, pt].join()); kinds.分身比賽 = (kinds.分身比賽 || 0) + 1; kinds.分身牽制 = (kinds.分身牽制 || 0) + pk; kinds.分身外吊 = (kinds.分身外吊 || 0) + po; kinds.分身四壞 = (kinds.分身四壞 || 0) + ib; } } }
 let nets = 0;
 for (let g = 0; g < 12; g++) { if (g % N !== PART) continue;                                        // 連線:兩個世界互傳訊息,延遲 60~200 毫秒
   const a = world(500 + g), b = world(900 + g), q = [[], []], t = [0]; [a, b].forEach((w, i) => { w.sb.net = { send: m => q[1 - i].push([w.sent = Math.max((w.sent || 0) + 1, t[0] + 60 + (g * 37 + t[0]) % 140), JSON.stringify(m)]), onmessage: null }; w.sb.H = JSON.stringify([mk(a, g % 6, "主"), mk(b, (g * 2 + 1) % 6, "客")]); w.run(`{ const [h, v] = JSON.parse(H).map(QC.cleanSide); QM.start({ canvas: document.createElement("canvas"), box: document.createElement("div"), w: 960, match: QC.newMatch(v, h), me: ${1 - i}, net, onEnd() {} }); }`); });
