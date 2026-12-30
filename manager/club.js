@@ -42,6 +42,26 @@ export const odds2 = (S, k) => Math.min(.9, .4 + (lv(S, k) - 1) * .04);         
 export const setBoss = (S, bio, a) => { S.boss = { bio, a: { talk: a[0], run: a[1], deal: a[2] }, xp: { talk: 0, run: 0, deal: 0 }, day: -1, got: {}, use: {} }; S.look += lv(S, "deal") >= 4 ? 1 : 0; };
 export const okBoss = a => a.length === 3 && a.every(x => Number.isInteger(x) && x >= 2 && x <= 6) && a[0] + a[1] + a[2] === 12;
 export const need = n => 10 + n * 5;
+// ---------- 上班時間 ----------
+// 每個比賽日 8 小時,做事要花時間。比賽在晚上,不佔時間
+export const DAY_H = 8, OVER_H = 2, HOURS = { spon: 2, raise: 1, theme: 2, trade: 2, sign: 1, trip: 1, train: 1, build: 1, mail: 1, sway: 2, relax: 1, budget: 2 };
+export const PLAN = { coach: ["陪練", 3, "今天重點培養的進步機率多一半"], chat: ["談心", 2, "士氣最低的 5 人 +8"], fans: ["見球迷", 2, "球迷支持 +0.4"], visit: ["拜訪廠商", 3, "帶回一筆小額贊助"], watch: ["親自看人", 2, "今天多觀察 2 人"] };
+export const left = S => S.hr ?? DAY_H;
+export const costOf = (S, k) => S.phase !== "season" ? 0 : k === "sign" && check(S).length ? 0 : HOURS[k] ?? PLAN[k]?.[1] ?? 0;   // 人手不夠時簽人不花時間,才不會卡住
+export const noTime = (S, k) => { const c = costOf(S, k); return c > left(S) ? `今天只剩 ${left(S)} 小時，這件事要 ${c} 小時` : ""; };
+export function spend(S, k) { S.hr = Math.max(0, left(S) - costOf(S, k)); }
+export const canOver = S => S.phase === "season" && !S.over && !S.late;
+export function overtime(S) { if (!canOver(S)) return S.over ? "今天已經加班了" : "昨天才加班，今天要休息"; S.over = 1; S.hr = left(S) + OVER_H; return ""; }
+export const mailCost = (S, m, n) => !m || m.k === "loan" || m.k === "trade" && n === 1 ? "" : n === 9 ? "sway" : "mail";
+export function arrangeDay(S, k) {   // 主動安排,每件每天一次。回傳 [錯誤, 結果]
+  if (S.phase !== "season" || !PLAN[k]) return ["現在不能安排"]; if (S.did?.[k]) return ["今天做過了"]; const e = noTime(S, k); if (e) return [e]; if (k === "coach" && !S.train.length) return ["先選要培養的球員"]; const R = rnd(S), c = S.club[0]; let t = ""; spend(S, k); (S.did ||= {})[k] = 1;
+  if (k === "coach") { learn(S, "run", .5); t = "你陪他們練了一下午，今天更容易進步"; }
+  if (k === "chat") { const L = c.top.map(id => S.P[id]).sort((a, b) => a.mood - b.mood).slice(0, 5); for (const p of L) p.mood = cl(p.mood + 8, 0, 100); learn(S, "run", .5); t = `${L[0].name}等 5 人的士氣變好了`; }
+  if (k === "fans") { c.fan = cl(c.fan + .4, 10, 98); learn(S, "talk", .5); t = "球迷很開心，支持度上升"; }
+  if (k === "visit") { const v = Math.round((50 + R() * 50) * up1(S, "talk", .04) / 10) * 10; put(S, "other", v); learn(S, "talk", .5); t = `談到一筆 ${v} 萬的小額贊助`; }
+  if (k === "watch") { S.look += 2; learn(S, "deal", .5); t = "今天可以多觀察 2 位球員"; }
+  return ["", t];
+}
 const DAYXP = 6;                                                                               // 每個比賽日每項最多拿到的經驗
 export function learn(S, k, n) {
   const b = S.boss; if (!b || b.a[k] >= 10 || b.a.talk + b.a.run + b.a.deal >= MAXSUM) return; const d = S.season * 100 + S.day + (S.phase === "off" ? 50 : 0); if (b.day !== d) { b.day = d; b.got = {}; } n = Math.min(n, DAYXP - (b.got[k] || 0)); if (n <= 0) return; b.got[k] = (b.got[k] || 0) + n; b.xp[k] += n;
@@ -166,7 +186,7 @@ export const rivals = () => [120 - 10, 120 - 9].map(i => sched()[i].find(m => m.
 export const table = S => S.club.map((c, i) => ({ i, c, p: c.w + c.l ? c.w / (c.w + c.l) : 0 })).sort((a, b) => b.p - a.p || (b.c.rs - b.c.ra) - (a.c.rs - a.c.ra));
 export const rank = (S, i = 0) => table(S).findIndex(x => x.i === i) + 1;
 export function open(S) {   // 開季
-  S.mail = []; S.phase = "season"; S.look = looks(S); S.day = 0; S.gi = 0; S.today = []; S.po = null; S.themes = 0; S.theme = null; S.books = {}; S.ledger = [];
+  S.mail = []; S.phase = "season"; S.look = looks(S); S.day = 0; S.gi = 0; S.today = []; S.po = null; S.themes = 0; S.theme = null; S.books = {}; S.ledger = []; S.hr = DAY_H; S.did = {}; S.over = S.late = 0;
   for (const c of S.club) Object.assign(c, { w: 0, l: 0, d: 0, rs: 0, ra: 0, run: 0, l10: [] }); for (const id in S.P) { const p = S.P[id]; p.st = p.ps = null; p.fat = p.load = p.inj = 0; }
   const str = S.club.map((c, i) => [i, power(S, i)]).sort((a, b) => b[1] - a[1]).findIndex(x => !x[0]) + 1, goal = str <= 4 ? 4 : str <= 8 ? 6 : 9; S.goals = [{ k: "rank", n: goal, t: goal === 4 ? "打進季後賽（前 4 名）" : `例行賽至少第 ${goal} 名`, pay: 2500 }, { k: "att", n: Math.round((6200 + S.fac.seat * 900 + S.stage * 1200) / 100) * 100, t: "主場平均進場人數", pay: 1200 }, { k: "young", n: 3, t: "三名 24 歲以下球員各出賽 30 場", pay: 1200 }];
   offers(S); say(S, `第 ${S.season} 季開打，專家預測${S.club[0].name}第 ${str} 名`, 1);
@@ -184,8 +204,8 @@ export function endDay(S) {   // 三場打完,進下一個比賽日
   const R = rnd(S), rep = { w: 0, l: 0, up: [], back: [], money: money(S) }; for (const r of S.today) r.mine > r.his ? rep.w++ : r.mine < r.his ? rep.l++ : 0;
   S.club.forEach((c, ci) => { for (const id of c.ids) { const p = S.P[id], me = !ci; if (p.inj && --p.inj <= 0) { p.inj = 0; if (me) { rep.back.push(id); say(S, `${p.name}傷癒，可以上場了`); } } p.fat = cl(p.fat - ((c.top.includes(id) ? 5 : 14) + (me ? S.fac.med * .7 : 1)) * (me ? up1(S, "run", .02) : 1), 0, 100); if (p.gr > 0 && p.age < 27 && R() < .035) grow(S, p, pick(R, isP(p) ? PK : BK), 1, me ? rep : null);
     if (me) p.mood = cl(p.mood + soft(S, (60 - p.mood) * .04 + (rep.w - rep.l) * .8 + (c.top.includes(id) ? .2 : val(p) > 50 ? -1.2 : 0)), 0, 100); } if (ci) { if (R() < .12) tidy(S, ci); if (S.day % 4 === 3) arrange(S, ci); } });
-  for (const t of S.train) { const p = S.P[t.id]; if (!p || p.inj) continue; const k = (.085 + S.fac.train * .018) * up1(S, "run", .03); if (R() < (p.age < 27 ? k * 1.5 : p.age < 32 ? k * .7 : k * .35)) grow(S, p, t.key, 1, rep, p.age >= 27); }
-  learn(S, "run", rep.up.length * 1.5); S.look = looks(S); if (S.theme?.day === S.day) S.theme = null; S.day++; S.today = []; mail(S, R); if (S.day === DEADLINE) say(S, "交易截止了，今年不能再交易", 1); if (S.club[0].run >= 5) say(S, `${S.club[0].name}${S.club[0].run} 連勝！`, 1);
+  for (const t of S.train) { const p = S.P[t.id]; if (!p || p.inj) continue; const k = (.085 + S.fac.train * .018) * up1(S, "run", .03) * (S.did?.coach ? 1.5 : 1); if (R() < (p.age < 27 ? k * 1.5 : p.age < 32 ? k * .7 : k * .35)) grow(S, p, t.key, 1, rep, p.age >= 27); }
+  learn(S, "run", rep.up.length * 1.5); S.look = looks(S); if (S.theme?.day === S.day) S.theme = null; S.day++; S.today = []; S.did = {}; S.late = S.over ? 1 : 0; S.over = 0; S.hr = DAY_H - (S.late ? OVER_H : 0); mail(S, R); if (S.day === DEADLINE) say(S, "交易截止了，今年不能再交易", 1); if (S.club[0].run >= 5) say(S, `${S.club[0].name}${S.club[0].run} 連勝！`, 1);
   if (S.day >= DAYS) playoff(S); return rep;
 }
 function grow(S, p, k, n, rep, old) { if (!old) { if (p.gr <= 0) return; p.gr -= n * .5; } if (get(p, k) >= 78) return; bump(p, k, n); rep?.up.push([p.id, k]); }
@@ -262,7 +282,7 @@ export const EVENTS = {
   check: { who: p => p.top && p.f > 45, t: "防護員警告", x: "防護員說{n}累積太多疲勞，再硬撐容易受傷。", o: [["停賽休養", { t: -45, m: -2 }, "他不太甘願，但身體明顯恢復了。"], ["減少練習量", { t: -18 }, "狀況稍微好轉。"], ["相信他沒問題", { m: 4, r: .25 }, "希望你是對的。"]] },
 };
 function mail(S, R) {
-  S.mail = S.mail.filter(m => m.k !== "trade" || S.day - m.day < 3); if (S.mail.length < 6 && R() < .8) { const c = S.club[0], L = c.ids.map(id => S.P[id]).filter(p => !p.inj), ks = Object.keys(EVENTS).filter(k => !(S.used2 ||= []).includes(k)); let k = pick(R, ks.length ? ks : Object.keys(EVENTS)), e = EVENTS[k], id = 0; if (e.who) { const w = L.filter(p => e.who({ v: val(p), top: c.top.includes(p.id), age: p.age, f: p.fat })); if (!w.length) { k = "fan"; e = EVENTS[k]; } else id = pick(R, w).id; } S.used2.push(k); if (S.used2.length > 9) S.used2.shift(); S.mail.unshift({ id: S.mid++, k: "ev", ev: k, p: id, day: S.day }); }
+  S.mail = S.mail.filter(m => m.k === "loan" || S.day - m.day < 3); if (S.mail.length < 6 && R() < .8) { const c = S.club[0], L = c.ids.map(id => S.P[id]).filter(p => !p.inj), ks = Object.keys(EVENTS).filter(k => !(S.used2 ||= []).includes(k)); let k = pick(R, ks.length ? ks : Object.keys(EVENTS)), e = EVENTS[k], id = 0; if (e.who) { const w = L.filter(p => e.who({ v: val(p), top: c.top.includes(p.id), age: p.age, f: p.fat })); if (!w.length) { k = "fan"; e = EVENTS[k]; } else id = pick(R, w).id; } S.used2.push(k); if (S.used2.length > 9) S.used2.shift(); S.mail.unshift({ id: S.mid++, k: "ev", ev: k, p: id, day: S.day }); }
   if (S.day > 1 && S.day < DEADLINE && R() < .4) propose(S, R);
 }
 // 說服:看成功率決定要不要試。[按鈕, 用哪項能力, 成功效果, 成功說明, 失敗效果, 失敗說明]
