@@ -68,7 +68,7 @@ export function odds(s, o) {
   };
 }
 
-const score = (s, r, n, L) => { if (!r) return 0; const T = s.t[s.half], c = s.t[1 - s.half].cur; T.run++; c.r++; if (!r.ue && s.out + s.ghost < 3) c.er++; L.runs++; return 1; };
+const score = (s, r, n, L) => { if (!r) return 0; const T = s.t[s.half], c = s.t[1 - s.half].cur; T.run++; c.r++; if (!r.ue && s.out + s.ghost < 3) c.er++; L.runs++; (L.sc ??= []).push(r.b.id); return 1; };
 const outs = (s, n) => { s.out += n; s.t[1 - s.half].cur.out += n; };
 const walkoff = s => s.half === 1 && s.inn >= RULE.innings && s.t[1].run > s.t[0].run;
 // 壘上的人用 { b:打者, ue:失誤上壘 } 表示

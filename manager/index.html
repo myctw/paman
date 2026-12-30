@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>棒球經營試玩版</title>
+<meta name="claude:search" content="擬真棒球經營遊戲的單人試玩版。玩家當總教練，一晚打三場九局比賽，比賽自動進行，只在勝負關鍵時刻停下來選戰術或換投手，賽後看每個決定好不好、運氣好不好。畫面是夜間球場加上球探報告風格。棒球模擬、總教練遊戲。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<main id="app">
+  <header id="park"><canvas id="cv" role="img" aria-label="棒球場"></canvas><div id="score" hidden></div><button id="snd" type="button" aria-pressed="true">聲音</button><div id="top"></div></header>
+  <section id="panel" aria-live="polite"><p class="load">球場準備中…</p></section>
+</main>
+<script type="module" src="play.js"></script>
+</body>
+</html>

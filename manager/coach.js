@@ -47,7 +47,7 @@ export function auto(s, R) { const p = pullTo(s); if (p) change(s, 1 - s.half, p
 
 // ---------- 關鍵時刻 ----------
 // n:這場已經停過幾次。越停越挑,一場約 5~8 次
-export function keyMoment(s, n) { const ahead = n - 6 * Math.min(1, (s.inn - .5 + s.half * .5) / 9); return (n < 8 || n < 10 && lev(s) > 5) && lev(s) >= Math.min(6, Math.max(.95, 1.9 + ahead * (ahead > 0 ? 1 : .3))); }
+export function keyMoment(s, n) { const ahead = n - 6 * Math.min(1, (s.inn - .5 + s.half * .5) / 9); return (n < 8 || n < 10 && lev(s) > 6) && lev(s) >= Math.min(6, Math.max(.95, 1.9 + ahead * (ahead > 0 ? 1 : .3))); }
 
 // 進攻方、守備方這時候有哪些選項。[代號, 說明, 人]
 export function choices(s, sideNo) {

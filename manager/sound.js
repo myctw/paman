@@ -1,0 +1,9 @@
+// 音效:全部即時合成(觀眾、球棒、歡呼)
+let ac, out, crowd, on = true;
+const noise = () => { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .6 + (Math.random() * 2 - 1) * .4; d[i] = l; } const s = ac.createBufferSource(); s.buffer = b; s.loop = true; return s; };
+export function start() { try { if (ac) { ac.resume(); return; } ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = on ? 1 : 0; out.connect(ac.destination); const s = noise(), f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 620; f.Q.value = .5; crowd = ac.createGain(); crowd.gain.value = .05; s.connect(f).connect(crowd).connect(out); s.start(); } catch { ac = null; } }
+export function mute(m) { on = !m; if (ac) out.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .05); }
+export function hum(v) { if (ac) crowd.gain.setTargetAtTime(.04 + v * .09, ac.currentTime, .5); }
+export function bat(hard) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(hard ? 1250 : 850, t); o.frequency.exponentialRampToValueAtTime(260, t + .05); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); o.connect(g).connect(out); o.start(t); o.stop(t + .1); }
+export function mitt() { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + .08); g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .11); o.connect(g).connect(out); o.start(t); o.stop(t + .12); }
+export function roar(v) { if (!ac) return; const t = ac.currentTime; crowd.gain.cancelScheduledValues(t); crowd.gain.setTargetAtTime(.1 + v * .35, t, .12); crowd.gain.setTargetAtTime(.05, t + 1 + v * 1.4, .7); }
