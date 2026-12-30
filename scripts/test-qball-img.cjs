@@ -19,9 +19,9 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }; let 
   // 1. 挑戰:開打佔位子、結束寫戰績
   const g = { uid: "GHOST", name: "阿明" };
   let o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(o === true, "資格夠、這週還沒打:會算", o);
-  o = await p.evaluate(async g => { const o = await __qb.imgWk.go(g); o.t -= 5 * 6e4; await __qb.imgWk.end(g, o, "l"); return [o.k, __D.get(`qballImgWk/${o.k}/p/GHOST_ME`), __D.get(`qballImgWk/${o.k}/g/GHOST`)]; }, g);
-  ok(o[0] === wk && o[1].k === "l" && o[1].u === "GHOST" && o[1].c === "ME" && o[2].w === 1 && o[2].n === 1 && o[2].s === 0 && o[2].name === "阿明", "挑戰者輸 → 分身多一勝", o);
-  o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(typeof o === "string" && /第一場/.test(o), "同一週第二場不算", o);
+  o = await p.evaluate(async g => { const o = await __qb.imgWk.go(g); o.t -= 5 * 6e4; await __qb.imgWk.end(g, o, "l"); return [o.k, __D.get(`qballImgWk/${o.k}/p/GHOST_ME_${o.dy}`), __D.get(`qballImgWk/${o.k}/g/GHOST`), QC.dayKey(QT.now())]; }, g);
+  ok(o[0] === wk && o[1].k === "l" && o[1].u === "GHOST" && o[1].c === "ME" && o[1].dy === o[2].dy && o[1].dy === o[3] && o[2].w === 1 && o[2].n === 1 && o[2].s === 0 && o[2].name === "阿明", "挑戰者輸 → 分身多一勝", o);
+  o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(typeof o === "string" && /每天只算一場/.test(o), "同一天第二場不算", o);
   // 2. 每週結算
   const rank = async (mine, others) => p.evaluate(([wk, mine, others]) => { for (const k of [...__D.keys()]) if (k.startsWith(`qballImgWk/${wk - 1}/g/`)) __D.delete(k); others.forEach((s, i) => __D.set(`qballImgWk/${wk - 1}/g/X${i}`, { name: "x", w: 3, l: 2, d: 0, n: 5, s })); if (mine) __D.set(`qballImgWk/${wk - 1}/g/ME`, { name: "我隊", w: 4, l: 1, d: 0, n: 5, s: mine });
     const s = __qb.sv(); s.imwk = wk - 1; s.tk.e = 0; document.getElementById("modal").hidden = true; return __qb.imgWk.run().then(() => [s.tk.e, s.imwk, document.getElementById("modal").innerText.slice(0, 30)]); }, [wk, mine, others]);

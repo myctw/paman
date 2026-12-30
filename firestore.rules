@@ -311,17 +311,18 @@ service cloud.firestore {
       }
     }
     // 分身每週排名(週數跟 qball-core.js 的 imgWeek 一樣,每週一臺灣 09:00 換週)。防洗戰績:
-    // p/{被挑戰者_挑戰者}:挑戰者開打時建立(每週每一對只能建一次,所以只算第一場),要綁 Google、這一季打過 10 場積分賽、不能挑戰自己;
+    // p/{被挑戰者_挑戰者_第幾天}:挑戰者開打時建立(每天每一對只能建一次,所以一天只算一場;天數跟 qball-core.js 的 dayKey 一樣,臺灣 09:00 換日),要綁 Google、這一季打過 10 場積分賽、不能挑戰自己;
     //   開打 4 分鐘後才能補上結果 k(挑戰者的勝 w、敗 l、和 d),只能補一次,而且要同時把 g/{被挑戰者} 加一場
-    // g/{被挑戰者}:分身這週的戰績,只能跟著 p 一起寫,被挑戰的人自己不能寫;s 是排名用的分數(5 場以上才有)
+    // g/{被挑戰者}:分身這週的戰績,只能跟著 p 一起寫,被挑戰的人自己不能寫;s 是排名用的分數(5 場以上才有),dy 是這次補結果的那一筆 p 是哪一天
     function imgWkStart(k) { return (k * 7 - 3) * 86400000 + 3600000; }
     function imgWkOpen(k) { return request.time.toMillis() >= imgWkStart(k) - 300000 && request.time.toMillis() < imgWkStart(k + 1) + 1800000; }
     match /qballImgWk/{week}/p/{pid} {
       allow get: if signedIn() && request.auth.uid in pid.split('_');
       allow create: if signedIn() && week.matches('^[0-9]{4,5}$') && imgWkOpen(int(week)) && qballOk() && hasGoogle()
-        && request.resource.data.keys().hasOnly(['u', 'c', 'ss', 't0'])
+        && request.resource.data.keys().hasOnly(['u', 'c', 'ss', 't0', 'dy'])
+        && request.resource.data.dy is int && imgDayOk(int(week), request.resource.data.dy)
         && request.resource.data.c == request.auth.uid && request.resource.data.u is string && request.resource.data.u != request.auth.uid
-        && pid == request.resource.data.u + '_' + request.auth.uid
+        && pid == request.resource.data.u + '_' + request.auth.uid + '_' + string(request.resource.data.dy)
         && request.time.toMillis() < imgWkStart(int(week) + 1)
         && request.resource.data.t0 == request.time
         && exists(/databases/$(db)/documents/qballImg/$(request.resource.data.u))
@@ -337,8 +338,9 @@ service cloud.firestore {
     match /qballImgWk/{week}/g/{u} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid != u && week.matches('^[0-9]{4,5}$') && imgWkOpen(int(week)) && qballOk()
-        && !('k' in get(/databases/$(db)/documents/qballImgWk/$(week)/p/$(u + '_' + request.auth.uid)).data)
-        && getAfter(/databases/$(db)/documents/qballImgWk/$(week)/p/$(u + '_' + request.auth.uid)).data.k in ['w', 'l', 'd']
+        && request.resource.data.dy is int
+        && !('k' in get(/databases/$(db)/documents/qballImgWk/$(week)/p/$(u + '_' + request.auth.uid + '_' + string(request.resource.data.dy))).data)
+        && getAfter(/databases/$(db)/documents/qballImgWk/$(week)/p/$(u + '_' + request.auth.uid + '_' + string(request.resource.data.dy))).data.k in ['w', 'l', 'd']
         && validImgWk(request.resource.data)
         && request.resource.data.name == get(/databases/$(db)/documents/qballImg/$(u)).data.name;
     }
@@ -346,6 +348,11 @@ service cloud.firestore {
     function imgWkScore(w, n, s) {
       let r = s - s % 1000;
       return (n < 5 && s == 0) || (n >= 5 && (n <= 999 && s % 1000 == n || n > 999 && s % 1000 == 999) && r * n <= w * 1000000 && w * 1000000 < r * n + 1000 * n);
+    }
+    // 開打的那一天要是今天(前後寬限 5 分鐘),而且在這一週裡
+    function imgDayOk(k, dy) {
+      return dy >= k * 7 - 3 && dy <= k * 7 + 3
+        && request.time.toMillis() >= dy * 86400000 + 3600000 - 300000 && request.time.toMillis() < (dy + 1) * 86400000 + 3600000 + 300000;
     }
     function imgReal(d) { return d.w + d.l + d.d >= 10; }
     // 挑戰者贏 = 分身輸:g 裡對應的欄位要剛好多 1,其他不變
@@ -357,7 +364,7 @@ service cloud.firestore {
       return b.w == a.w + (gk == 'w' ? 1 : 0) && b.l == a.l + (gk == 'l' ? 1 : 0) && b.d == a.d + (gk == 'd' ? 1 : 0);
     }
     function validImgWk(d) {
-      return d.keys().hasOnly(['name', 'w', 'l', 'd', 'n', 's', 'at']) && validName(d.name, 8)
+      return d.keys().hasOnly(['name', 'w', 'l', 'd', 'n', 's', 'dy', 'at']) && validName(d.name, 8)
         && d.w is int && d.w >= 0 && d.l is int && d.l >= 0 && d.d is int && d.d >= 0
         && d.n == d.w + d.l + d.d && d.s is int && imgWkScore(d.w, d.n, d.s)
         && d.at == request.time;

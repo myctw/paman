@@ -792,8 +792,8 @@ const QC = (() => {
   const imgRate = (o, k, def) => { const a = o[k]; return (a[0] + def * IMG.k) / (a[1] + IMG.k); };
   const imgReady = o => !!o && o.g >= IMG.min;
   // 分身每週結算(週一 09:00 換週,跟每週任務一樣):分身勝率前五名送菁英抽,第一名 5 抽、二到五名 3 抽
-  // 防洗戰績(firestore.rules 也照這些檢查):每位挑戰者每週對同一個分身只算第一場、要綁 Google 而且這一季打過 IMGWK.real 場積分賽、
-  // 開打後至少 IMGWK.dur 分鐘才能送結果;分身這週要有 IMGWK.min 位不同的人挑戰過才排名次
+  // 防洗戰績(firestore.rules 也照這些檢查):每位挑戰者每天對同一個分身只算一場、要綁 Google 而且這一季打過 IMGWK.real 場積分賽、
+  // 開打後至少 IMGWK.dur 分鐘才能送結果;分身這週要被挑戰 IMGWK.min 場才排名次
   const IMGWK = { min: 5, real: 10, dur: 4, top: [5, 3, 3, 3, 3] }, imgWeek = t => weekOf(dayKey(t));
   const imgScore = (w, n) => n >= IMGWK.min ? Math.floor(w * 1000 / n) * 1000 + Math.min(n, 999) : 0;   // 勝率(千分之幾)× 1000 + 場數:勝率一樣時,被挑戰越多場的排前面
   function imgSwing(o, m, pt, lg, rnd, bunt) {
