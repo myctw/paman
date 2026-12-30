@@ -8,121 +8,121 @@
     "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
     "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
   },
-  "updatedAt": "2026-12-30T03:18:00.000Z",
+  "updatedAt": "2026-12-30T11:21:00.000Z",
   "rates": {
     "USD": {
-      "cashBuy": 32.61,
-      "spotBuy": 32.96,
-      "cashSell": 33.28,
-      "spotSell": 33.06
+      "cashBuy": 32.66,
+      "spotBuy": 32.985,
+      "cashSell": 33.33,
+      "spotSell": 33.135
     },
     "HKD": {
-      "cashBuy": 4.053,
-      "spotBuy": 4.179,
-      "cashSell": 4.257,
-      "spotSell": 4.239
+      "cashBuy": 4.06,
+      "spotBuy": 4.181,
+      "cashSell": 4.264,
+      "spotSell": 4.251
     },
     "GBP": {
-      "cashBuy": 40.81,
-      "spotBuy": 41.82,
-      "cashSell": 42.93,
-      "spotSell": 42.22
+      "cashBuy": 40.85,
+      "spotBuy": 41.745,
+      "cashSell": 42.97,
+      "spotSell": 42.375
     },
     "AUD": {
       "cashBuy": 21.04,
-      "spotBuy": 21.33,
+      "spotBuy": 21.255,
       "cashSell": 21.82,
-      "spotSell": 21.53
+      "spotSell": 21.6
     },
     "CAD": {
-      "cashBuy": 22.4,
-      "spotBuy": 22.8,
-      "cashSell": 23.31,
-      "spotSell": 23
+      "cashBuy": 22.42,
+      "spotBuy": 22.75,
+      "cashSell": 23.33,
+      "spotSell": 23.08
     },
     "SGD": {
-      "cashBuy": 24.8,
-      "spotBuy": 25.29,
-      "cashSell": 25.71,
-      "spotSell": 25.47
+      "cashBuy": 24.83,
+      "spotBuy": 25.3,
+      "cashSell": 25.74,
+      "spotSell": 25.52
     },
     "CHF": {
-      "cashBuy": 37.23,
-      "spotBuy": 37.91,
-      "cashSell": 38.43,
-      "spotSell": 38.16
+      "cashBuy": 37.29,
+      "spotBuy": 37.9,
+      "cashSell": 38.49,
+      "spotSell": 38.29
     },
     "JPY": {
-      "cashBuy": 0.1935,
-      "spotBuy": 0.2008,
-      "cashSell": 0.2063,
-      "spotSell": 0.2048
+      "cashBuy": 0.1943,
+      "spotBuy": 0.2011,
+      "cashSell": 0.2071,
+      "spotSell": 0.2061
     },
     "ZAR": {
       "cashBuy": null,
-      "spotBuy": 1.802,
+      "spotBuy": 1.798,
       "cashSell": null,
-      "spotSell": 1.882
+      "spotSell": 1.888
     },
     "SEK": {
       "cashBuy": null,
-      "spotBuy": 3.08,
+      "spotBuy": 3.07,
       "cashSell": null,
-      "spotSell": 3.18
+      "spotSell": 3.19
     },
     "NZD": {
       "cashBuy": 17.24,
-      "spotBuy": 17.62,
+      "spotBuy": 17.57,
       "cashSell": 18.09,
-      "spotSell": 17.82
+      "spotSell": 17.87
     },
     "THB": {
-      "cashBuy": 0.8434,
-      "spotBuy": 0.9568,
-      "cashSell": 1.0334,
-      "spotSell": 0.9968
+      "cashBuy": 0.8449,
+      "spotBuy": 0.9553,
+      "cashSell": 1.0349,
+      "spotSell": 1.0013
     },
     "PHP": {
-      "cashBuy": 0.448,
+      "cashBuy": 0.4482,
       "spotBuy": null,
-      "cashSell": 0.58,
+      "cashSell": 0.5802,
       "spotSell": null
     },
     "IDR": {
-      "cashBuy": 0.00143,
+      "cashBuy": 0.00138,
       "spotBuy": null,
-      "cashSell": 0.00213,
+      "cashSell": 0.00208,
       "spotSell": null
     },
     "EUR": {
-      "cashBuy": 34.25,
-      "spotBuy": 34.87,
-      "cashSell": 35.59,
-      "spotSell": 35.27
+      "cashBuy": 34.26,
+      "spotBuy": 34.775,
+      "cashSell": 35.6,
+      "spotSell": 35.375
     },
     "KRW": {
-      "cashBuy": 0.02296,
+      "cashBuy": 0.02308,
       "spotBuy": null,
-      "cashSell": 0.02686,
+      "cashSell": 0.02698,
       "spotSell": null
     },
     "VND": {
-      "cashBuy": 0.00105,
+      "cashBuy": 0.00103,
       "spotBuy": null,
-      "cashSell": 0.00146,
+      "cashSell": 0.00144,
       "spotSell": null
     },
     "MYR": {
-      "cashBuy": 6.918,
+      "cashBuy": 6.907,
       "spotBuy": null,
-      "cashSell": 8.443,
+      "cashSell": 8.432,
       "spotSell": null
     },
     "CNY": {
-      "cashBuy": 4.856,
-      "spotBuy": 4.928,
-      "cashSell": 5.018,
-      "spotSell": 4.978
+      "cashBuy": 4.868,
+      "spotBuy": 4.935,
+      "cashSell": 5.03,
+      "spotSell": 4.995
     }
   }
 }
