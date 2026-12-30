@@ -26,7 +26,7 @@
 
 `snd/*.mp3` 由 `sound-build.py` 混音,曲子是原創的,不要換成有版權的應援曲。標 CC BY 的在遊戲「說明」最下面要保留作者名。素材檔名是 `f` 或 `fs` 加 Freesound 編號。
 - 擊球:Freesound 93136「Hitting baseball w. wooden bat」CGEffex(CC BY 4.0)。
-- 捕手接球:810793 designerschoice(CC BY 4.0);野手接球:164499 martinimeniscus、649084 MPooman(CC0)。
+- 接球四種音色:a=432502 keus92(CC0)、b=266594 SocializedArtist45 和 85542 MAJ061785(CC BY 3.0)、c=164499 martinimeniscus(CC0)和 120063 kklab5050(CC BY 3.0)、d=810793 designerschoice(CC BY 4.0)。
 - 觀眾:112266 edbles、191913/191916/191918 AshFox(CC BY 3.0)、424295 Douglas711(CC0)。
 - 口哨:423287 InspectorJ(CC BY 4.0)、42197 fauxpress(CC0)。
 - 樂器:FluidR3 GM 取樣音色(MIT 授權,Frank Wen 等人)。
