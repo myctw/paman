@@ -19,5 +19,12 @@
 
 ## 單人試玩版
 
-`index.html` 開啟(要用伺服器開,不能直接點檔案)。`play.js` 流程和介面、`field.js` 球場和人物動畫、`names.js` 虛構姓名和球隊、`sound.js` 合成音效。
+`index.html` 開啟(要用伺服器開,不能直接點檔案)。`play.js` 流程和介面、`field.js` 球場和人物動畫、`names.js` 虛構姓名和球隊、`sound.js` 播放 `snd/` 裡的聲音。
 `park.webp` 是固定鏡頭的球場圖,鏡頭數字寫在 `field.js` 最上面,換圖要一起改。`num.woff2` 是 Barlow Condensed(SIL OFL 授權)。
+
+### 聲音來源
+
+`snd/*.mp3` 由 `sound-build.py` 混音,曲子是原創的,不要換成有版權的應援曲。
+- 觀眾、擊球、手套:南加大電影學院音效庫(CC0),archive.org 的 `SSE_Library_CROWDS`、`SSE_Library_SPORTS`、`SSE_Library_WOOD`、`Red_Library_Crowds_Sports`、`Red_Library_Sports`。
+- 樂器:FluidR3 GM 取樣音色(MIT 授權,Frank Wen 等人)。
+- 重做時素材檔名對照:bigleague=Big League baseball game crowd、clap=Large group of men cheer clap and whistle、football=Football cheers; huge excited crowd、oohs=Crowd reactions; oohs、unhappy=Unhappy baseball crowd、handball=Handball game、axes=Two people chopping a tree、bag=Hitting punching bag、golfhit=R19-33、r05=R07-05、r32=R07-32、r38=R08-38。

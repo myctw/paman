@@ -63,10 +63,10 @@ export function field(cv, img) {
     size, setKit(s) { kit = s; idle = men(s); if (!cur) draw(); }, draw,
     look(v) { view = v; draw(); }, say(t, col) { big = t; tint = col || "#fff"; draw(9); },
     // 播一個打席。a = { ev, ty, to, dp, home, runs, moves:[{from,to,out}], text, steal, bunt, rnd }
-    play(a, speed, quick, onHit) {
-      cancelAnimationFrame(raf); const an = plan(a, kit, men(kit), quick), t0 = performance.now(); let hit = false; big = a.text; tint = a.good > 0 ? "#ffd766" : a.good < 0 ? "#ffb09a" : "#fff"; cur = an;
+    play(a, speed, quick, onHit, onTell) {
+      cancelAnimationFrame(raf); const an = plan(a, kit, men(kit), quick), t0 = performance.now(); let hit = false, told = false; big = a.text; tint = a.good > 0 ? "#ffd766" : a.good < 0 ? "#ffb09a" : "#fff"; cur = an;
       return new Promise(ok => { let off = quick ? an.tc - .25 : 0, last = t0, t = off, hid = false; api.stop = () => { hid = true; };
-        const f = now => { t += Math.min(.1, (now - last) / 1000) * (typeof speed === "function" ? speed() : speed); last = now; if (!hit && t >= an.tc) { hit = true; onHit?.(a); }
+        const f = now => { t += Math.min(.1, (now - last) / 1000) * (typeof speed === "function" ? speed() : speed); last = now; if (!hit && t >= an.tc) { hit = true; onHit?.(a); } if (!told && t >= an.tell) { told = true; onTell?.(a); }
           view = an.cam(t, quick); if (t >= an.end || hid) { cur = null; api.stop = null; ok(); return; } draw(t); raf = requestAnimationFrame(f); };
         raf = requestAnimationFrame(f); });
     },

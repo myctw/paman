@@ -11,7 +11,7 @@ const $ = s => document.querySelector(s), app = $("#panel"), park = $("#park"), 
 const inn = n => (n > 10 ? "十" + NUM[n - 11] : NUM[n - 1]) + "局", r5 = x => Math.round(x / 5) * 5;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, save = () => { try { localStorage.setItem(KEY, JSON.stringify(night)); } catch { /* 無痕模式存不了，照玩 */ } };
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-let night, teams, F, speed = 1, skipTo = false, sound = true, paused = false, quit = false, call = false, calls = 0, asking = false, stat = new Map();
+let night, teams, F, speed = 1, skipTo = false, sound = 2, paused = false, quit = false, call = false, calls = 0, asking = false, stat = new Map();
 const CALLS = 3, wait = async ms => { await nap(ms); while (paused) await nap(80); };
 
 // ---------- 今晚的三場 ----------
@@ -42,7 +42,7 @@ function pregame() {
   ord(); app.scrollTop = 0;
   $("#ord").onclick = e => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.i; if (sel < 0) sel = i; else { [me.lineup[sel], me.lineup[i]] = [me.lineup[i], me.lineup[sel]]; sel = -1; night.order = me.lineup.map(x => x.no); save(); } ord(); $(`#ord [data-i="${i}"]`).focus({ preventScroll: true }); };
   planOn(app);
-  $("#go").onclick = () => { snd.start(); snd.mute(!sound); match(); };
+  $("#go").onclick = () => { snd.start(); snd.setMode(sound); snd.match(true); match(); };
 }
 
 // ---------- 比賽 ----------
@@ -102,7 +102,7 @@ function ask(cs, off, why, free) {
   };
   const d = g.t[meNo].run - g.t[1 - meNo].run, sc = d > 0 ? `領先 ${d} 分` : d ? `落後 ${-d} 分` : "平手";
   asking = true; sync(); park.className = "low";
-  app.innerHTML = `<h2>${why || (off ? (g.b[1] || g.b[2] ? "得分機會！要怎麼打？" : "輪到你進攻，要怎麼打？") : g.b[1] || g.b[2] ? "失分危機！要怎麼守？" : "守住這一球，要怎麼守？")}</h2><p class="sub">${sc}，${who ? who + "有跑者" : "壘上沒有跑者"}，${["還沒有人", "一人", "兩人"][g.out]}出局。${off ? "你的" : "對手"}打者${b.name}：打擊 ${r5(b.con)}、長打 ${r5(b.pow)}、跑壘 ${r5(b.spd)}。</p>${free ? "" : '<div class="clock"><div class="time"><i></i></div><button type="button" id="hold">停住時間</button></div>'}<div class="opt h${dpx ? "" : " o1"}"><span></span><span>${off ? "你得分<i>越高越好</i>" : "對手得分<i>越低越好</i>"}</span>${dpx ? `<span>雙殺<i>${off ? "越低越好" : "越高越好"}</i></span>` : ""}</div>${cs.map(say).join("")}<p class="sub" style="margin-top:8px">百分比是教練團估計的機率，算到這半局結束。${free ? "" : LIMIT + " 秒沒選，就照總教練的建議。"}</p>`; app.scrollTop = 0; board(); snd.play("key"); requestAnimationFrame(() => { F.size(); F.close(); });
+  app.innerHTML = `<h2>${why || (off ? (g.b[1] || g.b[2] ? "得分機會！要怎麼打？" : "輪到你進攻，要怎麼打？") : g.b[1] || g.b[2] ? "失分危機！要怎麼守？" : "守住這一球，要怎麼守？")}</h2><p class="sub">${sc}，${who ? who + "有跑者" : "壘上沒有跑者"}，${["還沒有人", "一人", "兩人"][g.out]}出局。${off ? "你的" : "對手"}打者${b.name}：打擊 ${r5(b.con)}、長打 ${r5(b.pow)}、跑壘 ${r5(b.spd)}。</p>${free ? "" : '<div class="clock"><div class="time"><i></i></div><button type="button" id="hold">停住時間</button></div>'}<div class="opt h${dpx ? "" : " o1"}"><span></span><span>${off ? "你得分<i>越高越好</i>" : "對手得分<i>越低越好</i>"}</span>${dpx ? `<span>雙殺<i>${off ? "越低越好" : "越高越好"}</i></span>` : ""}</div>${cs.map(say).join("")}<p class="sub" style="margin-top:8px">百分比是教練團估計的機率，算到這半局結束。${free ? "" : LIMIT + " 秒沒選，就照總教練的建議。"}</p>`; app.scrollTop = 0; board(); snd.play("key"); snd.theme(off ? "rally" : "tense"); requestAnimationFrame(() => { F.size(); F.close(); });
   return new Promise(ok => { let left = LIMIT, froze = free, last = performance.now(), done = false; const tm = app.querySelector(".time i"), end = i => { if (done) return; done = true; clearInterval(iv); app.onclick = null; asking = false; ask4 = null; app.querySelector(`[data-i="${i}"]`)?.classList.add("on"); ok({ i, est, coach: T, late: left <= 0 }); }, iv = setInterval(() => { const n = performance.now(); if (!document.hidden && !paused && !froze) left -= Math.min(.5, (n - last) / 1000); last = n; if (tm) tm.style.transform = `scaleX(${Math.max(0, left / LIMIT)})`; if (left <= 0) end(T); }, 100); app.onclick = e => { if (e.target.id === "hold") { froze = !froze; e.target.textContent = froze ? "繼續計時" : "停住時間"; return; } const x = e.target.closest("button.opt"); if (x) end(+x.dataset.i); }; ask4 = end; });
 }
 // 把模擬結果整理成球場動畫要的資料
@@ -138,18 +138,18 @@ async function match() {
       { const g0 = g; g = before; const p1 = g.t[1 - h]; if (L.p !== pi.p) p1.cur = { ...g0.t[1 - h].used.at(-1) }; if (b !== b0) g.t[h].order[g.t[h].at] = b; scene({ in: L.def === "in" }); board(); if (quick) auto(); else auto(); g = g0; }
       F.size(); if (snap) { const opp = off ? { in: "內野趨前", walk: "故意保送" }[L.def] || (L.p !== pi.p ? "換投手" : "正常投") : { bunt: "短打", squeeze: "強迫取分", steal: "盜壘", hitrun: "打帶跑" }[L.off] || (b !== b0 ? "代打" : "正常打擊"); const mineT = pickd[0] === "change" || pickd[0] === "pinch" ? (pickd[0] === "change" ? "換投 " : "代打 ") + pickd[1].name : NAME[pickd[0]][0]; $("#top").innerHTML = `<p><b>你${off ? "進攻" : "防守"}：${mineT}</b></p><p>對手${off ? "防守" : "進攻"}：${opp}</p>`; await wait(still ? 300 : 900); }
       const out = ["GO", "FO", "LO", "PO", "K"].includes(L.ev) && !L.runs && !L.dp;
-      if (!still || snap) await F.play(a, () => paused ? 0 : snap ? 1.3 : speed * (out ? 4.2 : 2.6), quick, () => { $("#top").innerHTML = ""; if (["K", "BB", "IBB", "CS", "WP", "SQX", "HBP"].includes(L.ev)) snd.mitt(); else snd.bat(L.ev === "HR" || L.ty === 1); if (snap || hot) setTimeout(() => snd.play(off === !!hot || !hot && a.good > 0 ? (hot ? "score" : "good") : "bad"), snap ? 900 : 260); });
+      if (!still || snap) await F.play(a, () => paused ? 0 : snap ? 1.3 : speed * (out ? 4.2 : 2.6), quick, () => { $("#top").innerHTML = ""; if (["K", "BB", "IBB", "CS", "WP", "SQX", "HBP"].includes(L.ev)) snd.mitt(); else snd.bat(a.bunt || L.ev === "SH" ? "bunt" : L.ev === "HR" || L.ty === 1 || L.ev === "2B" || L.ev === "3B" ? "bat1" : "bat2"); if (L.ty === 2 && (snap || L.ev === "HR")) snd.crowd("rise", L.ev === "HR" ? 1 : .7); }, () => { if (!snap && !hot && speed > 1) return; const big = snap || L.ev === "HR" || L.runs; if (a.good > 0) { if (off && L.runs) { snd.play("score"); snd.crowd("cheer"); } else snd.crowd(big && !off ? "cheer" : "clap", big ? .75 : .5); } else if (a.good < 0 && big) { snd.crowd("groan", L.runs ? 1 : .7); if (L.runs) snd.play("bad"); } });
       else await wait(260 / speed);
-      F.draw(9);
+      F.draw(9); if (snap) snd.theme(null);
     }
     log.push([before.inn + (h ? "下" : "上"), text, hot, off]); wps.push(W); if (!["CS", "WP", "SQX"].includes(L.ev)) { const x = stat.get(b.id) || [0, 0]; if (!["BB", "IBB", "HBP", "SH"].includes(L.ev) && !L.sf) x[0]++; if (["1B", "2B", "3B", "HR"].includes(L.ev)) x[1]++; stat.set(b.id, x); } $("#top").innerHTML = "";
     if (d) decs.push({ snap, off, pick: pickd, i: d.i, coach: d.coach, late: d.late, est: d.est, before: pw, after: W, text, at: before.inn, half: h, w: wps.length - 1 });
     board(); if (!g.over && g.half === h) scene(); if (!skipTo || snap) { auto(); await wait(snap ? 900 : (hot ? 520 : 130) / speed); F.rest(); }
   }
-  sync(); const d = g.t[meNo].run - g.t[1 - meNo].run; board(); F.say(d > 0 ? "勝利！" : d ? "敗戰" : "和局"); snd.play(d > 0 ? "win" : "bad"); auto(); await wait(1500); $("#side").hidden = true; report(d);
+  sync(); const d = g.t[meNo].run - g.t[1 - meNo].run; board(); F.say(d > 0 ? "勝利！" : d ? "敗戰" : "和局"); snd.theme(null); snd.play(d > 0 ? "win" : "bad"); snd.crowd(d > 0 ? "cheer" : "groan"); auto(); await wait(1500); $("#side").hidden = true; report(d);
 }
 
-const leave = () => { g = null; asking = false; ask4 = null; sync(); $("#side").hidden = true; snd.mute(!sound); tonight(night); pregame(); };
+const leave = () => { g = null; asking = false; ask4 = null; sync(); $("#side").hidden = true; snd.match(false); tonight(night); pregame(); };
 
 // ---------- 賽後 ----------
 async function report(d) {
@@ -159,7 +159,7 @@ async function report(d) {
   $("#score").hidden = true; $("#top").innerHTML = `<h1>${d > 0 ? "贏球" : d ? "輸球" : "平手"}，${T[meNo].run} 比 ${T[1 - meNo].run}</h1><p>對${T[1 - meNo].name}</p>`; park.className = "low"; F.rest(); requestAnimationFrame(F.size);
   app.innerHTML = `<div class="line"><table><thead><tr><th></th>${Array.from({ length: n }, (_, k) => `<th class="n">${k + 1}</th>`).join("")}<th>分</th><th>安</th></tr></thead><tbody>${[0, 1].map(i => `<tr><td>${sideName(i)}</td>${Array.from({ length: n }, (_, k) => `<td class="n">${cell(i, k)}</td>`).join("")}<td class="n t">${T[i].run}</td><td class="n">${T[i].hit}</td></tr>`).join("")}</tbody></table></div>
   <div class="wp">${chart(340, 60, decs.map(x => x.w))}</div><p class="sub">獲勝機率的變化，紅點是你做決定的地方。</p><div id="sum"><p class="load" style="margin:22px 0">正在分析你的決定…</p></div><div class="foot"><button class="big" type="button" id="nx">${last ? "看今晚總結" : "下一場"}</button></div>`; app.scrollTop = 0;
-  let dead = false; $("#nx").onclick = () => { dead = true; g = null; sync(); last ? summary() : (tonight(over), pregame()); };
+  let dead = false; $("#nx").onclick = () => { dead = true; g = null; sync(); snd.match(false); last ? summary() : (tonight(over), pregame()); };
   let dq = 0, luck = 0; const rows = [];
   for (const x of decs) { await wait(20); if (dead) return; const cs = choices(x.snap, meNo); if (!cs.some(c => c[0] === x.pick[0] && c[1] === x.pick[1])) cs.push(x.pick); const ev = cs.map(c => estimate(x.snap, meNo, c, 900, 4242 + x.w).win), mi = cs.findIndex(c => c[0] === x.pick[0] && c[1] === x.pick[1]), bi = ev.indexOf(Math.max(...ev)), avg = estimate(x.snap, meNo, null, 900, 4242 + x.w).win; x.loss = ev[bi] - ev[mi]; x.best = cs[bi]; x.val = ev[mi] - avg; x.luck = x.after - ev[mi]; dq += x.val; luck += x.luck; }
   if (dead) return; const sg = v => (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%", top = decs.slice().sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before))[0];
@@ -174,6 +174,8 @@ function summary() {
 }
 
 // ---------- 開始 ----------
-$("#snd").onclick = () => { sound = !sound; $("#snd").setAttribute("aria-pressed", sound); snd.start(); snd.mute(!sound); };
+const sndLab = () => { $("#snd").textContent = ["靜音", "只有音效", "聲音全開"][sound]; $("#snd").setAttribute("aria-pressed", sound > 0); };
+$("#snd").onclick = () => { sound = (sound + 2) % 3; try { localStorage["mgr-try-snd"] = sound; } catch {} sndLab(); snd.start(); snd.setMode(sound); };
+try { const v = localStorage["mgr-try-snd"]; if (v) sound = +v; } catch {} sndLab();
 const img = new Image(); img.onload = () => { F = field($("#cv"), img); const o = load(); tonight(o && o.seed && o.game < 3 ? o : null); F.size(); new ResizeObserver(() => F.size()).observe(park); pregame(); window.__try = { get g() { return g; }, pick: i => ask4?.(i), F }; }; img.onerror = () => { app.innerHTML = '<p class="load">球場圖片沒有載入成功，請重新整理。</p>'; }; img.src = "park.webp";
 document.fonts?.load?.("600 20px Num").catch(() => {});
