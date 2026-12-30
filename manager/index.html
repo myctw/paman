@@ -2,23 +2,28 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>棒球經營試玩版</title>
-<meta name="claude:search" content="擬真棒球經營遊戲的單人試玩版。玩家當總教練，一晚打三場九局比賽，比賽自動進行，只在勝負關鍵時刻停下來選戰術或換投手，賽後看每個決定好不好、運氣好不好。畫面是夜間球場加上球探報告風格。棒球模擬、總教練遊戲。">
+<title>棒球經營</title>
+<meta name="claude:search" content="擬真棒球球團經營遊戲。從選秀組隊開始，管理陣容、訓練、交易、票價、贊助和球場，打完 120 場例行賽和季後賽。比賽在關鍵時刻停下來選戰術。每天有簽到、任務和今日一局。棒球總管、球隊經營、模擬遊戲。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="play.css">
+<link rel="stylesheet" href="club.css">
 </head>
 <body>
 <main id="app">
+  <header id="hud" hidden></header>
+  <section id="desk"><p class="load">球場準備中…</p></section>
+  <nav id="tabs" hidden aria-label="分頁"></nav>
+  <div id="toast" role="status"></div>
   <header id="park"><canvas id="cv" role="img" aria-label="棒球場"></canvas><div id="score" hidden></div><div id="tool"><button id="how" type="button">說明</button><button id="snd" type="button" aria-pressed="true">聲音</button></div><div id="top"></div></header>
   <div id="side" hidden></div>
-  <section id="panel"><p class="load">球場準備中…</p></section>
+  <section id="panel"></section>
   <nav id="bar" hidden aria-label="比賽功能">
     <div class="seg" id="spd" role="group" aria-label="速度"><button type="button" data-v="1">一般</button><button type="button" data-v="2.5">快轉</button><button type="button" data-v="k">跳到關鍵時刻</button></div>
     <div class="fn"><button type="button" id="b-stop">暫停</button><button type="button" id="b-call">下指令</button><button type="button" id="b-team">陣容</button><button type="button" id="b-plan">方針</button></div>
   </nav>
   <div id="over" hidden role="dialog" aria-modal="true" aria-labelledby="ot"><div id="ob"></div></div>
 </main>
-<script type="module" src="play.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

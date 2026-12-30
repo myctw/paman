@@ -103,7 +103,7 @@ export function play(s, R, off = "hit", def = "") {
   if ((s.b[0] || s.b[1] || s.b[2]) && R() < K.wp * (1 - z(D.cur.p.ctl) * .25)) { adv1(s, L); L.wp = 1; if (walkoff(s)) { L.ev = "WP"; return done(s, L, false); } }
   if (off === "steal" && can(s, "steal")) {
     const third = !!(s.b[1] && !s.b[2]), i = third ? 1 : 0, both = third && s.b[0], ok = R() < stealP(s);
-    if (ok) { L.sb = 1; s.b[i + 1] = s.b[i]; s.b[i] = null; if (both) { s.b[1] = s.b[0]; s.b[0] = null; L.sb = 2; } }
+    L.thief = s.b[i].b.id; if (ok) { L.sb = 1; s.b[i + 1] = s.b[i]; s.b[i] = null; if (both) { s.b[1] = s.b[0]; s.b[0] = null; L.sb = 2; } }
     else { L.cs = 1; s.b[i] = null; if (both) { s.b[1] = s.b[0]; s.b[0] = null; } outs(s, 1); if (s.out >= 3) { c.n += 2; L.ev = "CS"; return done(s, L, false); } }
   }
   c.bf++;
