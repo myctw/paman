@@ -457,9 +457,9 @@ const QC = (() => {
   const runV = f => ((f.of ? 4.95 : 3.85) + 2.9 * (f.spd * .5 + f.fld * .5) / 99) * (f.kr || 1);                 // 守備員的平均移動速度(公尺/秒),外野手有距離可以加速
   // 投一球用掉的體力。比賽只有三局,一局當真實的三局算:體力普通的先發投 28 球左右(真實約 85 球)就快見底,體力好的能撐到第三局。
   // 壘上有人(固定式投球、壓力大)比較累,同一局投超過 15 球更累;局間休息會恢復一點
-  function usePitch(m) {
+  function usePitch(m, fp) {
     const d = def(m), o = effOf(d, pitcher(m)), on = m.bases; if (d.li !== m.inn) { if (d.ip) d.en = Math.min(100, d.en + 4); d.li = m.inn; d.ip = 0; } d.ip++;
-    d.en = Math.max(0, d.en - Math.max(PIT_STA.min, PIT_STA.mid - PIT_STA.k * (o.sta / 99 - PIT_STA.at)) * (on[1] != null || on[2] != null ? 1.16 : on[0] != null ? 1.08 : 1) * (d.ip > 15 ? 1.25 : 1)); d.pn++; inc(bx(m, 1 - m.half, pitcher(m).p), "np");
+    d.en = Math.max(0, d.en - Math.max(PIT_STA.min, PIT_STA.mid - PIT_STA.k * (o.sta / 99 - PIT_STA.at)) * (on[1] != null || on[2] != null ? 1.16 : on[0] != null ? 1.08 : 1) * (d.ip > 15 ? 1.25 : 1)); d.pn++; if (fp) d.en = Math.max(0, d.en - FULL.en); inc(bx(m, 1 - m.half, pitcher(m).p), "np");
   }
   const soft = v => v > 99 ? 99 + (v - 99) * .25 : v;                // 球速顯示和跑速:超過 99 之後只慢慢增加,不會超過真人的極限
   const kmh = (vel, type) => Math.round((118 + 42 * soft(vel) / 99) / PIT[type].mul);
@@ -489,7 +489,7 @@ const QC = (() => {
   // 揮棒:dt 揮棒時間差(毫秒,負 = 太早),cx,cy 準心,bx,by 球的位置。回傳 null(揮空)或 { ev, la, dir }
   function contact(h, bat, rnd) {
     if (h.bunt) return buntHit(h, bat, rnd);
-    const r = cursorR(bat.con, h.big, h.ez), W = (118 + 34 * bat.con / 99) * (h.ez || 1), d = hyp(h.cx - h.bx, h.cy - h.by) / r, t = h.dt / W, q0 = 1 - Math.sqrt(d * d * .8 + t * t), q = q0 > .6 ? .6 + (q0 - .6) * .35 : q0, g = bat.L ? -1 : 1; if (q0 <= 0) return null;
+    const ez = (h.ez || 1) * (h.gk || 1), r = cursorR(bat.con, h.big, ez), W = (118 + 34 * bat.con / 99) * ez, d = hyp(h.cx - h.bx, h.cy - h.by) / r, t = h.dt / W, q0 = 1 - Math.sqrt(d * d * .8 + t * t), q = q0 > .6 ? .6 + (q0 - .6) * .35 : q0, g = bat.L ? -1 : 1; if (q0 <= 0) return null;
     // 沒有打正就容易擦成界外球;打得越準、技巧越好,越能打進場內
     if (rnd() < clamp(FOUL[0] - FOUL[1] * q0, .06, .85) * (1.15 - .3 * bat.con / 99) * (h.dy ? DERBY.foul : 1)) return { q, ev: 15 + rnd() * 24, la: -10 + rnd() * rnd() * 95, dir: ((t * g < 0) === (rnd() < .7) ? -1 : 1) * (48 + 115 * rnd()) };
     const loose = 1.25 - .75 * clamp(bat.con / 99, 0, 1.1);          // 打擊技巧低:方向、仰角比較散(界外球、滾地球多)
@@ -546,7 +546,11 @@ const QC = (() => {
   // 外吊球:一壘有人時,故意把直球投到離打者很遠的外側,捕手先站出去接,可以很快傳二壘。代價是多一個壞球
   const POUT = .32, canOut = m => m.bases[0] != null;                    // POUT:跑者盜壘成功率少多少
   function pitchOut(m, rnd) { const p = makePitch(m, "FB", 0, 0, rnd); return { ...p, x: (batL(m) ? -1 : 1) * (1.86 + rnd() * .1), y: -.42 + rnd() * .2, hb: 0, po: 1 }; }
-  function makePitch(m, type, x, y, rnd) { const o = pitStat(m); const fat = rnd() < clamp(1 - o.ctl / PIT_FAT.ref, 0, 1) * PIT_FAT.p; if (fat) { o.vel = Math.max(Math.min(o.vel, 4), o.vel - PIT_FAT.vel); o.tired = Math.max(o.tired, PIT_FAT.ez); } if (fat || (o.tired && rnd() < o.tired * 1.3)) { x *= .25; y *= .25; } const [px, py] = scatter(o.ctl, x, y, rnd); const X = clamp(px, -2, 2), Y = clamp(py, -2, 2), h = bodyHit(X, Y, batL(m)); return { tired: o.tired, type, x: X, y: Y, hb: h > 0 && rnd() < .06 + h / 75 ? 1 : 0, vel: o.vel + (m.wk === "fast" ? 20 : 0), km: kmh(o.vel, type) + (m.wk === "fast" ? 15 : 0) }; }
+  // 猜球:打者在投球前猜直球或變化球。猜中準心和揮棒時機都放寬,猜錯變窄
+  const GUESS = { hit: 1.2, miss: .82 }, guessK = (g, type) => !g ? 1 : (g === "FB") === (type === "FB") ? GUESS.hit : GUESS.miss;
+  // 全力投球:時機條按在中間附近 fp 越接近 1。按得好球速多、控球更準、不會失投;按偏了控球變差。每球多用 FULL.en 體力,體力剩不到 FULL.min 不能用
+  const FULL = { vel: 4, gain: 8, en: 1.6, min: 12, good: .85 }, fullOk = m => def(m).en >= FULL.min;
+  function makePitch(m, type, x, y, rnd, fp) { const o = pitStat(m), full = fp != null; if (full) { fp = clamp(+fp || 0, 0, 1); o.vel += FULL.vel + FULL.gain * fp; o.ctl *= Math.min(1.12, .5 + .7 * fp); } const fat = (!full || fp < FULL.good) && rnd() < clamp(1 - o.ctl / PIT_FAT.ref, 0, 1) * PIT_FAT.p; if (fat) { o.vel = Math.max(Math.min(o.vel, 4), o.vel - PIT_FAT.vel); o.tired = Math.max(o.tired, PIT_FAT.ez); } if (fat || (o.tired && rnd() < o.tired * 1.3)) { x *= .25; y *= .25; } const [px, py] = scatter(o.ctl, x, y, rnd); const X = clamp(px, -2, 2), Y = clamp(py, -2, 2), h = bodyHit(X, Y, batL(m)); const pt = { tired: o.tired, type, x: X, y: Y, hb: h > 0 && rnd() < .06 + h / 75 ? 1 : 0, vel: o.vel + (m.wk === "fast" ? 20 : 0), km: kmh(o.vel, type) + (m.wk === "fast" ? 15 : 0) }; if (full) { pt.fp = 1; pt.fq = +fp.toFixed(2); } return pt; }
 
   // 球被打出去之後:算落點、守備員、傳球、跑壘。結果包含整段動畫需要的時間點(秒、公尺)
   // 俯視角的鏡頭:x 離畫面中線、y 畫面高度、s 人物大小、m 一公尺幾個點。人畫得比實際大,低空的球也要跟著墊高,頭頂飛過的球才不會看起來穿過臉
@@ -764,6 +768,11 @@ const QC = (() => {
     if (out.kind === "error" && !out.moves.some(q => q.x) && f[cov[1]]) out.T = Math.max(out.T, Math.min(end(cov[1])[0], out.T + 1));
     out.T = Math.max(out.T, tb + .45); if (bats && bats.b === 1) out.T = Math.max(out.T, bats.t1 + .95); if (air && on.some(Boolean)) out.T = Math.max(out.T, tf + 1.05);
   }
+  // 電腦故意四壞:最後一局、平手或只領先一分、一壘空著、得點圈有人,打者明顯比下一棒強。一個打席決定一次
+  function npcIbb(m, rnd) {
+    if (m.inn < INN || m.b || m.s || m.bases[0] != null || (m.bases[1] == null && m.bases[2] == null)) return false; const O = off(m), df = def(m).score - O.score, key = [m.inn, m.half, O.idx, m.o, m.bases.join("-")].join();
+    if (!m.ibk || m.ibk.key !== key) { const a = effOf(O, O.bats[O.idx]), b = effOf(O, O.bats[(O.idx + 1) % 9]); m.ibk = { key, on: df >= 0 && df <= 1 && a.pow >= 70 && a.pow + a.con > b.pow + b.con + 25 && rnd() < .6 ? 1 : 0 }; } return !!m.ibk.on;
+  }
   // 盜壘成功率:跑者的跑速對上捕手的守備力,投手球速和球種也有一點影響
   function stealP(m, i, type) { const O = off(m), s = effOf(O, O.bats[m.bases[i]]).spd; if (i === 2) return clamp(.13 + (s - 58) * .004, .04, .3); const c = fielder(m, "C").fld, v = pitStat(m).vel; return clamp(.6 + (s - 58) * .0068 - (c - 58) * .0055 - (v - 58) * .0014 + (type && type !== "FB" ? .05 : 0) - (i === 1 ? .08 : 0), .08, .95); }
   // 牽制出局的機率:跑者離壘很遠(準備盜壘或裝的)才比較抓得到
@@ -788,7 +797,7 @@ const QC = (() => {
     const kind = far > .25 ? 1 : 2; if (k3) { if (m.bases[0] == null || m.o === 2) { ev.d3 = rnd() < clamp(.3 + (batStat(m).spd - 60) * .006, .1, .6) ? kind : -1; } } else if ((!st || st.l[0] === 2) && m.bases.some(x => x != null) && !(ev.k === "ball" && m.b === 3)) { ev.wp = kind; delete ev.steal; }   // 強迫取分遇到暴投:跑者直接回來得分
     return ev;
   }
-  // 把一球的結果套到比賽上。ev:{ k:"ball"|"strike"|"foul"|"play"|"hbp"|"pick", look, play, bunt, steal:{l,out}, wp, d3 }。回傳發生了什麼
+  // 把一球的結果套到比賽上。ev:{ k:"ball"|"strike"|"foul"|"play"|"hbp"|"pick"|"ibb", look, play, bunt, steal:{l,out}, wp, d3 }。回傳發生了什麼
   function apply(m, ev) {
     const O = off(m), D = def(m), oi = m.half, di = 1 - m.half, b = batter(m), B = bx(m, oi, b.p), pc = pitcher(m).p, PB = bx(m, di, pc), r = { kind: ev.k, runs: 0, outs: 0, done: false }, me = O.idx;
     // 得分。自責分算在「讓這位跑者上壘的投手」頭上;靠失誤、捕逸得的分,還有沒失誤的話早就三出局之後的分,都不算自責分
@@ -801,6 +810,7 @@ const QC = (() => {
     const loose = () => { if (!ev.wp || ev.steal) return; const pb = ev.wp === 2, b3 = m.bases[2]; r.wp = ev.wp; if (b3 != null) add([b3], pb); m.bases = [null, m.bases[0], m.bases[1]]; inc(PB, pb ? "pb" : "wp"); };
     const strike3 = () => { r.kind = "k"; inc(B, "ab"); inc(B, "so"); inc(PB, "pso"); if (ev.d3 > 0) { r.d3 = ev.d3; if (m.bases[0] == null) steal(true); first(ev.d3 === 2); } else { if (ev.d3) r.d3 = ev.d3; outs(1); if (m.o < 3 && !r.fb) steal(); } next(); };
     if (ev.k === "ball") { m.b++; if (m.b >= 4) { r.kind = "walk"; inc(B, "bb"); inc(PB, "pbb"); if (m.bases[0] == null) steal(); first(false, true); next(); } else { steal(); loose(); } }
+    else if (ev.k === "ibb") { r.kind = "walk"; r.ibb = 1; inc(B, "bb"); inc(PB, "pbb"); first(false, true); next(); }   // 故意四壞:不用投球,打者直接上一壘
     else if (ev.k === "hbp") { inc(B, "hbp"); inc(PB, "phb"); const n = (m.hb || 0) + 1; first(false, true); next(); r.hb = n; m.hb = n > 2 ? 0 : n; }   // hb:連續幾位打者被觸身球;第三位會引發雙方衝突,之後重新算
     else if (ev.k === "strike") { m.s++; if (m.s >= 3) strike3(); else { steal(); loose(); } }
     else if (ev.k === "foul") { if (m.s < 2) m.s++; else if (ev.bunt) { m.s++; r.fb = 1; strike3(); } }   // 兩好球後短打成界外 = 三振
@@ -831,5 +841,5 @@ const QC = (() => {
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
-    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
+    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, GUESS, guessK, FULL, fullOk, npcIbb, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();

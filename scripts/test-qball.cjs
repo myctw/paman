@@ -296,4 +296,15 @@ const N = +process.env.N || 250; for (const [nm, sk] of [["完美", { aim: .001,
     ok(run(() => 1000, QC.TAPS, 500) === 120, "固定 1 秒按一下"); ok(run(() => 350 + 3 * G(r), QC.TAPS, 5000) > 0, "連點程式有一點誤差"); ok(run(i => i % 30 ? 800 + G(r) : 5000, QC.TAPS, 5000) === 0, "中間有停就重新算");
     [150, 200, 400, 1000, 3000].forEach(m => ok(!run(() => m * (1 + .04 * G(r)) + 9 * G(r), QC.TAPS, 400000), `真人每 ${m} 毫秒按一下被誤鎖`)); ok(!run(() => 2500 + 400 * G(r), QC.GAPS, 400000), "真人很快開下一場被誤鎖"); ok(run(() => 3000 + 60 * G(r), QC.GAPS, 100) === 20, "程式固定 3 秒開下一場"); }
   QC.URSET.on = old; }
+// 猜球、全力投球、故意四壞
+{ const mk = () => QC.newMatch(QC.npcSide(2, 1, R), QC.npcSide(2, 2, R)), avg = f => { let t = 0; for (let i = 0; i < 4000; i++) t += f(); return t / 4000; };
+  ok(QC.guessK(null, "FB") === 1 && QC.guessK("FB", "FB") > 1 && QC.guessK("FB", "SL") < 1 && QC.guessK("BR", "CB") > 1 && QC.guessK("BR", "FB") < 1, "猜球:猜中變寬、猜錯變窄、沒猜不變");
+  { const m = mk(), b = QC.batStat(m); let a = 0, z = 0; for (let i = 0; i < 4000; i++) { const h = { cx: 0, cy: 0, bx: 0, by: 0, dt: (118 + 34 * b.con / 99) * 1.08 }; if (QC.contact(h, b, R)) z++; if (QC.contact({ ...h, gk: QC.GUESS.hit }, b, R)) a++; } ok(a > z * 1.1, "猜中比較容易打到 " + a + "/" + z); }
+  const m = mk(), n = avg(() => QC.makePitch(m, "FB", 0, 0, R).km), f = avg(() => QC.makePitch(m, "FB", 0, 0, R, 1).km), sp = (fp, k) => avg(() => { const p = QC.makePitch(m, "FB", .5, .5, R, fp); return Math.hypot(p.x - .5, p.y - .5); });
+  ok(f > n + 2, "全力投球比較快 " + n.toFixed(1) + "→" + f.toFixed(1)); ok(sp(1) < sp(null) && sp(0) > sp(null) * 1.2, "全力投球按得好比較準,按偏了比較散"); const p = QC.makePitch(m, "FB", 0, 0, R, .5); ok(p.fp === 1 && p.fq === .5 && !("fp" in QC.makePitch(m, "FB", 0, 0, R)), "全力投球要做記號");
+  const d = QC.def(m), e0 = d.en; QC.usePitch(m); const e1 = d.en; QC.usePitch(m, 1); ok(Math.abs((e1 - d.en) - (e0 - e1) - QC.FULL.en) < .01, "全力投球多用體力"); d.en = QC.FULL.min - .1; ok(!QC.fullOk(m), "體力太低不能全力投球");
+  const w = mk(); w.bases = [null, 3, 4]; w.b = 2; const sc = QC.off(w).score, r = QC.apply(w, { k: "ibb" }); ok(r.kind === "walk" && r.ibb && w.bases[0] != null && w.bases[1] === 3 && w.bases[2] === 4 && w.b === 0 && w.s === 0 && QC.off(w).score === sc && QC.def(w).pn === 0, "故意四壞:打者上一壘、球數歸零、不算投球數");
+  const l = mk(); l.bases = [7, 8, 6]; QC.apply(l, { k: "ibb" }); ok(QC.off(l).score === 1, "滿壘故意四壞擠回一分");
+  let on = 0, no = 0; for (let i = 0; i < 400; i++) { const z = mk(); z.inn = QC.INN; z.half = 1; z.bases = [null, 5, null]; QC.off(z).idx = i % 9; if (QC.npcIbb(z, R)) on++; z.bases = [3, 5, null]; if (QC.npcIbb(z, R)) no++; z.bases = [null, 5, null]; z.inn = 1; z.ibk = null; if (QC.npcIbb(z, R)) no++; } ok(no === 0, "一壘有人或還沒到最後一局,電腦不會故意四壞"); console.log("電腦故意四壞:最後一局二壘有人 " + on + "/400");
+}
 console.log(bad ? bad + " 項有問題" : "✓ 規則檢查全部通過"); process.exitCode = bad ? 1 : 0;
