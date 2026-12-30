@@ -3,15 +3,15 @@ export const GROUPS = [
   ["比賽", "g1", [["bat", "擊球聲", "木棒打到球"], ["mitt", "接球聲", "投球進捕手手套"], ["glove", "野手接球", "接殺、傳球到壘"]]],
   ["觀眾", "g2", [["bed", "平常人聲", "一直有的現場聲"], ["cheer", "歡呼和掌聲", "得分、好守備"], ["groan", "驚呼和嘆息", "高飛球、失分"], ["whistle", "口哨聲", "偶爾一聲"]]],
   ["音樂", "g3", [["rally", "應援曲", "你進攻的關鍵時刻"], ["tense", "防守音樂", "你防守的關鍵時刻"], ["jingle", "提示音樂", "關鍵時刻、得分、輸贏"]]]];
-export const CATCH = [["a", "清脆"], ["b", "厚實"], ["c", "短促"], ["d", "上一版"]];
+export const CATCH = [["b", "厚實"], ["a", "清脆"], ["c", "短促"], ["d", "柔和"]];
 const DEF = { all: 80, g1: 100, g2: 100, g3: 100, bat: 90, mitt: 80, glove: 60, bed: 35, cheer: 65, groan: 60, whistle: 20, rally: 50, tense: 45, jingle: 55 };
 export const PRESETS = { "預設": DEF, "像在現場": { ...DEF, bat: 100, mitt: 90, glove: 75, bed: 60, cheer: 85, groan: 75, whistle: 30, rally: 35, tense: 0, jingle: 0 }, "只聽球聲": { ...DEF, bat: 100, mitt: 95, glove: 80, bed: 0, cheer: 0, groan: 0, whistle: 0, rally: 0, tense: 0, jingle: 0 } };
 const FILE = { bat: ["bat1", "bat2", "bat3", "bat4"], tap: ["tap1", "tap2"], whistle: ["whistle1", "whistle2"], bed: ["bed"], cheer: ["cheer"], clap: ["clap"], groan: ["groan"], rise: ["rise"], rally: ["rally"], tense: ["tense"], key: ["key"], score: ["score"], bad: ["bad"], win: ["win"] };
 const MITT = { a: 4, b: 3, c: 2, d: 3 }, files = k => k === "mitt" || k === "glove" ? Array.from({ length: MITT[style] }, (_, i) => `mitt-${style}${i + 1}`) : FILE[k], ALL = [...Object.values(FILE).flat(), ...Object.keys(MITT).flatMap(k => Array.from({ length: MITT[k] }, (_, i) => `mitt-${k}${i + 1}`))];
 const GRP = { tap: "bat", clap: "cheer", rise: "groan", key: "jingle", score: "jingle", bad: "jingle", win: "jingle" }, LOOP = { bed: 16, rally: 32 * 60 / 144, tense: 16 * 60 / 92 };
-let ac, out, far, bus = {}, buf = {}, live = {}, last = {}, set = { ...DEF }, off = false, style = "a", inMatch = false, want = null, wt = 0;
-try { const o = JSON.parse(localStorage["mgr-try-vol"] || "{}"); for (const k in DEF) if (Number.isFinite(o[k])) set[k] = Math.min(100, Math.max(0, o[k])); off = !!o.off; if (CATCH.some(c => c[0] === o.style)) style = o.style; } catch {}
-const store = () => { try { localStorage["mgr-try-vol"] = JSON.stringify({ ...set, off, style }); } catch {} };
+let ac, out, far, bus = {}, buf = {}, live = {}, last = {}, set = { ...DEF }, off = false, style = "b", inMatch = false, want = null, wt = 0;
+try { const o = JSON.parse(localStorage["mgr-try-vol"] || "{}"); for (const k in DEF) if (Number.isFinite(o[k])) set[k] = Math.min(100, Math.max(0, o[k])); off = !!o.off; if (CATCH.some(c => c[0] === o.mitt2)) style = o.mitt2; } catch {}
+const store = () => { try { localStorage["mgr-try-vol"] = JSON.stringify({ ...set, off, mitt2: style }); } catch {} };
 const amp = v => (v / 100) ** 1.6 * 1.6;   // 滑桿對耳朵聽起來平均
 const levels = () => { if (!ac) return; const t = ac.currentTime; out.gain.setTargetAtTime(off ? 0 : amp(set.all) * .7, t, .04); for (const k in bus) bus[k].gain.setTargetAtTime(k[0] === "g" && k[1] < 4 ? (set[k] / 100) ** 1.6 : amp(set[k]), t, .04); };
 export function start() {
