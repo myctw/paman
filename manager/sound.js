@@ -2,13 +2,13 @@
 export const GROUPS = [
   ["比賽", "g1", [["bat", "擊球聲", "木棒打到球"], ["mitt", "接球聲", "投球進捕手手套"], ["glove", "野手接球", "接殺、傳球到壘"]]],
   ["觀眾", "g2", [["bed", "平常人聲", "一直有的現場聲"], ["cheer", "歡呼和掌聲", "得分、好守備"], ["groan", "驚呼和嘆息", "高飛球、失分"], ["whistle", "口哨聲", "偶爾一聲"]]],
-  ["音樂", "g3", [["rally", "應援曲", "你進攻的關鍵時刻"], ["tense", "防守音樂", "你防守的關鍵時刻"], ["jingle", "提示音樂", "關鍵時刻、得分、輸贏"]]]];
+  ["音樂", "g3", [["rally", "應援曲", "你進攻的關鍵時刻、全場應援"], ["drum", "鼓聲", "全場應援時你打的鼓"], ["tense", "防守音樂", "你防守的關鍵時刻"], ["jingle", "提示音樂", "關鍵時刻、得分、輸贏"]]]];
 export const CATCH = [["b", "厚實"], ["a", "清脆"], ["c", "短促"], ["d", "柔和"]];
-const DEF = { all: 80, g1: 100, g2: 100, g3: 100, bat: 90, mitt: 80, glove: 60, bed: 35, cheer: 65, groan: 60, whistle: 20, rally: 50, tense: 45, jingle: 55 };
-export const PRESETS = { "預設": DEF, "像在現場": { ...DEF, bat: 100, mitt: 90, glove: 75, bed: 60, cheer: 85, groan: 75, whistle: 30, rally: 35, tense: 0, jingle: 0 }, "只聽球聲": { ...DEF, bat: 100, mitt: 95, glove: 80, bed: 0, cheer: 0, groan: 0, whistle: 0, rally: 0, tense: 0, jingle: 0 } };
-const FILE = { bat: ["bat1", "bat2", "bat3", "bat4"], tap: ["tap1", "tap2"], whistle: ["whistle1", "whistle2"], bed: ["bed"], cheer: ["cheer"], clap: ["clap"], groan: ["groan"], rise: ["rise"], rally: ["rally"], tense: ["tense"], key: ["key"], score: ["score"], bad: ["bad"], win: ["win"] };
+const DEF = { all: 80, g1: 100, g2: 100, g3: 100, bat: 90, mitt: 80, glove: 60, bed: 35, cheer: 65, groan: 60, whistle: 20, rally: 50, drum: 80, tense: 45, jingle: 55 };
+export const PRESETS = { "預設": DEF, "像在現場": { ...DEF, bat: 100, mitt: 90, glove: 75, bed: 60, cheer: 85, groan: 75, whistle: 30, rally: 35, drum: 80, tense: 0, jingle: 0 }, "只聽球聲": { ...DEF, bat: 100, mitt: 95, glove: 80, bed: 0, cheer: 0, groan: 0, whistle: 0, rally: 0, drum: 0, tense: 0, jingle: 0 } };
+const FILE = { bat: ["bat1", "bat2", "bat3", "bat4"], tap: ["tap1", "tap2"], whistle: ["whistle1", "whistle2"], bed: ["bed"], cheer: ["cheer"], clap: ["clap"], groan: ["groan"], rise: ["rise"], rally: ["rally"], fever: ["fever"], chant1: ["chant1"], chant2: ["chant2"], chant3: ["chant3"], drum: ["drum1", "drum2", "drum3"], tense: ["tense"], key: ["key"], score: ["score"], bad: ["bad"], win: ["win"] };
 const MITT = { a: 4, b: 3, c: 2, d: 3 }, files = k => k === "mitt" || k === "glove" ? Array.from({ length: MITT[style] }, (_, i) => `mitt-${style}${i + 1}`) : FILE[k], ALL = [...Object.values(FILE).flat(), ...Object.keys(MITT).flatMap(k => Array.from({ length: MITT[k] }, (_, i) => `mitt-${k}${i + 1}`))];
-const GRP = { tap: "bat", clap: "cheer", rise: "groan", key: "jingle", score: "jingle", bad: "jingle", win: "jingle" }, LOOP = { bed: 16, rally: 32 * 60 / 144, tense: 16 * 60 / 92 };
+const GRP = { tap: "bat", clap: "cheer", rise: "groan", key: "jingle", score: "jingle", bad: "jingle", win: "jingle", fever: "rally", chant1: "rally", chant2: "rally", chant3: "rally" }, LOOP = { fever: 32 * .52, bed: 16, rally: 32 * 60 / 144, tense: 16 * 60 / 92 };
 let ac, out, far, bus = {}, buf = {}, live = {}, last = {}, set = { ...DEF }, off = false, style = "b", inMatch = false, want = null, wt = 0;
 try { const o = JSON.parse(localStorage["mgr-try-vol"] || "{}"); for (const k in DEF) if (Number.isFinite(o[k])) set[k] = Math.min(100, Math.max(0, o[k])); off = !!o.off; if (CATCH.some(c => c[0] === o.mitt2)) style = o.mitt2; } catch {}
 const store = () => { try { localStorage["mgr-try-vol"] = JSON.stringify({ ...set, off, mitt2: style }); } catch {} };
@@ -34,11 +34,16 @@ function hit(kind, v = 1, at = 0) {
 function sync() {   // 循環的聲音:該響的淡入,其他淡出
   if (!ac) return; const on = inMatch ? ["bed", want].filter(Boolean) : [];
   for (const n of Object.keys(live)) if (!on.includes(n)) { const { s, g } = live[n]; g.gain.setTargetAtTime(0, ac.currentTime, .25); s.stop(ac.currentTime + 1.6); delete live[n]; }
-  for (const n of on) if (!live[n] && buf[n]) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + LOOP[n]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime + (n === "bed" ? 0 : .9), n === "bed" ? .8 : .3); s.connect(g).connect(bus[n]); s.start(0, .15 + (n === "bed" ? Math.random() * 14 : 0)); live[n] = { s, g }; }
+  for (const n of on) if (!live[n] && buf[n]) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + LOOP[n]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime + (n === "bed" ? 0 : .9), n === "bed" ? .8 : .3); s.connect(g).connect(bus[GRP[n] || n]); s.start(0, .15 + (n === "bed" ? Math.random() * 14 : 0)); live[n] = { s, g }; }
 }
 export function match(on) { inMatch = on; if (!on) want = null; clearInterval(wt); if (on) wt = setInterval(() => { if (Math.random() < .22) hit("whistle", .4 + Math.random() * .3); }, 9000); sync(); }   // 平均約 40 秒一聲口哨
+// 全場應援的歌:回傳第一拍打鼓的時間(performance.now 的毫秒),沒聲音時回傳 null。各瀏覽器解 mp3 的開頭空白不同,所以從波形找第一聲哨子
+export function chant(k, lead) {
+  const b = buf["chant" + k], h = ac?.state === "running" && b && hit("chant" + k, 1, .08); if (!h) return null; const x = b.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < .06) i++;
+  return performance.now() + (.08 + i / b.sampleRate + (ac.outputLatency || ac.baseLatency || 0)) * 1e3 + lead;
+}
 export function theme(n) { want = n; sync(); }
-export const bat = v => hit("bat", v), tap = v => hit("tap", v), mitt = v => hit("mitt", v), glove = v => hit("glove", v), play = n => hit(n);
+export const drum = v => hit("drum", v), bat = v => hit("bat", v), tap = v => hit("tap", v), mitt = v => hit("mitt", v), glove = v => hit("glove", v), play = n => hit(n);
 export function crowd(n, v = 1) { hit(n, v); if (n === "cheer" && Math.random() < .45) hit("whistle", .8, .8 + Math.random() * 1.5); }
 let tryS; export function test(k) { start(); k = { all: "bat", g1: "mitt", g2: "cheer", g3: "rally" }[k] || k; try { tryS?.stop(); } catch {} tryS = hit(k === "jingle" ? "score" : k); if (tryS && LOOP[k]) tryS.stop(ac.currentTime + 6); }
 document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });

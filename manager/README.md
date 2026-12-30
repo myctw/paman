@@ -50,6 +50,7 @@
 - 接球四種音色:a=432502 keus92(CC0)、b=266594 SocializedArtist45 和 85542 MAJ061785(CC BY 3.0)、c=164499 martinimeniscus(CC0)和 120063 kklab5050(CC BY 3.0)、d=810793 designerschoice(CC BY 4.0)。
 - 觀眾:112266 edbles、191913/191916/191918 AshFox(CC BY 3.0)、424295 Douglas711(CC0)。
 - 口哨:423287 InspectorJ(CC BY 4.0)、42197 fauxpress(CC0)。
+- 全場應援(`chant1~3`、`fever`、`drum1~3`):`python3 sound-build.py <素材> <暫存> cheer`。曲子原創,每拍 .52 秒要和 `play.js` 的 `gap` 一樣;吶喊由上面 AshFox 的觀眾錄音剪成。
 - 樂器:FluidR3 GM 取樣音色(MIT 授權,Frank Wen 等人)。
 
 全台地圖的地形來自 AWS Terrain Tiles(Tilezen,含 SRTM、GMTED、ETOPO1 等公開資料),圖磚用縮放 10、x 850~860、y 436~448。

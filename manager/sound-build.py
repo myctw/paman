@@ -1,4 +1,4 @@
-"""產生 snd/*.mp3。用法: python3 sound-build.py <素材資料夾> <暫存資料夾>
+"""產生 snd/*.mp3。用法: python3 sound-build.py <素材資料夾> <暫存資料夾> [cheer 只做全場應援]
 素材:南加大電影學院音效庫(archive.org 的 SSE Library、Red Library,CC0)＋ FluidR3 GM 取樣音色(MIT)。曲子都是原創。
 素材資料夾的檔名對照寫在 README。需要 ffmpeg、fluidsynth、numpy。"""
 import subprocess, sys, struct
@@ -110,4 +110,41 @@ def main():
     x = midi("bad", 100, o("0:67:.5 .5:65:.5 1:63:.5 1.5:62:.5 2:60:1.6 2:55:1.6", 84), 3.2); out("bad", fade(wet(x, .5), .003, .9), -23, 72)
     w = "0:67:.5 .5:72:.5 1:76:.5 1.5:79:1 2.5:76:.5 3:79:1 4:81:.75 4.75:79:.25 5:77:.5 5.5:76:.5 6:74:1 7:67:.5 7.5:67:.5 8:72:.5 8.5:76:.5 9:79:.5 9.5:84:1.5 11:81:.5 11.5:83:.5 12:84:3.5"
     x = midi("win", 146, brass(w, 112) + [(4, 58, 104, 64, mel("0:36:1 1:43:1 2:36:1 3:43:1 4:41:1 5:41:1 6:43:1 7:43:1 8:36:1 9:43:1 10:41:1 11:43:1 12:36:3.5")), (5, 61, 88, 36, mel("12:72:3.5 12:76:3.5 12:79:3.5 4:65:2 4:69:2 6:62:2 6:67:2")), dr(beat(3) + [(0, 49, 2, 112), (8, 49, 2, 104), (12, 49, 3, 122), (12, 35, .5, 125), (12, 41, .5, 120)])], 8.4); out("win", fade(far(wet(x, .7), np.vstack([ch3, ch2])[:len(x)], .32), .003, 2), -18, 88)
-if __name__ == "__main__": main()
+# ---------- 全場應援 ----------
+# 每拍 .52 秒(play.js 的 gap 要一樣):3 拍哨子預備 + 8 拍打鼓 + 尾奏
+CB = 60 / .52
+def taiko(notes): return (6, 116, 127, 64, notes)
+def shout(L, k=0):   # 真人球場歡呼剪成短促的齊聲吶喊
+    o = np.zeros((int((L + .45) * SR), 2)); n = len(o); e = np.minimum(np.arange(n) / SR / .035, 1) * np.where(np.arange(n) / SR < L, 1, np.exp(-(np.arange(n) / SR - L) / .09))
+    for f, t, g in [("fs191918", 7.2 + k * .7, 1), ("fs191916", 8 + k * .5, .8), ("fs191913", 7.5 + k * .6, .6)]: x = rd(f, t, L + .5, 260, 7000)[:n]; o[:len(x)] += x / rms(x) * g
+    return o * e[:, None] / rms(o)
+TUNE = {   # 8 拍一句,都是原創
+    1: ("0:72:.5 .5:72:.5 1:76:.9 2:74:.5 2.5:74:.5 3:77:.9 4:79:.5 4.5:77:.5 5:76:.5 5.5:74:.5 6:76:1 7:84:.9", [36, 43, 41, 43]),
+    2: ("0:69:.75 .75:72:.25 1:76:.9 2:74:.75 2.75:72:.25 3:69:.9 4:72:.5 4.5:74:.5 5:76:.5 5.5:79:.5 6:81:1 7:81:.9", [45, 41, 43, 45]),
+    3: ("0:79:.5 .5:76:.5 1:79:.9 2:77:.5 2.5:74:.5 3:77:.9 4:76:.33 4.33:77:.33 4.67:79:.33 5:81:.5 5.5:79:.5 6:83:1 7:84:.9", [36, 38, 43, 36])}
+def drums(k, n, light=0):   # 大鼓跟著每一拍,中間加小鼓和鈸
+    o = []
+    for i in range(n):
+        o += [(k + i, 35, .3, 112 - light), (k + i, 41, .3, 96 - light), (k + i, 39, .2, 92), (k + i + .5, 42, .1, 70), (k + i + .5, 38, .1, 46 + 26 * (i % 2))]
+    return o
+def cheer_song():
+    CROWD = N1(rd("fs191913", 5, 9, 90))
+    an, an2, hr = shout(.34), shout(.34, 1), shout(.8, 2); b = 60 / CB
+    def words(L, at): return put(L, *[(t * b, w, g) for t, w, g in at])
+    for k, (m, bs) in TUNE.items():
+        L = 14.5 * b; up = [(float(a) + 3, p, l, v) for a, p, l, v in mel(m, 108)]; T = [(0, 56, 100, 50, up), (1, 56, 86, 78, [(a, p, l, v - 10) for a, p, l, v in up]), (2, 57, 94, 60, [(a, p - 12, l, v - 4) for a, p, l, v in up]), (3, 61, 74, 70, [(a, p - 5, l, v - 22) for a, p, l, v in up if a % 1 == 0]), (4, 58, 104, 64, [(3 + i * 2 + j, p, .9, 104) for i, p in enumerate(bs) for j in (0, 1)])]
+        end = [(3 + 8, 49, 2, 116), (3 + 8, 35, .5, 122), (11, 41, .5, 116)]; T += [(5, 61, 90, 40, [(11, p, 2, 96) for p in ((60, 64, 67) if k != 2 else (57, 60, 64))]), taiko([(3 + i, 45 if i % 4 else 41, .8, 116) for i in range(8)] + [(11, 41, 1, 127)])]
+        x = midi(f"chant{k}", CB, T + [dr([(i, 72 if i < 2 else 71, .3, 116) for i in range(3)] + [(i, 37, .1, 112) for i in range(3)] + drums(3, 8) + end)], L)
+        v = words(L, [(4, an, 1), (6, an2, 1), (8, hr, 1.15), (11.05, fade(CROWD[:int(2 * SR)], .1, 1), .5)]); y = wet(x, .55); y = y / rms(y) + (v + conv(v, PARK) * .5) * .6 + words(L, [(0, fade(CROWD[:int(L * SR)], .3, .8), .16)]); out(f"chant{k}", np.vstack([np.zeros((int(.05 * SR), 2)), fade(y, 0, 1.2)]), -16, 88)
+    # 應援後的循環曲:三句輪流,最後一句大家一起喊
+    n = 32; L = n * b; o = [("0", 1), ("8", 3), ("16", 1), ("24", 2)]; T = {c: [] for c in range(5)}; bars = []
+    for a, k in o:
+        m, bs = TUNE[k]; a = int(a); q = [(t + a, p, l, v) for t, p, l, v in mel(m, 98)]; T[0] += q; T[1] += [(t, p, l, v - 12) for t, p, l, v in q]; T[2] += [(t, p - 12, l, v - 6) for t, p, l, v in q]; T[4] += [(a + i * 2 + j, p, .9, 96) for i, p in enumerate(bs) for j in (0, 1)]
+    x = midi("fever", CB, [(0, 56, 96, 50, T[0]), (1, 56, 82, 78, T[1]), (2, 57, 90, 60, T[2]), (4, 58, 100, 64, T[4]), taiko([(i, 45 if i % 4 else 41, .8, 112) for i in range(n)]), dr(drums(0, n, 8) + [(i * 8, 49, 1, 88) for i in range(4)] + [(n - 1 + i / 4, 38, .1, 70 + i * 12) for i in range(4)])], L + 2)
+    v = words(L + 2, [(t + d, w, g) for t in (0, 8, 16, 24) for d, w, g in ((1, an, 1), (3, an2, 1), (5, hr, 1.1))]); y = wet(x, .5); y = y / rms(y) + (v + conv(v, PARK) * .5) * .45; w = y[:int(L * SR)].copy(); w[:int(2 * SR)] += y[int(L * SR):int(L * SR) + int(2 * SR)]; w += loop(np.vstack([CROWD, CROWD, CROWD]), L, 1)[int(.25 * SR):][:len(w)] * .14
+    out("fever", np.vstack([w[-int(.25 * SR):], w, w[:int(.25 * SR)]]), -19, 88)
+    # 玩家打的鼓:大太鼓加木頭邊聲,起音不能延遲
+    for i, (p, v) in enumerate([(41, 127), (43, 122), (40, 125)]):
+        x = midi(f"drum{i + 1}", 120, [taiko([(0, p, 1.5, v)]), dr([(0, 35, .4, 120), (0, 41, .4, 100), (0, 37, .1, 70)])], 1.2); a = np.abs(x).max(1); x = x[max(0, np.argmax(a > a.max() * .08) - 40):]; out(f"drum{i + 1}", fade(wet(x, .28), .0005, .6), -15, 80, .95)
+def N1(x, d=-20): return x / rms(x)
+if __name__ == "__main__": cheer_song() if sys.argv[3:] == ["cheer"] else (main(), cheer_song())
