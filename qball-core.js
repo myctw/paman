@@ -791,6 +791,11 @@ const QC = (() => {
   // 機會太少的項目往電腦的預設值靠:次數越多越像本人
   const imgRate = (o, k, def) => { const a = o[k]; return (a[0] + def * IMG.k) / (a[1] + IMG.k); };
   const imgReady = o => !!o && o.g >= IMG.min;
+  // 分身每週結算(週一 09:00 換週,跟每週任務一樣):分身勝率前五名送菁英抽,第一名 5 抽、二到五名 3 抽
+  // 防洗戰績(firestore.rules 也照這些檢查):每位挑戰者每週對同一個分身只算第一場、要綁 Google 而且這一季打過 IMGWK.real 場積分賽、
+  // 開打後至少 IMGWK.dur 分鐘才能送結果;分身這週要有 IMGWK.min 位不同的人挑戰過才排名次
+  const IMGWK = { min: 5, real: 10, dur: 4, top: [5, 3, 3, 3, 3] }, imgWeek = t => weekOf(dayKey(t));
+  const imgScore = (w, n) => n >= IMGWK.min ? Math.floor(w * 1000 / n) * 1000 + Math.min(n, 999) : 0;   // 勝率(千分之幾)× 1000 + 場數:勝率一樣時,被挑戰越多場的排前面
   function imgSwing(o, m, pt, lg, rnd, bunt) {
     if (pt.po) return null; const L = LEAGUE[lg], z = inZone(pt.x, pt.y);
     if (bunt) return Math.max(Math.abs(pt.x), Math.abs(pt.y)) < 1.25 || squeeze(m) ? { bunt: 1, cx: pt.x + gauss(rnd) * .27, cy: pt.y + gauss(rnd) * .24 - .1, bx: pt.x, by: pt.y, dt: 0 } : null;
@@ -871,5 +876,5 @@ const QC = (() => {
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
-    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
+    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, IMGWK, imgWeek, imgScore, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();

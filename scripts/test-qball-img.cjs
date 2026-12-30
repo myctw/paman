@@ -1,0 +1,38 @@
+// 分身每週排名:挑戰算不算、佔位子、寫戰績、每週結算發獎。用假的雲端。node scripts/test-qball-img.cjs(要先裝 Playwright)
+const http = require("http"), fs = require("fs"), path = require("path"), root = path.join(__dirname, ".."), { chromium } = require("playwright");
+const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }; let bad = 0; const ok = (c, m, x) => { console.log((c ? "✓ " : "✗ ") + m, x === undefined ? "" : JSON.stringify(x)); if (!c) bad++; };
+(async () => {
+  const srv = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { "content-type": MIME[f.split(".").pop()] || "application/octet-stream" }); fs.createReadStream(f).pipe(s); }); await new Promise(r => srv.listen(0, r));
+  const base = `http://localhost:${srv.address().port}/`, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1000, height: 560 } }), errs = []; p.on("pageerror", e => errs.push(e.message));
+  await p.route("**/*", r => r.request().url().startsWith(base) && !/account\.js/.test(r.request().url()) ? r.continue() : r.abort()); await p.goto(base + "qball.html"); await p.waitForFunction(() => window.__qb);
+  const setup = (google, games) => p.evaluate(([google, games]) => {
+    const D = window.__D = window.__D || new Map(), snap = (k, v) => ({ id: k.split("/").pop(), exists: () => !!v, data: () => v, metadata: { fromCache: false, hasPendingWrites: false } });
+    const F = { doc: (_, ...a) => a.join("/"), collection: (_, ...a) => a.join("/"), query: (c, ...o) => ({ c, o }), orderBy: (f, d) => ({ f, d }), limit: n => ({ n }), where() {}, serverTimestamp: () => "TS",
+      getDoc: async k => snap(k, D.get(k)), setDoc: async (k, v) => { D.set(k, v); }, updateDoc: async (k, v) => { D.set(k, { ...D.get(k), ...v }); }, deleteDoc: async k => { D.delete(k); }, onSnapshot: () => () => {},
+      getDocs: async q => { const c = q.c || q, ob = (q.o || []).find(x => x.f), lim = (q.o || []).find(x => x.n); let l = [...D].filter(([k]) => k.startsWith(c + "/") && !k.slice(c.length + 1).includes("/")); if (ob) l.sort((a, b) => (b[1][ob.f] || 0) - (a[1][ob.f] || 0)); if (lim) l = l.slice(0, lim.n); const r = l.map(([k, v]) => snap(k, v)); r.forEach = r.forEach.bind(r); return r; },
+      runTransaction: async (_, f) => { const w = []; await f({ get: async k => snap(k, D.get(k)), set: (k, v) => w.push([k, v]), update: (k, v) => w.push([k, { ...D.get(k), ...v }]) }); w.forEach(([k, v]) => D.set(k, v)); } };
+    const s = QC.upgrade(QC.newSave("我隊", 0, QT.now())); s.reg = s.p5 = s.c2 = 1; s.rec.w = games; s.cid = "c1"; __qb.set(s); __qb.go("home");
+    const user = { uid: "ME", isAnonymous: !google, getIdToken: async () => "" }; return __qb.acct({ start: async () => {}, onChange: f => f(), raw: () => ({ fb: { fs: F, db: 0 }, user }), state: () => ({ user: google ? { google: true, name: "t" } : null }), signOut: async () => {} });
+  }, [google, games]);
+  await setup(true, 12); await p.waitForTimeout(1500); await p.evaluate(() => { document.getElementById("modal").hidden = true; });
+  const wk = await p.evaluate(() => QC.imgWeek(QT.now()));
+  // 1. 挑戰:開打佔位子、結束寫戰績
+  const g = { uid: "GHOST", name: "阿明" };
+  let o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(o === true, "資格夠、這週還沒打:會算", o);
+  o = await p.evaluate(async g => { const o = await __qb.imgWk.go(g); o.t -= 5 * 6e4; await __qb.imgWk.end(g, o, "l"); return [o.k, __D.get(`qballImgWk/${o.k}/p/GHOST_ME`), __D.get(`qballImgWk/${o.k}/g/GHOST`)]; }, g);
+  ok(o[0] === wk && o[1].k === "l" && o[1].u === "GHOST" && o[1].c === "ME" && o[2].w === 1 && o[2].n === 1 && o[2].s === 0 && o[2].name === "阿明", "挑戰者輸 → 分身多一勝", o);
+  o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(typeof o === "string" && /第一場/.test(o), "同一週第二場不算", o);
+  // 2. 每週結算
+  const rank = async (mine, others) => p.evaluate(([wk, mine, others]) => { for (const k of [...__D.keys()]) if (k.startsWith(`qballImgWk/${wk - 1}/g/`)) __D.delete(k); others.forEach((s, i) => __D.set(`qballImgWk/${wk - 1}/g/X${i}`, { name: "x", w: 3, l: 2, d: 0, n: 5, s })); if (mine) __D.set(`qballImgWk/${wk - 1}/g/ME`, { name: "我隊", w: 4, l: 1, d: 0, n: 5, s: mine });
+    const s = __qb.sv(); s.imwk = wk - 1; s.tk.e = 0; document.getElementById("modal").hidden = true; return __qb.imgWk.run().then(() => [s.tk.e, s.imwk, document.getElementById("modal").innerText.slice(0, 30)]); }, [wk, mine, others]);
+  o = await rank(800005, [600005, 600006, 400005]); ok(o[0] === 5 && o[1] === wk && /第 1 名/.test(o[2]), "第一名 5 抽", o);
+  o = await p.evaluate(() => { document.getElementById("modal").hidden = true; return __qb.imgWk.run().then(() => __qb.sv().tk.e); }); ok(o === 5, "同一週不會領兩次", o);
+  o = await rank(500005, [900005, 800005, 600005, 100005]); ok(o[0] === 3 && /第 4 名/.test(o[2]), "第四名 3 抽", o);
+  o = await rank(100005, [900005, 800005, 700005, 600005, 500005]); ok(o[0] === 0 && o[1] === wk, "第六名沒有獎", o);
+  o = await rank(0, [900005]); ok(o[0] === 0, "場數不夠(s=0)沒有排名", o);
+  o = await p.evaluate(wk => { const s = __qb.sv(); delete s.imwk; return __qb.imgWk.run().then(() => [s.imwk, s.tk.e]); }, wk); ok(o[0] === wk && o[1] === 0, "第一次打開只記週數,不回頭發獎", o);
+  // 3. 沒綁 Google、積分賽不夠
+  await setup(false, 12); o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(/Google/.test(o), "沒綁 Google 不算", o); o = await p.evaluate(g => __qb.imgWk.go(g), g); ok(o === null, "沒綁 Google 不佔位子");
+  await setup(true, 3); o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(/10 場/.test(o), "積分賽不到 10 場不算", o);
+  ok(!errs.length, "沒有錯誤", errs); await b.close(); srv.close(); console.log(bad ? bad + " 項失敗" : "全部通過"); process.exit(bad ? 1 : 0);
+})();

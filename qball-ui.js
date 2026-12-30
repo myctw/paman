@@ -129,7 +129,7 @@
   let imWant = (() => { const u = new URL(location.href), d = QSH.imRead(u.searchParams); if (!u.searchParams.has("im")) return null; u.searchParams.delete("im"); if (!u.searchParams.has("r") && !u.searchParams.has("dy")) u.searchParams.delete("openExternalBrowser"); try { history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (_) {} return d; })();   // 朋友傳來的分身挑戰
   (() => { const u = new URL(location.href), r = u.searchParams.get("r"); if (r == null) return; if (/^[A-Za-z0-9]{20,64}$/.test(r)) try { localStorage.setItem(REF, r); } catch (_) {} u.searchParams.delete("r"); u.searchParams.delete("openExternalBrowser"); try { history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (_) {} })();
   const refBy = () => { try { return localStorage.getItem(REF) || ""; } catch (_) { return ""; } }, giftText = () => `送菁英池 ${QC.REGTK} 抽` + (refBy() ? `，推薦再 +${QC.REFTK}` : "");
-  const queue = f => giftQ = giftQ.then(f).catch(() => false), gifts = after => queue(() => giftRun(after)), collect = () => { queue(collectRun); return queue(dyRun); };
+  const queue = f => giftQ = giftQ.then(f).catch(() => false), gifts = after => queue(() => giftRun(after)), collect = () => { queue(collectRun); queue(imgWkRun); return queue(dyRun); };
   const giftOk = () => !!(sv && !locked() && fbx() && cloudReady && !clash && !QM.live());
   async function giftRun(after) {                                    // 回傳有沒有跳出禮物視窗
     if (!giftOk() || !gUser()) return false; const x = fbx(), F = x.F, s = sv, l = [];
@@ -530,7 +530,7 @@
     ["投手在比賽中會越投越累", ["體力條剩一半，球速和控球開始掉。", "體力低的投手大約第二局就累，高的能撐完三局。", "累了可以換後援，一場只能換一次。", "抗壓高的投手，壘上有人、三壞球或落後時更穩。"]],
     ["狀態不好，可以讓他休假", ["狀態有好、普、差，會影響全部能力，每天早上 9:00 更新。", `休假要休 ${QC.RESTG} 場積分賽，回來一定是「好」。`]],
     ["用電腦玩，可以用鍵盤", ["按鍵都在鍵盤左邊，左手不用移動，右手用滑鼠或方向鍵瞄準。", "打擊：空白鍵巧打、F 強打、D 短打、S 盜壘。", "投球：空白鍵投球、1~6 選球種、F 自動、D 趨前防守。", "戰術：Q、W、E 牽制一、二、三壘，A 外吊球，Z 故意四壞，X 換投手，R 挑戰判決。", "比賽中按 Esc 暫停，可以看全部按鍵。"]],
-    ["玩家分身", ["打積分賽、練習戰時，電腦會記下你的打擊、投球和戰術習慣。打滿 5 場，別人就能挑戰你的分身。", "在排行榜點別人的名字，按「挑戰分身」就能跟他的分身打一場；「練習戰 → 我的分身」可以看被挑戰的戰績、分享挑戰連結。", "挑戰分身只算挑戰戰績，不影響積分和球員體力。"]], ["故意四壞", ["故意四壞：按兩次，打者直接上一壘，不用投球。一壘空著、後面打者比較弱時好用。", "投球時遇到強打者或中心棒次（3～5 棒），打者資料下面會出現紅色提醒。"]],
+    ["玩家分身", ["打積分賽、練習戰時，電腦會記下你的打擊、投球和戰術習慣。打滿 5 場，別人就能挑戰你的分身。", "在排行榜點別人的名字，按「挑戰分身」就能跟他的分身打一場；「練習戰 → 我的分身」可以看被挑戰的戰績、分享挑戰連結。", "挑戰分身只算挑戰戰績，不影響積分和球員體力。", "每週一 09:00 結算：這週有 5 個人以上挑戰過的分身比勝率，第 1 名送菁英 5 抽，第 2～5 名送菁英 3 抽。", "為了公平：每位挑戰者每週對同一個分身只算第一場；要綁定 Google、這一季打滿 10 場積分賽，而且比賽要打完整場，才會算進排名。"]], ["故意四壞", ["故意四壞：按兩次，打者直接上一壘，不用投球。一壘空著、後面打者比較弱時好用。", "投球時遇到強打者或中心棒次（3～5 棒），打者資料下面會出現紅色提醒。"]],
     ["每天早上 9:00 換日", ["補充抽卡次數、更新每日任務和球員狀態。"]]]; };
   function help() {
     const l = HOW().map(([t, d]) => { const a = h("ul", { hidden: true }, d.map(x => h("li", {}, x))), b = h("button", { type: "button", "aria-expanded": "false", onclick: () => { QM.snd("tap"); const on = a.hidden; l.forEach(x => { x.a.hidden = true; x.b.setAttribute("aria-expanded", "false"); }); a.hidden = !on; b.setAttribute("aria-expanded", String(on)); if (on) { const e = b.parentNode, z = e.parentNode; z.scrollTop = Math.min(e.offsetTop, Math.max(z.scrollTop, e.offsetTop + e.offsetHeight - z.clientHeight)); } } }, h("span", {}, t), h("i", {})); return { a, b }; });
@@ -1053,15 +1053,37 @@
     const x = fbx(); if (!sv) return toast("先建立球隊才能挑戰"); if (x && x.uid === uid) return imgMine(back); if (!x) return toast("連不上雲端，請稍後再試"); let g = null; toast("讀取分身中…");
     try { g = await imgLoad(uid); } catch (_) { return toast("連不上雲端，請稍後再試"); } if (QM.live()) return;
     if (!g) return say("還沒有分身", `這位玩家打電腦還不到 ${QC.IMG.min} 場，分身還沒做好。`, [back ? B("返回", back) : null, B("好", close, "go")].filter(Boolean));
-    const lg = QC.leagueOf(g.pts); say(`挑戰 ${g.name} 的分身`, [`${QC.LEAGUE[lg].n}・${g.pts} 分・學了 ${g.img.g} 場`, "分身會照他平常打電腦的方式打：", h("ul", { cls: "note" }, imgSay(g.img).map(t => h("li", {}, t))), h("p", { cls: "note" }, "只算挑戰戰績，不影響積分和球員體力。")], [B(back ? "返回" : "先不要", back || close), B("開始挑戰", () => { close(); imgGo(g); }, "go")]);
+    const lg = QC.leagueOf(g.pts), wk = await imgWkCan(g).catch(() => ""); if (QM.live()) return; say(`挑戰 ${g.name} 的分身`, [`${QC.LEAGUE[lg].n}・${g.pts} 分・學了 ${g.img.g} 場`, "分身會照他平常打電腦的方式打：", h("ul", { cls: "note" }, imgSay(g.img).map(t => h("li", {}, t))), h("p", { cls: "note" }, "只算挑戰戰績，不影響積分和球員體力。" + (wk === true ? "這場會算進分身的每週排名。" : wk || ""))], [B(back ? "返回" : "先不要", back || close), B("開始挑戰", () => { close(); imgGo(g); }, "go")]);
   }
   function imgGo(g) {
     const my = QC.ready(QC.side(sv), R), op = QC.ready({ ...JSON.parse(JSON.stringify(g.side)), name: (g.name + "分身").slice(0, 10) }, R), me = R() < .5 ? 0 : 1, lg = QC.leagueOf(g.pts), m = me ? QC.newMatch(op, my) : QC.newMatch(my, op); ctx = {};
-    enter({ match: m, me, lg, img: g.img, title: "挑戰分身・" + g.name, onEnd: (M, me) => { const a = M.sides[me].score, b = M.sides[1 - me].score; imgVs(g, a > b ? "w" : a < b ? "l" : "d"); leave("play"); result(M, me, null, () => imgGo(g)); } });
+    const wk = imgWkGo(g); enter({ match: m, me, lg, img: g.img, title: "挑戰分身・" + g.name, onEnd: (M, me) => { const a = M.sides[me].score, b = M.sides[1 - me].score, k = a > b ? "w" : a < b ? "l" : "d"; imgVs(g, k); wk.then(o => o && imgWkEnd(g, o, k)); leave("play"); result(M, me, null, () => imgGo(g)); } });
   }
   async function imgVs(g, k) {                                       // 挑戰者自己記一份,也寫給被挑戰的人看
     const o = sv.imgRec = sv.imgRec || { w: 0, l: 0, d: 0 }; o[k]++; save(); const x = fbx(); if (!x) return; const F = x.F, r = F.doc(x.db, "qballImg", g.uid, "vs", x.uid);
     try { await limit(F.runTransaction(x.db, async q => { const c = await q.get(r), z = c.exists() ? c.data() : {}, n = v => Math.max(0, v | 0); q.set(r, { name: sv.name, w: n(z.w) + (k === "w"), l: n(z.l) + (k === "l"), d: n(z.d) + (k === "d"), at: F.serverTimestamp() }); }), 10000); } catch (_) {}
+  }
+  // ---------- 分身每週排名(防洗戰績的規則在 firestore.rules 的 qballImgWk,這裡先擋掉一定不會算的) ----------
+  const wkP = (x, k, u) => x.F.doc(x.db, "qballImgWk", String(k), "p", u + "_" + x.uid), wkG = (x, k, u) => x.F.doc(x.db, "qballImgWk", String(k), "g", u);
+  const imgWkWhy = () => !gUser() ? "綁定 Google 帳號後，挑戰才會算進分身的每週排名。" : sv.rec.w + sv.rec.l + sv.rec.d < QC.IMGWK.real ? `這一季打滿 ${QC.IMGWK.real} 場積分賽後，挑戰才會算進分身的每週排名。` : "";
+  async function imgWkCan(g) {                                       // true:這場會算;字串:不算的原因
+    const x = fbx(), why = imgWkWhy(); if (why) return why; const d = await limit(x.F.getDoc(wkP(x, QC.imgWeek(QT.now()), g.uid)), 6000).catch(() => null);
+    return d && d.exists() ? "這週已經挑戰過這個分身，這場不算每週排名（每週只算第一場）。" : true;
+  }
+  async function imgWkGo(g) {                                        // 開打時佔這週的位子;失敗(已經打過、資格不夠)就不算
+    const x = fbx(); if (!x || imgWkWhy()) return null; const k = QC.imgWeek(QT.now()), now = QT.now();
+    try { await limit(x.F.setDoc(wkP(x, k, g.uid), { u: g.uid, c: x.uid, ss: QC.seasonKey(now), t0: x.F.serverTimestamp() }), 8000); return { k, t: now }; } catch (_) { return null; }
+  }
+  async function imgWkEnd(g, o, k) {
+    const x = fbx(); if (!x) return; const F = x.F, gk = { w: "l", l: "w", d: "d" }[k], wait = o.t + QC.IMGWK.dur * 6e4 + 5000 - QT.now(); if (wait > 0) await new Promise(f => setTimeout(f, wait));
+    try { await limit(F.runTransaction(x.db, async q => { const a = await q.get(wkG(x, o.k, g.uid)), z = a.exists() ? a.data() : {}, c = { w: z.w | 0, l: z.l | 0, d: z.d | 0 }; c[gk]++; const n = c.w + c.l + c.d;
+      q.set(wkG(x, o.k, g.uid), { name: g.name, ...c, n, s: QC.imgScore(c.w, n), at: F.serverTimestamp() }); q.update(wkP(x, o.k, g.uid), { k }); }), 10000); } catch (_) {}
+  }
+  const imgWkTop = async k => { const x = fbx(), F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballImgWk", String(k), "g"), F.orderBy("s", "desc"), F.limit(QC.IMGWK.top.length))), 8000)).forEach(d => { if (d.data().s > 0) l.push({ id: d.id, ...d.data() }); }); return l; };
+  async function imgWkRun() {                                        // 打開遊戲時:看上一週分身的名次,前五名送菁英抽
+    if (!giftOk()) return false; const s = sv, k = QC.imgWeek(QT.now()); if (s.imwk == null) { s.imwk = k; save(); return false; } if (s.imwk >= k) return false;
+    const l = await imgWkTop(k - 1); if (sv !== s || s.imwk >= k || QM.live()) return false; const i = l.findIndex(q => q.id === fbx().uid); s.imwk = k; if (i >= 0) s.tk.e += QC.IMGWK.top[i]; save();
+    return i >= 0 && giftBox(`分身每週排名第 ${i + 1} 名！`, `上週你的分身被挑戰 ${l[i].n} 場，贏了 ${l[i].w} 場（勝率 ${Math.round(l[i].w / l[i].n * 100)}%），恭喜！`, [["分身排名獎", QC.IMGWK.top[i]]]);
   }
   // 被挑戰的紀錄:挑戰者的勝負反過來就是分身的
   async function imgVsList() { const x = fbx(); if (!x) throw 0; const F = x.F, s = await limit(F.getDocs(F.query(F.collection(x.db, "qballImg", x.uid, "vs"), F.orderBy("at", "desc"), F.limit(50))), 8000), l = []; s.forEach(d => { const z = d.data(); l.push({ name: QC.cleanName(z.name) || "玩家", w: z.l | 0, l: z.w | 0, d: z.d | 0 }); }); return l; }
@@ -1070,7 +1092,8 @@
     const o = imgOf(), ok = QC.imgReady(o), x = fbx(), list = h("div", {}, ok ? h("p", { cls: "note" }, "讀取挑戰紀錄中…") : null), share = () => shareBox({ ...inkOf(sv.team), top: `${sv.name} 的分身`, big: String(o.g), unit: "場的習慣", sub: "照我平常的打法", ask: "來挑戰我的分身！", cards: QC.side(sv).bats.slice(2, 5) }, null, `我在職棒背號王做了自己的分身，照我平常的打法打。來挑戰看看！`, () => imgMine(back), { url: QSH.imLink(x.uid), t: "分享我的分身", p: "朋友點連結就能跟你的分身打一場。" });
     say("我的分身", [ok ? `已經學了 ${o.g} 場，排行榜上的人和拿到連結的朋友都能挑戰。` : `再打 ${QC.IMG.min - o.g} 場積分賽或練習戰，分身就做好了（目前 ${o.g}/${QC.IMG.min} 場）。`, "分身學的是你打電腦時的習慣，打越多越像你。", h("ul", { cls: "note" }, imgSay(o).map(t => h("li", {}, t))), list], [back ? B("返回", back) : null, ok && x ? B("分享挑戰連結", share) : null, B("好", close, "go")].filter(Boolean));
     if (!ok || !x) return; try { const l = await imgVsList(); if (!list.isConnected) return; const t = l.reduce((a, z) => ({ w: a.w + z.w, l: a.l + z.l, d: a.d + z.d }), { w: 0, l: 0, d: 0 }), n = t.w + t.l + t.d; sv.imgSeen = n; save();
-      list.replaceChildren(n ? h("p", {}, `被挑戰 ${n} 場：分身 ${t.w} 勝 ${t.l} 敗 ${t.d} 和`) : h("p", { cls: "note" }, "還沒有人挑戰你的分身。"), n ? h("table", {}, h("tr", {}, ["挑戰者", "分身勝", "分身敗", "和"].map(z => h("th", {}, z))), l.slice(0, 8).map(z => h("tr", {}, [z.name, z.w, z.l, z.d].map(v => h("td", {}, v))))) : null); } catch (_) { if (list.isConnected) list.replaceChildren(h("p", { cls: "note" }, "挑戰紀錄連不上，等一下再看。")); }
+      const wd = await limit(x.F.getDoc(wkG(x, QC.imgWeek(QT.now()), x.uid)), 6000).catch(() => null), w = wd && wd.exists() ? wd.data() : { w: 0, l: 0, d: 0, n: 0 }, need = QC.IMGWK.min - (w.n | 0); if (!list.isConnected) return;
+      list.replaceChildren(h("p", {}, `這週排名：${w.n | 0} 人挑戰，分身 ${w.w | 0} 勝 ${w.l | 0} 敗 ${w.d | 0} 和。` + (need > 0 ? `再 ${need} 個人挑戰就能排名次。` : `勝率 ${Math.round(w.w / w.n * 100)}%。`)), h("p", { cls: "note" }, `每週一 09:00 結算，分身勝率第 1 名送菁英 ${QC.IMGWK.top[0]} 抽，第 2～5 名送菁英 ${QC.IMGWK.top[1]} 抽。每位挑戰者每週只算第一場。`), n ? h("p", {}, `全部被挑戰 ${n} 場：分身 ${t.w} 勝 ${t.l} 敗 ${t.d} 和`) : h("p", { cls: "note" }, "還沒有人挑戰你的分身。"), n ? h("table", {}, h("tr", {}, ["挑戰者", "分身勝", "分身敗", "和"].map(z => h("th", {}, z))), l.slice(0, 8).map(z => h("tr", {}, [z.name, z.w, z.l, z.d].map(v => h("td", {}, v))))) : null); } catch (_) { if (list.isConnected) list.replaceChildren(h("p", { cls: "note" }, "挑戰紀錄連不上，等一下再看。")); }
   }
   // 分身挑戰的連結:等登入、球隊和其他視窗都好了才問
   function imWait(n = 0) { if (!imWant) return; if (sv && fbx() && !locked() && !away && $("modal").hidden && !QM.live()) { const u = imWant; imWant = null; imgAsk(u); } else if (n < 600) setTimeout(() => imWait(n + 1), 500); }
@@ -1178,5 +1201,5 @@
   addEventListener("keydown", e => { if (e.key !== "Escape" || !QM.live() || e.repeat) return; if (pzBox && pzBox.isConnected) pzBox.querySelector(".go").click(); else if ($("modal").hidden && !$("pz").hidden) $("pz").click(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
   fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); const hold = liveGet(); if (sv.live && !hold && (!sv.ld || sv.ld === DEV)) forfeit(); tick(); if (hold && $("modal").hidden && !locked()) resume(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit().then(finishAuth).then(() => setTimeout(imgNews, 4000), () => {}); if (!ret) { if (dare) dareWait(); else turnTip(); } else dareWait(); imWait();
-  window.__qb = { ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); } };
+  window.__qb = { ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); }, imgWk: { go: imgWkGo, end: imgWkEnd, run: imgWkRun, can: imgWkCan } };
 })();

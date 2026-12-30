@@ -310,6 +310,58 @@ service cloud.firestore {
           && request.resource.data.w + request.resource.data.l + request.resource.data.d == resource.data.w + resource.data.l + resource.data.d + 1;
       }
     }
+    // 分身每週排名(週數跟 qball-core.js 的 imgWeek 一樣,每週一臺灣 09:00 換週)。防洗戰績:
+    // p/{被挑戰者_挑戰者}:挑戰者開打時建立(每週每一對只能建一次,所以只算第一場),要綁 Google、這一季打過 10 場積分賽、不能挑戰自己;
+    //   開打 4 分鐘後才能補上結果 k(挑戰者的勝 w、敗 l、和 d),只能補一次,而且要同時把 g/{被挑戰者} 加一場
+    // g/{被挑戰者}:分身這週的戰績,只能跟著 p 一起寫,被挑戰的人自己不能寫;s 是排名用的分數(5 場以上才有)
+    function imgWkStart(k) { return (k * 7 - 3) * 86400000 + 3600000; }
+    function imgWkOpen(k) { return request.time.toMillis() >= imgWkStart(k) - 300000 && request.time.toMillis() < imgWkStart(k + 1) + 1800000; }
+    match /qballImgWk/{week}/p/{pid} {
+      allow get: if signedIn() && request.auth.uid in pid.split('_');
+      allow create: if signedIn() && week.matches('^[0-9]{4,5}$') && imgWkOpen(int(week)) && qballOk() && hasGoogle()
+        && request.resource.data.keys().hasOnly(['u', 'c', 'ss', 't0'])
+        && request.resource.data.c == request.auth.uid && request.resource.data.u is string && request.resource.data.u != request.auth.uid
+        && pid == request.resource.data.u + '_' + request.auth.uid
+        && request.time.toMillis() < imgWkStart(int(week) + 1)
+        && request.resource.data.t0 == request.time
+        && exists(/databases/$(db)/documents/qballImg/$(request.resource.data.u))
+        && request.resource.data.ss is int && seasonOpen(request.resource.data.ss)
+        && imgReal(get(/databases/$(db)/documents/qballSeasons/$(string(request.resource.data.ss))/players/$(request.auth.uid)).data);
+      allow update: if signedIn() && week.matches('^[0-9]{4,5}$') && imgWkOpen(int(week)) && qballOk()
+        && resource.data.c == request.auth.uid && !('k' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['k'])
+        && request.resource.data.k in ['w', 'l', 'd']
+        && request.time >= resource.data.t0 + duration.value(4, 'm')
+        && imgWkAdd(week, resource.data.u, request.resource.data.k);
+    }
+    match /qballImgWk/{week}/g/{u} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid != u && week.matches('^[0-9]{4,5}$') && imgWkOpen(int(week)) && qballOk()
+        && !('k' in get(/databases/$(db)/documents/qballImgWk/$(week)/p/$(u + '_' + request.auth.uid)).data)
+        && getAfter(/databases/$(db)/documents/qballImgWk/$(week)/p/$(u + '_' + request.auth.uid)).data.k in ['w', 'l', 'd']
+        && validImgWk(request.resource.data)
+        && request.resource.data.name == get(/databases/$(db)/documents/qballImg/$(u)).data.name;
+    }
+    // s = 勝率(千分之幾,無條件捨去)× 1000 + 場數(最多 999),跟 qball-core.js 的 imgScore 一樣;5 場以下是 0。只用整數乘法檢查,不用除法
+    function imgWkScore(w, n, s) {
+      let r = s - s % 1000;
+      return (n < 5 && s == 0) || (n >= 5 && (n <= 999 && s % 1000 == n || n > 999 && s % 1000 == 999) && r * n <= w * 1000000 && w * 1000000 < r * n + 1000 * n);
+    }
+    function imgReal(d) { return d.w + d.l + d.d >= 10; }
+    // 挑戰者贏 = 分身輸:g 裡對應的欄位要剛好多 1,其他不變
+    function imgWkAdd(week, u, k) {
+      let g = /databases/$(db)/documents/qballImgWk/$(week)/g/$(u);
+      let a = exists(g) ? get(g).data : { 'w': 0, 'l': 0, 'd': 0 };
+      let b = getAfter(g).data;
+      let gk = k == 'w' ? 'l' : k == 'l' ? 'w' : 'd';
+      return b.w == a.w + (gk == 'w' ? 1 : 0) && b.l == a.l + (gk == 'l' ? 1 : 0) && b.d == a.d + (gk == 'd' ? 1 : 0);
+    }
+    function validImgWk(d) {
+      return d.keys().hasOnly(['name', 'w', 'l', 'd', 'n', 's', 'at']) && validName(d.name, 8)
+        && d.w is int && d.w >= 0 && d.l is int && d.l >= 0 && d.d is int && d.d >= 0
+        && d.n == d.w + d.l + d.d && d.s is int && imgWkScore(d.w, d.n, d.s)
+        && d.at == request.time;
+    }
     function validVs(d) {
       return d.keys().hasOnly(['name', 'w', 'l', 'd', 'at']) && validName(d.name, 8)
         && d.w is int && d.w >= 0 && d.l is int && d.l >= 0 && d.d is int && d.d >= 0 && d.at == request.time;

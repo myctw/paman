@@ -313,4 +313,12 @@ const N = +process.env.N || 250; for (const [nm, sk] of [["完美", { aim: .001,
   const c = QC.newImg(); c.g = 9; for (let i = 0; i < 200; i++) QC.imgPit(c, 0, -1.4, -1.4); let near = 0; for (let i = 0; i < 400; i++) { const p = QC.imgPitch(c, m, 2, R); if (p.x < -.2 && p.y < -.2) near++; } ok(near > 300 && QC.imgPitch(c, m, 2, R).type === QC.P(QC.pitcher(m)).types[0] || near > 300, "分身照習慣的落點投 " + near);
   const tys = new Set(); for (let i = 0; i < 300; i++) tys.add(QC.imgPitch(c, m, 2, R).type); ok(tys.size >= 1 && [...tys].every(t => QC.P(QC.pitcher(m)).types.includes(t)), "分身只投這位投手會的球種");
 }
+// 分身每週排名:分數、換週時間要跟 firestore.rules 一樣
+{ const W = QC.IMGWK, sc = QC.imgScore; ok(sc(4, 4) === 0 && sc(3, 5) === 600005 && sc(5, 5) === 1000005 && sc(2, 3) === 0 && sc(700, 1500) === 466999, "分身排名分數:5 場以上才有,勝率優先、場數其次");
+  ok(sc(4, 5) > sc(8, 11) && sc(8, 10) > sc(4, 5) && sc(4, 6) < sc(4, 5), "勝率高的排前面,一樣時場數多的排前面");
+  ok(W.top.length === 5 && W.top[0] === 5 && W.top.slice(1).every(n => n === 3), "第一名 5 抽、二到五名 3 抽");
+  const r = require("fs").readFileSync(require("path").join(__dirname, "../firestore.rules"), "utf8").replace(/\s+/g, " "), k = QC.imgWeek(T0), st = q => (q * 7 - 3) * 864e5 + 36e5;
+  ok(r.includes("(k * 7 - 3) * 86400000 + 3600000") && QC.imgWeek(st(k)) === k && QC.imgWeek(st(k) - 1) === k - 1 && new Date(st(k) + 8 * 36e5).getUTCDay() === 1 && new Date(st(k) + 8 * 36e5).getUTCHours() === 9, "分身每週一 09:00 換週,規則一樣");
+  ok(r.includes("duration.value(" + W.dur + ", 'm')") && r.includes(">= " + W.real + ";") && r.includes("n < " + W.min + " && s == 0"), "防洗戰績的數字跟規則一樣");
+}
 console.log(bad ? bad + " 項有問題" : "✓ 規則檢查全部通過"); process.exitCode = bad ? 1 : 0;
