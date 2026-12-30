@@ -53,3 +53,9 @@
 - 樂器:FluidR3 GM 取樣音色(MIT 授權,Frank Wen 等人)。
 
 全台地圖的地形來自 AWS Terrain Tiles(Tilezen,含 SRTM、GMTED、ETOPO1 等公開資料),圖磚用縮放 10、x 850~860、y 436~448。
+
+## 啦啦隊
+
+- `club.js` 的「啦啦隊」段:虛構成員、三種專長(舞蹈=進場人數、帶動=全場應援、人氣=商品收入),主場比賽和排練升級,存在 `S.ch`。
+- `play.js` 的 `rally`:進攻的關鍵時刻一場可用一次,8 拍打鼓,準度決定這半局打者的加成(`p.ch`,換半局由 `calm` 收回)。
+- 舞台圖由 `art3d/cheer.py` 算出 `C1.png`(畫面)和 `C2.png`(球衣遮罩),`post.py` 輸出 `img/cheer.webp`、`img/cheer2.webp`,球衣顏色在網頁上依球隊套用。

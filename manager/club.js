@@ -44,7 +44,7 @@ export const okBoss = a => a.length === 3 && a.every(x => Number.isInteger(x) &&
 export const need = n => 10 + n * 5;
 // ---------- 上班時間 ----------
 // 每個比賽日 8 小時,做事要花時間。比賽在晚上,不佔時間
-export const DAY_H = 8, OVER_H = 2, HOURS = { spon: 2, raise: 1, theme: 2, tour: 2, trade: 2, sign: 1, trip: 1, train: 1, build: 1, fixup: 1, mail: 1, sway: 2, relax: 1, budget: 2 };
+export const DAY_H = 8, OVER_H = 2, HOURS = { spon: 2, raise: 1, theme: 2, tour: 2, cheer: 1, trade: 2, sign: 1, trip: 1, train: 1, build: 1, fixup: 1, mail: 1, sway: 2, relax: 1, budget: 2 };
 export const PLAN = { coach: ["陪練", 3, "今天重點培養的進步機率多一半"], chat: ["談心", 2, "士氣最低的 5 人 +8"], fans: ["見球迷", 2, "球迷支持 +0.4"], visit: ["拜訪廠商", 3, "帶回一筆小額贊助"], watch: ["親自看人", 2, "今天多觀察 2 人"] };
 export const left = S => S.hr ?? DAY_H;
 export const costOf = (S, k) => S.phase !== "season" ? 0 : k === "sign" && check(S).length ? 0 : HOURS[k] ?? PLAN[k]?.[1] ?? 0;   // 人手不夠時簽人不花時間,才不會卡住
@@ -208,7 +208,7 @@ export function endDay(S) {   // 三場打完,進下一個比賽日
   S.club.forEach((c, ci) => { for (const id of c.ids) { const p = S.P[id], me = !ci; if (p.inj && --p.inj <= 0) { p.inj = 0; if (me) { rep.back.push(id); say(S, `${p.name}傷癒，可以上場了`); } } p.fat = cl(p.fat - ((c.top.includes(id) ? 5 : 14) + (me ? S.fac.med * .7 : 1)) * (me ? up1(S, "run", .02) : 1), 0, 100); if (me) { if (!c.top.includes(id) && !p.inj) { gain(S, p, FARM * (1 + pro(S, "farm") * .15)); if (p.br) p.br.n = Math.min(p.br.need, p.br.n + p.br.need / 14); } } else if (p.gr > 0 && p.age < 27 && R() < RIVAL) grow(S, p, pick(R, isP(p) ? PK : BK), 1);
     if (me) p.mood = cl(p.mood + soft(S, (60 - p.mood) * .04 + (rep.w - rep.l) * .8 + (c.top.includes(id) ? .2 : val(p) > 50 ? -1.2 : 0)), 0, 100); } if (ci) { if (R() < .12) tidy(S, ci); if (S.day % 4 === 3) arrange(S, ci); } });
   for (const t of S.train) { const p = S.P[t.id]; if (p && !p.inj) gain(S, p, COACH * (1 + S.fac.train * .12) * up1(S, "run", .03) * (S.did?.coach ? 1.5 : 1)); }
-  rep.up = S.ups || []; S.ups = []; chase(S, R); rep.city = mapDay(S); clubXp(S, rep.w * 10 + rep.l * 4 + rep.up.length);
+  rep.up = S.ups || []; S.ups = []; chase(S, R); rep.city = mapDay(S); rep.ch = S.ch?.up || []; if (S.ch) delete S.ch.up; clubXp(S, rep.w * 10 + rep.l * 4 + rep.up.length);
   learn(S, "run", Math.min(4, rep.up.length)); S.look = looks(S); if (S.theme?.day === S.day) S.theme = null; if (S.stage) S.cond = cl(wear(S) - .7, 20, 100); S.day++; S.today = []; S.did = {}; S.late = S.over ? 1 : 0; S.over = 0; S.hr = DAY_H - (S.late ? OVER_H : 0); mail(S, R); if (S.day === DEADLINE) say(S, "交易截止了，今年不能再交易", 1); if (S.club[0].run >= 5) say(S, `${S.club[0].name}${S.club[0].run} 連勝！`, 1);
   if (S.gc) { for (const x of S.gc.list) x[1]--; for (const x of S.gc.list.filter(x => x[1] <= 0)) { say(S, `${S.P[x[0]].name}等不到合約，離開了`); S.gc.due += swap(S, x[0]); } }
   if (S.day >= DAYS) playoff(S); return rep;
@@ -268,6 +268,21 @@ export function tour(S, k) { if (S.phase !== "season") return ["季賽期間才�
 function mapDay(S) { const m = land(S), o = []; for (const r of S.today) if (r.mine > r.his) { const h = S.club[r.foe].short; if (!r.home && CITY[h] && reach(S, h)) o.push(addFan(S, h, 2)); else o.push(addFan(S, m.home, 1)); } for (const k in CITY) if (!m.own.includes(k) && reach(S, k)) o.push(addFan(S, k, .3)); return o.filter(Boolean); }
 export const mapPay = S => (S.map?.own.length || 1) * 6 - 6;
 
+// ---------- 啦啦隊 ----------
+// 虛構成員。每人一個專長,主場比賽和排練會升級
+export const CHK = { dance: ["舞蹈", "進場人數"], lead: ["帶動", "全場應援"], star: ["人氣", "商品收入"] }, CHMAX = 10;
+export const chNeed = n => 60 + 40 * n, chRoom = S => Math.min(8, 4 + Math.floor(clv(S) / 4)), chCost = S => 100 * (cheer(S).m.length + 1);
+const CHN = ["小晴", "安安", "沐沐", "阿樂", "星星", "米亞", "可可", "阿飛", "蕾蕾", "小葵", "妮可", "阿凱", "小夏", "糖糖", "彩虹", "阿布", "小鹿", "朵朵", "阿洛", "艾咪", "小雨", "波波", "琪琪", "大寶"];
+function mate(R, used, k, lv = 1) { let n; do n = pick(R, CHN); while (used.has(n)); used.add(n); let no; do no = 1 + Math.floor(R() * 98); while (used.has(no)); used.add(no); return { n, no, k, lv, xp: 0 }; }
+export function cheer(S) { if (S.ch) return S.ch; const R = hash(S.seed, 41, 7), u = new Set(); return S.ch = { m: ["dance", "lead", "star"].map(k => mate(R, u, k)), cand: null, day: "" }; }
+const chSum = (S, k) => S.ch ? S.ch.m.reduce((a, x) => a + (x.k === k ? x.lv : 0), 0) : 0;
+export const chFx = S => (cheer(S), { dance: Math.min(.15, chSum(S, "dance") * .006), lead: Math.min(14, 6 + chSum(S, "lead") * .4), star: Math.min(.4, chSum(S, "star") * .015) });
+function chGain(S, n) { for (const x of cheer(S).m) { if (x.lv >= CHMAX) continue; x.xp += n; if (x.xp >= chNeed(x.lv)) { x.xp -= chNeed(x.lv); x.lv++; (S.ch.up ||= []).push([x.n, x.lv]); } } }
+export function practice(S) { if (S.phase !== "season") return "季賽期間才能排練"; if (S.did?.cheer) return "今天排練過了"; const e = noTime(S, "cheer"); if (e) return e; spend(S, "cheer"); (S.did ||= {}).cheer = 1; learn(S, "talk", .5); chGain(S, 25); return ""; }
+export function audition(S) { const c = cheer(S), d = `${S.season}-${S.day}`; if (c.cand && c.day === d) return c.cand; const R = rnd(S), u = new Set(c.m.flatMap(x => [x.n, x.no])); c.day = d; return c.cand = ["dance", "lead", "star"].map(k => mate(R, u, k, R() < .12 ? 3 : R() < .4 ? 2 : 1)); }   // 每個比賽日換一批
+export function hireCh(S, i) { const c = cheer(S), x = c.cand?.[i]; if (!x) return "這位已經離開了"; if (c.m.length >= chRoom(S)) return `目前最多 ${chRoom(S)} 人，球團升級後會增加`; const p = chCost(S); if (S.cash < p) return "資金不夠"; put(S, "sign", -p); c.cand.splice(i, 1); c.m.push(x); say(S, `${x.n}加入啦啦隊`); return ""; }
+export function dropCh(S, no) { const c = cheer(S); if (c.m.length <= 3) return "至少要留 3 人"; c.m = c.m.filter(x => x.no !== no); return ""; }
+
 // ---------- 球場生意 ----------
 export const STAGE = [["租用市立球場", "付場租，廣告和餐飲只分到一部分", 0], ["委託經營", "餐飲、廣告都歸自己，要自己維護", 7000], ["球場園區", "非比賽日也有演唱會和餐廳收入", 16000]];
 export const FAC = { train: ["訓練中心", "訓練更容易進步，多 1 個培養名額"], med: ["醫療室", "恢復更快、比較不會受傷"], scout: ["球探部", "看人更準，每天多觀察 1 人"], data: ["數據室", "關鍵時刻的機率估得更準"], seat: ["看台座位", "多 1,500 個座位"] };
@@ -277,11 +292,11 @@ export const THEMES = [["童樂日", "家庭客變多", 1.18, 1.1, 60], ["復古
 export const DECK = [["外包", "廠商承包，每位觀眾分 70 元，不會虧"], ["直營", "每位觀眾約賺 190 元，但每場固定成本 70 萬"]];
 export function crowd(S, foe, R = null) {
   const c = S.club[0], o = S.club[foe], w = c.w + c.l ? (c.w + 8) / (c.w + c.l + 16) : .5, stars = c.top.filter(id => val(S.P[id]) >= 60).length, th = S.theme?.day === S.day ? THEMES[S.theme.k] : null, tired = th && S.themes > 4 ? 1 - (S.themes - 4) * .06 : 1;
-  const d = (2600 + c.fan * 92 + (w - .5) * 9000 + stars * 230 + (o.fan - 45) * 30 + (rivals().includes(foe) ? 1500 : 0) + (S.map ? S.map.own.length - 1 : 0) * 110) * Math.exp(-(S.price - 350) / 390) * (th ? 1 + (th[2] - 1) * tired * up1(S, "talk", .03) : 1) * (R ? 1 + nm(R) * .09 : 1) * (1 - wornOut(S)); return Math.round(cl(d, 900, seats(S)));
+  const d = (2600 + c.fan * 92 + (w - .5) * 9000 + stars * 230 + (o.fan - 45) * 30 + (rivals().includes(foe) ? 1500 : 0) + (S.map ? S.map.own.length - 1 : 0) * 110) * Math.exp(-(S.price - 350) / 390) * (th ? 1 + (th[2] - 1) * tired * up1(S, "talk", .03) : 1) * (R ? 1 + nm(R) * .09 : 1) * (1 - wornOut(S)) * (S.ch ? 1 + chFx(S).dance : 1); return Math.round(cl(d, 900, seats(S)));
 }
 function homeGame(S, foe) {
-  const R = rnd(S), n = crowd(S, foe, R), th = S.theme?.day === S.day ? THEMES[S.theme.k] : null, st = S.stage, tix = n * S.price / 1e4, food = S.conc ? n * 190 / 1e4 - 70 : n * 70 / 1e4, f = food * [.75, 1, 1.15][st], goods = n * (55 + S.club[0].fan * .35) / 1e4 * (th ? th[3] : 1), cost = (th ? th[4] : 0) + [38, 26, 34][st]; put(S, "tix", tix); put(S, "food", f); put(S, "goods", goods); put(S, "game", -cost); if (th) S.club[0].fan = cl(S.club[0].fan + .5, 10, 98); if (S.price > 450) S.club[0].fan = cl(S.club[0].fan - .12, 10, 98);
-  S.books.att = (S.books.att || 0) + n; S.books.hg = (S.books.hg || 0) + 1; return n;
+  const R = rnd(S), n = crowd(S, foe, R), th = S.theme?.day === S.day ? THEMES[S.theme.k] : null, st = S.stage, tix = n * S.price / 1e4, food = S.conc ? n * 190 / 1e4 - 70 : n * 70 / 1e4, f = food * [.75, 1, 1.15][st], goods = n * (55 + S.club[0].fan * .35) / 1e4 * (th ? th[3] : 1) * (1 + chFx(S).star), cost = (th ? th[4] : 0) + [38, 26, 34][st]; put(S, "tix", tix); put(S, "food", f); put(S, "goods", goods); put(S, "game", -cost); if (th) S.club[0].fan = cl(S.club[0].fan + .5, 10, 98); if (S.price > 450) S.club[0].fan = cl(S.club[0].fan - .12, 10, 98);
+  S.books.att = (S.books.att || 0) + n; S.books.hg = (S.books.hg || 0) + 1; chGain(S, 10); return n;
 }
 export const LN = { tix: "門票", food: "餐飲停車", goods: "周邊商品", spon: "贊助廣告", tv: "轉播權利金", event: "場外活動", bonus: "獎金", share: "聯盟共享", pay: "球員薪水", staff: "人事行政", game: "場租和開場", keep: "設施維護", build: "工程", sign: "簽約金", other: "其他" };
 function put(S, k, v) { v = Math.round(v); S.cash += v; S.books[k] = (S.books[k] || 0) + v; (S.led ??= {})[k] = (S.led[k] || 0) + v; }
@@ -289,7 +304,7 @@ export const earn = put;
 export const payroll = (S, ci = 0) => S.club[ci].ids.reduce((a, id) => a + S.P[id].sal, 0);
 function money(S) {   // 每個比賽日結帳
   const w = S.today.filter(r => r.mine > r.his).length, inc = S.led || {}; for (const s of S.spon) if (s.on) put(S, "spon", s.on.base / DAYS + s.on.win * w + s.on.fan * Math.max(0, S.club[0].fan - 45)); if (S.stage === 2) put(S, "event", 55 + S.club[0].fan * .8); if (mapPay(S)) put(S, "event", mapPay(S)); if (pro(S, "museum")) put(S, "event", pro(S, "museum") * 6);
-  const loc = ["tix", "food", "goods", "spon", "event"].reduce((a, k) => a + Math.max(0, inc[k] || S.led?.[k] || 0), 0); put(S, "share", 250 - loc * .3); put(S, "tv", 190); put(S, "pay", -payroll(S) / DAYS); put(S, "staff", -165); put(S, "keep", -Object.values(S.fac).reduce((a, x) => a + x * (4 + x * 2), 0) - S.stage * 22 - Object.keys(PROJ).reduce((a, k) => a + pro(S, k) * PROJ[k][3], 0));
+  const loc = ["tix", "food", "goods", "spon", "event"].reduce((a, k) => a + Math.max(0, inc[k] || S.led?.[k] || 0), 0); put(S, "share", 250 - loc * .3); put(S, "tv", 190); put(S, "pay", -payroll(S) / DAYS); put(S, "staff", -165 - (S.ch ? S.ch.m.length * 1.5 : 0)); put(S, "keep", -Object.values(S.fac).reduce((a, x) => a + x * (4 + x * 2), 0) - S.stage * 22 - Object.keys(PROJ).reduce((a, k) => a + pro(S, k) * PROJ[k][3], 0));
   const l = S.led; S.led = null; const net = Object.values(l).reduce((a, x) => a + x, 0); S.ledger.unshift({ d: S.day + 1, net, l }); if (S.ledger.length > 12) S.ledger.pop(); if (S.cash < 0) { S.board = cl(S.board - 2, 0, 100); if (S.cash < -1500 && !S.mail.some(m => m.k === "loan")) S.mail.unshift({ id: S.mid++, k: "loan", day: S.day }); } return { net, l };
 }
 const CO = ["海港銀行", "青田茶飲", "北極星電信", "大稻米行", "飛魚運動", "鐵牛機車", "晨光牛奶", "山海旅行社", "小熊超市", "月台便當", "河岸書店", "星塵遊戲"];
