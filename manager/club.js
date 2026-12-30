@@ -206,6 +206,7 @@ export function endDay(S) {   // 三場打完,進下一個比賽日
     if (me) p.mood = cl(p.mood + soft(S, (60 - p.mood) * .04 + (rep.w - rep.l) * .8 + (c.top.includes(id) ? .2 : val(p) > 50 ? -1.2 : 0)), 0, 100); } if (ci) { if (R() < .12) tidy(S, ci); if (S.day % 4 === 3) arrange(S, ci); } });
   for (const t of S.train) { const p = S.P[t.id]; if (!p || p.inj) continue; const k = (.085 + S.fac.train * .018) * up1(S, "run", .03) * (S.did?.coach ? 1.5 : 1); if (R() < (p.age < 27 ? k * 1.5 : p.age < 32 ? k * .7 : k * .35)) grow(S, p, t.key, 1, rep, p.age >= 27); }
   learn(S, "run", rep.up.length * 1.5); S.look = looks(S); if (S.theme?.day === S.day) S.theme = null; if (S.stage) S.cond = cl(wear(S) - .7, 20, 100); S.day++; S.today = []; S.did = {}; S.late = S.over ? 1 : 0; S.over = 0; S.hr = DAY_H - (S.late ? OVER_H : 0); mail(S, R); if (S.day === DEADLINE) say(S, "交易截止了，今年不能再交易", 1); if (S.club[0].run >= 5) say(S, `${S.club[0].name}${S.club[0].run} 連勝！`, 1);
+  if (S.gc) { for (const x of S.gc.list) x[1]--; for (const x of S.gc.list.filter(x => x[1] <= 0)) { say(S, `${S.P[x[0]].name}等不到合約，離開了`); S.gc.due += swap(S, x[0]); } }
   if (S.day >= DAYS) playoff(S); return rep;
 }
 function grow(S, p, k, n, rep, old) { if (!old) { if (p.gr <= 0) return; p.gr -= n * .5; } if (get(p, k) >= 78) return; bump(p, k, n); rep?.up.push([p.id, k]); }
@@ -320,8 +321,33 @@ export const TRIPS = [["高中聯賽", "18 到 20 歲，現在不強但成長空
 export const tripMin = (S, i) => Math.round(TRIPS[i][2] * up1(S, "deal", -.03));
 export const send = (S, i, now) => { if (S.trip) return "球探已經出門了"; S.trip = { i, from: now, end: now + tripMin(S, i) * 6e4 }; return ""; };
 export function back(S, now) { if (!S.trip || now < S.trip.end) return null; const R = rnd(S), [, , , age, d, extra] = TRIPS[S.trip.i]; S.used = new Set(Object.values(S.P).map(p => p.name)); learn(S, "deal", 1); const L = [0, 1, 2, 3].slice(0, lv(S, "deal") >= 7 ? 4 : 3).map(() => { const pos = R() < .45, p = mk(S, R, pos ? { t: "P", role: R() < .5 ? "SP" : "RP", d: d + nm(R) * 3 + S.fac.scout * .4, age, sd: 1 } : { pos: 2 + Math.floor(R() * 8), d: d + nm(R) * 3 + S.fac.scout * .4, age, sd: 1 }); p.gr += extra; p.k = 2; p.no = 1 + Math.floor(R() * 98); return p.id; }); S.used = null; S.trip = null; S.found = [...L, ...(S.found || [])].slice(0, 8); S.fa.push(...L); for (const id in S.P) if (!alive(S, +id)) delete S.P[id]; return L; }
-const alive = (S, id) => S.fa.includes(id) || S.club.some(c => c.ids.includes(id));
+const alive = (S, id) => S.fa.includes(id) || S.gc?.list.some(x => x[0] === id) || S.club.some(c => c.ids.includes(id));
 export function observe(S, id) { const p = S.P[id]; if (S.look <= 0) return "今天的觀察次數用完了，下一個比賽日會補滿"; if (p.k >= 3) return "已經看得很透徹了"; S.look--; p.k = (p.k || 0) + 1; return ""; }
+
+// ---------- 抽卡:抽到的是新球員,先進待簽名單 ----------
+// 每級 [名稱, 機率 %, 換回點數, 真實能力下限, 上限, 最小年齡, 最大年齡]
+export const PULL = [["S", 3, 60, 60, 67, 22, 31], ["A", 12, 20, 54, 60, 21, 31], ["B", 35, 10, 48, 54, 19, 31], ["C", 50, 5, 43, 48, 18, 29]];
+export const PRICE = 60, SURE = 50, HOLD = 7, HOLDMAX = 20;   // 一抽點數、幾抽內必得 S、待簽幾個比賽日、待簽上限
+const FIRST = .6;
+export const cardPay = (S, p) => Math.round(ask(S, p) * FIRST / 10) * 10;   // 抽到的球員首年打折,續約恢復行情
+export const gacha = S => S.gc || (S.gc = { n: 0, tot: 0, s: 0, list: [], due: 0 });   // n = 上次 S 之後抽了幾次
+const seen = (S, p, own) => val(p) + nm(hash(p.id, 12, S.seed)) * (own ? 1.2 : .8) * .6;   // 簽約前後看到的評價
+function card(S, R, g) {   // 等級說到做到:真實能力、簽約前後顯示的等級都要一致
+  const [, , , lo, hi, a0, a1] = PULL[g], pos = R() < .45 ? 0 : 2 + Math.floor(R() * 8), role = R() < .55 ? "SP" : "RP", age = a0 + Math.floor(R() * (a1 - a0 + 1)), mid = lo + (hi - lo) * (.2 + R() * .6); let d = mid - 50, p;
+  for (let i = 0; i < 400; i++) { if (p) { delete S.P[p.id]; S.used.delete(p.name); } p = mk(S, R, pos ? { pos, d, age, sd: 0 } : { t: "P", role, d, age, sd: 0 }); const v = [val(p), seen(S, p), seen(S, p, 1)]; if (v.every(x => x >= lo && (x < hi || !g))) break; d += (mid - v[0]) * .25; if (Math.abs(d) > 30) d = mid - 50; }
+  p.k = 3; return p.id;
+}
+export function pull(S, n) {   // 回傳 [[球員, 等級], …],或一句話說明不能抽
+  if (S.phase !== "season" && S.phase !== "playoff") return "選秀結束後才能抽"; const G = gacha(S); if (G.list.length + n > HOLDMAX) return `待簽名單最多 ${HOLDMAX} 人，先簽下或換掉幾位`;
+  const R = rnd(S), out = []; S.used = new Set(Object.values(S.P).map(p => p.name));
+  for (let i = 0; i < n; i++) { let u = R() * 100, g = PULL.findIndex(x => (u -= x[1]) < 0); if (g < 0) g = 3; if (n >= 10 && i === n - 1 && !out.some(x => x[1] < 2) && g > 1) g = 1; if (G.n >= SURE - 1) g = 0; G.n = g ? G.n + 1 : 0; G.tot++; if (!g) G.s++; const id = card(S, R, g); G.list.push([id, HOLD, g]); out.push([id, g]); }
+  S.used = null; return out;
+}
+export function take(S, id) {   // 簽下待簽名單的人,條件和自由球員一樣,不花上班時間
+  const G = gacha(S), i = G.list.findIndex(x => x[0] === id), p = S.P[id]; if (i < 0) return "這位球員已經離開了"; if (S.club[0].ids.length >= ROSTER) return `全隊最多 ${ROSTER} 人，先釋出或交易一位`; const sal = cardPay(S, p); if (payroll(S) + sal > CAP) return "會超過薪資上限";
+  G.list.splice(i, 1); join(S, 0, p); p.sal = sal; p.yrs = 1; p.mood = 68; numbers(S, 0); say(S, `簽下${p.name}`); return "";
+}
+export function swap(S, id) { const G = gacha(S), i = G.list.findIndex(x => x[0] === id); if (i < 0) return 0; const g = G.list[i][2]; G.list.splice(i, 1); delete S.P[id]; return PULL[g][2]; }
 
 // ---------- 季後賽 ----------
 function playoff(S) { S.phase = "playoff"; const T = table(S).slice(0, 4).map(x => x.i); S.seed4 = T; S.po = { r: 0, s: [{ a: T[0], b: T[3], w: [0, 0], n: 3 }, { a: T[1], b: T[2], w: [0, 0], n: 3 }], n: 0, log: [] }; for (const c of S.club) for (const id of c.ids) { S.P[id].fat *= .4; S.P[id].load = 0; } S.today = []; say(S, T.includes(0) ? "打進季後賽！" : "今年沒有打進季後賽", 1); for (let i = 1; i < 12; i++) arrange(S, i); }

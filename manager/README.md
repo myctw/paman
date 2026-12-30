@@ -16,6 +16,7 @@
 - 長期建設(`PROJ`)和球場老舊(`wear`、`renovate`)是後期花錢的地方,狀態存在 `S.pro`、`S.cond`。只影響養成和人氣,不直接加場上能力
 - 經營者能力(口才、管理、政商)在 `club.js` 的 `AB`、`FX`、`PERK`、`SWAY`,只影響經營,不影響場上。舊存檔沒有 `boss` 時,打開會補選一次
 - 比較出身平衡:`node manager/season.mjs 10 201 rank agent`(最後是 `BIO` 的代號),最後一行印平均名次、勝場、冠軍數、交易數、現金、能力。單組差異很大,每種至少跑 40 組再比
+- 檢查抽卡:`node manager/check-gacha.mjs`(機率、50 抽保底、等級一致、待簽期限、簽約限制)。比較抽卡影響:`GACHA=3 node manager/season.mjs 6 1 rank coach`(數字是每個比賽日抽幾次)。規則在 `club.js` 的 `PULL`、`SURE`、`FIRST`;首年年薪六折是模擬後定的,五折會讓抽卡玩家明顯過強
 
 ## 比賽模擬核心
 
@@ -37,7 +38,7 @@
 ## 比賽畫面
 
 `play.js` 一場比賽的流程和介面(`app.js` 呼叫 `playGame()`)、`field.js` 球場和人物動畫、`names.js` 虛構姓名和球隊、`sound.js` 播放 `snd/` 裡的聲音。
-實景圖(`img/`、`park.webp`)由 `art3d/` 的 Blender 程式算圖產生:`town.py` 首頁園區(三種球場等級)、`shots.py` 各頁橫幅、`park.py` 比賽球場、`top.py` 守備圖、`men.py` 加 `pack.py` 球員圖集、`icons.py` 球衣和帽子、`post.py` 後製輸出。先 `pip install bpy pillow numpy`,在 `art3d/ph/` 用 `get.py` 取材質。材質、天空、樹和棒球模型來自 Poly Haven(CC0)。球衣和帽子是白底圖,顏色由 CSS 相乘;場上球員由 `field.js` 依遮罩圖染成隊色。
+實景圖(`img/`、`park.webp`)由 `art3d/` 的 Blender 程式算圖產生:`town.py` 首頁園區(三種球場等級)、`shots.py` 各頁橫幅、`park.py` 比賽球場、`top.py` 守備圖、`men.py` 加 `pack.py` 球員圖集、`icons.py` 球衣和帽子、`tunnel.py` 抽卡的球員通道、`post.py` 後製輸出。先 `pip install bpy pillow numpy`,在 `art3d/ph/` 用 `get.py` 取材質。材質、天空、樹和棒球模型來自 Poly Haven(CC0)。球衣和帽子是白底圖,顏色由 CSS 相乘;場上球員由 `field.js` 依遮罩圖染成隊色。
 
 `park.webp` 是固定鏡頭的球場圖,鏡頭數字寫在 `field.js` 最上面,換圖要一起改。`num.woff2` 是 Barlow Condensed(SIL OFL 授權)。
 

@@ -13,3 +13,6 @@ for n in('office','gym','site','hall'):
     if E_(f'S_{n}.png'):i=fin(f'S_{n}.png');out(i,f'img/{n}.webp',76);n=='hall' and out(i.resize((367,176)).crop((40,0,328,176)),'img/p-museum.webp',76)
 if E_('top.png'):i=fin('top.png',.2);out(i,'img/field.webp',76);W,H=i.size;out(i.crop((int(W*.2),int(H*.3),int(W*.8),int(H*.3+W*.6*.611))).resize((288,176)),'img/p-youth.webp',76)
 if E_('P.png'):out(fin('P.png'),'park.webp',82)
+if E_('U1.png') and E_('U2.png'):
+    out(fin('U0.png',.25).resize((684,972)),'img/pull0.webp',74);i=fin('U1.png',.25);out(i,'img/pull1.webp',80)
+    m=Image.open('U2.png').convert('L');Image.merge('RGBA',[Image.new('L',m.size,255)]*3+[m]).save(D+'img/pull2.webp',quality=80,method=6)
