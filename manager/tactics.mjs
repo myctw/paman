@@ -4,13 +4,16 @@ import { auto, act, choices, estimate, keyMoment, PLAN, pullTo, pinchTo, offense
 import { league } from "./make.js"; import { winP } from "./win.js";
 const [M = 400, N = 400, G = 6000] = process.argv.slice(2).map(Number), pc = x => (x * 100).toFixed(1) + "%";
 const start = (i, pa, pb, same) => { const [a, b] = league(5e5 + i, 2), H = same ? { ...structuredClone(a), name: "B" } : b, r = i % 5; return newGame({ ...a, sp: a.rot[r], plan: pa || {} }, { ...H, sp: H.rot[r], plan: pb || {} }, i); };
-const nm = { hit: "放手打", bunt: "短打", squeeze: "強迫取分", steal: "盜壘", hitrun: "打帶跑", pinch: "換代打", pitch: "照常投", in: "趨前", walk: "故意保送", change: "換投手" };
+const nm = { hit: "放手打", bunt: "短打", squeeze: "強迫取分", steal: "盜壘", hitrun: "打帶跑", swing: "全力揮擊", take: "等好球", push: "推打", hard: "搶好球", edge: "閃邊角", dp: "雙殺守備", deep: "外野深守", out: "防盜壘", run: "代跑", pinch: "換代打", pitch: "照常投", in: "趨前", walk: "故意保送", change: "換投手" };
 const { isMainThread, Worker, workerData, parentPort } = await import("node:worker_threads");
 const force = f => (s, R, me) => { if (s.half !== me) return auto(s, R); return act(s, R, [f(s)], null); }, only = (k, extra) => force(s => can(s, k) && !(extra && extra(s)) ? k : "hit");
 // 極端策略打一般總教練:[名稱, 打法, 下限, 上限]
 const VS = [
   ["一般總教練", (s, R) => auto(s, R), .48, .52],
   ["有人就短打", only("bunt"), .33, .495], ["能跑就盜壘", only("steal", s => s.b[1]), .36, .505], ["一直打帶跑", only("hitrun"), .38, .512], ["三壘有人就強迫取分", only("squeeze"), .36, .505], ["從不下戰術", force(() => "hit"), .47, .525],
+  ["每球全力揮擊", only("swing"), .38, .515], ["每球都等", only("take"), .36, .515], ["每球推打", only("push"), .36, .515],
+  ...[["hard", "一直搶好球"], ["edge", "一直閃邊角"], ["dp", "一直雙殺守備"], ["deep", "一直外野深守"], ["out", "一直防盜壘"]].map(([k, n]) => [n, (s, R, me) => s.half === me ? auto(s, R) : act(s, R, null, [can(s, k) ? k : "pitch"]), .36, .515]),
+  ["方針:打擊積極", (s, R, me) => { s.t[me].plan = { bat: 2 }; return auto(s, R); }, .45, .54], ["方針:打擊耐心", (s, R, me) => { s.t[me].plan = { bat: 0 }; return auto(s, R); }, .45, .54], ["方針:投球搶好球", (s, R, me) => { s.t[me].plan = { zone: 2 }; return auto(s, R); }, .45, .54], ["方針:投球閃邊角", (s, R, me) => { s.t[me].plan = { zone: 0 }; return auto(s, R); }, .45, .54],
   ["一直趨前守備", (s, R, me) => s.half === me ? auto(s, R) : act(s, R, null, s.b[2] && s.out < 2 ? ["in"] : null), .42, .51],
   ["第三棒一律保送", (s, R, me) => s.half === me || s.t[s.half].at !== 2 ? auto(s, R) : act(s, R, null, ["walk"]), .30, .49],
   ["先發投到底不換", (s, R, me) => s.half === me ? auto(s, R) : act(s, R, null, ["pitch"]), .2, .49],

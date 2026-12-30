@@ -39,7 +39,7 @@ export function field(cv, img, men0, mask0) {
   // s = { def:守備隊色, off:攻擊隊色, bats, thr, no, on:[壘上打者或 null], in:趨前 }
   function men(s) {
     const D = { top: s.def.top, pant: s.def.pant, cap: s.def.cap, hi: s.def.hi, glove: 1 }, O = { ...s.off, glove: 0 }, bx = s.bats === "L" ? 1.15 : -1.15, o = [];
-    for (let i = 1; i < 10; i++) { let [x, z] = SPOT[i]; if (s.in && i >= 3 && i <= 6) z *= .8, x *= .95; o.push({ k: "f" + i, x, z, ry: i === 2 ? Math.PI : face(x, z, 0, 0), kit: D, pose: i === 1 ? P.set : i === 2 ? P.squat : i > 6 ? P.stand : P.ready, flip: i === 1 && s.thr === "L" }); }
+    for (let i = 1; i < 10; i++) { let [x, z] = SPOT[i]; if (s.in && i >= 3 && i <= 6) z *= .8, x *= .95; if (s.dp && (i === 4 || i === 6)) x *= .62; if (s.deep && i > 6) z *= 1.09, x *= 1.09; o.push({ k: "f" + i, x, z, ry: i === 2 ? Math.PI : face(x, z, 0, 0), kit: D, pose: i === 1 ? P.set : i === 2 ? P.squat : i > 6 ? P.stand : P.ready, flip: i === 1 && s.thr === "L" }); }
     o.push({ k: "b", x: bx, z: .1, ry: s.bats === "L" ? -Math.PI / 2 - .25 : Math.PI / 2 + .25, flip: s.bats !== "L", kit: { ...O, no: s.no }, pose: P.bat });
     s.on.forEach((r, i) => { if (r) { const [x, z] = BASE[i + 1], [nx, nz] = BASE[i + 2]; o.push({ k: "r" + (i + 1), x: x + (nx - x) * .12, z: z + (nz - z) * .12, ry: face(x, z, 0, -10), kit: O, pose: P.ready }); } });
     return o;

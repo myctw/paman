@@ -53,18 +53,33 @@ export const cap = (c, start) => (start ? 88 + z(c.p.sta) * 20 : 26 + z(c.p.sta)
 export const tired = (c, start) => cl(cl((c.n / Math.max(8, cap(c, start)) - .78) / .55, 0, 1.4) + (start ? 0 : (c.p.load || 0) * cl(.012 - z(c.p.sta) * .007, .001, .026)), 0, 1.6);   // 後援前幾天投太多,一上場就沒那麼好
 export const stuff = p => p._s ??= z(p.velo) * .5 + p.pit.reduce((a, x) => a + z(x), 0) / p.pit.length * .5;
 
+// ---------- 打法和投法:互相剋制,沒有一種永遠最好 ----------
+// 進攻 swing 全力揮擊 > hard 搶好球 > take 等好球 > edge 閃邊角 > swing;push 推打少三振,專打往前站的內野
+// 守備 dp 雙殺守備、deep 外野深守、in 往前站、out 防盜壘。數字加在 logit 上
+export const OFFS = ["swing", "take", "push"], DEFS = ["hard", "edge", "dp", "deep", "in", "out"];
+const MOD = {
+  swing: { k: .28, bb: -.10, hr: .52, c: -.045 }, take: { k: .10, bb: .28, hr: -.12, c: -.05 }, push: { k: -.38, bb: -.24, hr: -1.0, c: -.01 },
+  hard: { k: .03, bb: -.42, hr: .12, c: .035 }, edge: { k: .02, bb: .38, hr: -.24, c: -.055 }, out: { k: -.06, bb: .32, hr: 0, c: .02 },
+  "swing-hard": { k: -.18, bb: 0, hr: .36, c: .08 }, "swing-edge": { k: .34, bb: -.18, hr: -.30, c: -.06 }, "take-hard": { k: .46, bb: -.22, hr: 0, c: -.07 }, "take-edge": { k: -.16, bb: .42, hr: 0, c: .04 }, "push-in": { k: 0, bb: 0, hr: 0, c: .14 },
+};
+// 這一招對上那一招:1 進攻方猜中,-1 守備方猜中,0 沒有特別
+export function clash(s, off, def) {
+  const m = off + "-" + def; if (["swing-hard", "take-edge", "push-in"].includes(m)) return 1; if (["swing-edge", "take-hard"].includes(m)) return -1;
+  if (["steal", "hitrun"].includes(off)) return def === "out" ? -1 : 0; if (["bunt", "squeeze"].includes(off)) return def === "in" ? -1 : ["dp", "deep"].includes(def) ? 1 : 0; return 0;
+}
 // 一個打席各種結果的機率(給模擬,也給教練團估計)
-export function odds(s, o) {
+export function odds(s, o, d) {
   const D = s.t[1 - s.half], c = D.cur, p = c.p, b = batter(s), hands = b.bats === "S" || b.bats !== p.thr, h = (hands ? 1 : -1.25) * (1 + z(b.split ?? 50) * .35);
   const f = tired(c, D.start), loop = D.start ? Math.max(0, Math.floor(c.bf / 9) - .8) * (.055 - .008 * Math.min(4, p.pit.length)) * 2 : 0;
   const st = stuff(p) - f * 1.15 - loop * 2, ct = z(p.ctl) - f * 1.1, e = s.half ? K.home : -K.home;
   const con = z(b.con), pw = z(b.pow), ey = z(b.eye), hr = o === "hitrun";
+  const A = { k: 0, bb: 0, hr: 0, c: 0 }; for (const m of [MOD[o], MOD[d], MOD[o + "-" + d]]) if (m) for (const k in A) A[k] += m[k];
   return {
-    k: sg(K.k - con * .27 + pw * .07 - ey * .06 + st * .27 - h * .05 - e - (hr ? .12 : 0)),
-    bb: sg(K.bb + ey * .30 + pw * .06 - ct * .34 + h * .05 + e - (hr ? .9 : 0)),
+    k: sg(A.k + K.k - con * .27 + pw * .07 - ey * .06 + st * .27 - h * .05 - e - (hr ? .12 : 0)),
+    bb: sg(A.bb + K.bb + ey * .30 + pw * .06 - ct * .34 + h * .05 + e - (hr ? .9 : 0)),
     hbp: sg(K.hbp - ct * .15),
-    hr: sg(K.hr + pw * .56 + con * .04 - st * .17 + h * .08 + e - (hr ? .8 : 0)),
-    c: con * .135 + pw * .035 - st * .055 + h * .035 + e,
+    hr: sg(A.hr + K.hr + pw * .56 + con * .04 - st * .17 + h * .08 + e - (hr ? .8 : 0)),
+    c: A.c + con * .135 + pw * .035 - st * .055 + h * .035 + e,
   };
 }
 
@@ -78,12 +93,20 @@ function adv1(s, L) { score(s, s.b[2], 0, L); s.b[2] = s.b[1]; s.b[1] = s.b[0]; 
 // 能不能用這個戰術
 export function can(s, o) {
   const [a, b, c] = s.b, m = s.t[s.half];
-  if (o === "hit") return true;
+  if (o === "hit" || OFFS.includes(o)) return true;
   if (o === "bunt") return s.out < 2 && !!(a || b) && !c;
   if (o === "squeeze") return s.out < 2 && !!c && !(a && b);
   if (o === "steal") return !!((a && !b) || (b && !c));
   if (o === "hitrun") return s.out < 2 && !!a && !b;
   if (o === "pinch") return m.bench.length > 0;
+  if (o === "run") return !!runTo(s);
+  // 守備
+  if (o === "pitch" || o === "hard" || o === "edge") return true;
+  if (o === "in") return s.out < 2 && !!(a || b || c);
+  if (o === "dp") return s.out < 2 && !!a;
+  if (o === "deep") return !!(a || b) || s.out === 2;
+  if (o === "out") return can(s, "steal");
+  if (o === "walk") return !a && !!(b || c);
   return false;
 }
 // 盜壘:回傳成功率
@@ -97,19 +120,20 @@ export function play(s, R, off = "hit", def = "") {
   const T = s.t[s.half], D = s.t[1 - s.half], c = D.cur, B = batter(s), L = { b: B, p: c.p, inn: s.inn, half: s.half, out0: s.out, base0: bases(s), runs: 0, dp: 0, ev: "", off, def, sb: 0, cs: 0 };
   const me = { b: B, ue: false };
   if (!can(s, off)) off = "hit";
-  if (def === "in" && !(s.b[2] && s.out < 2)) def = "";
+  if (def === "pitch" || def !== "walk" && !can(s, def)) def = "";
   if (def === "walk") { pushBases(s, me, L); c.bb++; c.bf++; L.ev = "IBB"; return done(s, L, true); }
   // 暴投、捕逸
   if ((s.b[0] || s.b[1] || s.b[2]) && R() < K.wp * (1 - z(D.cur.p.ctl) * .25)) { adv1(s, L); L.wp = 1; if (walkoff(s)) { L.ev = "WP"; return done(s, L, false); } }
   if (off === "steal" && can(s, "steal")) {
-    const third = !!(s.b[1] && !s.b[2]), i = third ? 1 : 0, both = third && s.b[0], ok = R() < stealP(s);
+    const third = !!(s.b[1] && !s.b[2]), i = third ? 1 : 0, both = third && s.b[0], ok = R() < stealP(s) - (def === "out" ? .30 : 0);
     L.thief = s.b[i].b.id; if (ok) { L.sb = 1; s.b[i + 1] = s.b[i]; s.b[i] = null; if (both) { s.b[1] = s.b[0]; s.b[0] = null; L.sb = 2; } }
     else { L.cs = 1; s.b[i] = null; if (both) { s.b[1] = s.b[0]; s.b[0] = null; } outs(s, 1); if (s.out >= 3) { c.n += 2; L.ev = "CS"; return done(s, L, false); } }
   }
-  c.bf++;
+  if (off === "hitrun" && def === "out" && can(s, "hitrun") && R() < .5) { L.thief = s.b[0].b.id; L.cs = 1; s.b[0] = null; outs(s, 1); off = "hit"; if (s.out >= 3) { c.n += 2; L.ev = "CS"; return done(s, L, false); } }   // 被捕手料到
+  c.bf++; if (off === "take") c.n += 1 + Math.floor(R() * 2);
   if (off === "bunt" && !can(s, "bunt") || off === "squeeze" && !can(s, "squeeze")) off = "hit";
   if (off === "bunt" || off === "squeeze") return bunt(s, R, off, def, L, me);
-  const q = odds(s, off); let u = R();
+  const q = odds(s, off, def); let u = R();
   const tot = q.bb + q.hbp + q.k, sc = tot > .85 ? .85 / tot : 1;
   if ((u -= q.bb * sc) < 0) { c.n += 4 + Math.floor(R() * 4); c.bb++; L.ev = "BB"; pushBases(s, me, L); return done(s, L, true); }
   if ((u -= q.hbp * sc) < 0) { c.n += 1 + Math.floor(R() * 5); L.ev = "HBP"; pushBases(s, me, L); return done(s, L, true); }
@@ -121,15 +145,16 @@ export function play(s, R, off = "hit", def = "") {
   c.n += 1 + Math.floor(R() * 5.6);
   if (R() < q.hr) { L.ev = "HR"; c.h++; c.hr++; T.hit++; for (let i = 2; i >= 0; i--) { score(s, s.b[i], 0, L); s.b[i] = null; } score(s, me, 0, L); return done(s, L, true); }
   // 場內球
-  const gb = K.type[0] - z(B.pow) * .025; u = R(); const ty = u < gb ? 0 : (u -= gb) < K.type[1] ? 1 : (u -= K.type[1]) < K.type[2] ? 2 : 3;
+  const gb = K.type[0] - z(B.pow) * .025 + (off === "push" ? .05 : off === "swing" ? -.05 : 0); u = R(); const ty = u < gb ? 0 : (u -= gb) < K.type[1] ? 1 : (u -= K.type[1]) < K.type[2] ? 2 : 3;
   const side = B.bats === "S" ? (c.p.thr === "R" ? "L" : "R") : B.bats, fp = pick(ZONE[ty][side], R()), F = fp === 1 ? null : D.field[fp], fz = F ? z(F.fld) : 0;
   L.ty = ty; L.to = fp;
   let hp = K.hit[ty] + q.c - fz * .115 - (ty === 0 && F && fp > 2 ? z(F.arm) * .045 : 0) - (ty > 0 && fp > 6 ? z(F.spd) * .05 : 0) + (ty === 0 ? z(B.spd) * .045 : 0);
-  if (def === "in") hp += ty === 0 ? .42 : ty === 3 ? .6 : .12;
+  if (def === "in") hp += s.b[2] ? (ty === 0 ? .42 : ty === 3 ? .6 : .12) : ty === 0 ? .26 : .06;
+  if (def === "dp" && ty === 0) hp += .15; if (def === "deep") hp += [0, .10, -.30, .5][ty];
   if (off === "hitrun" && ty === 0) hp += .04;
   if (R() < sg(hp)) {
     c.h++; T.hit++; u = R();
-    const p3 = ty === 0 ? .004 : ty === 1 ? .016 : .06, p2 = ty === 0 ? .055 : ty === 1 ? .19 : ty === 2 ? .45 : 0, xb = 1 + z(B.spd) * .10;
+    const p3 = ty === 0 ? .004 : ty === 1 ? .016 : .06, p2 = ty === 0 ? .055 : ty === 1 ? .19 : ty === 2 ? .45 : 0, xb = (1 + z(B.spd) * .10) * (def === "deep" ? .5 : off === "push" ? .6 : off === "swing" ? 1.15 : 1);
     if (fp > 0 && u < p3 * (1 + z(B.spd) * .5)) { L.ev = "3B"; for (let i = 2; i >= 0; i--) { score(s, s.b[i], 0, L); s.b[i] = null; } s.b[2] = me; }
     else if (u < p3 + p2 * xb) hit2(s, R, L, me, off, F); else hit1(s, R, L, me, off, F, ty);
     return done(s, L, true);
@@ -174,15 +199,15 @@ function ground(s, R, L, me, off, def, B, F, fz) {
     }
   }
   if (b[0]) {
-    if (off !== "hitrun" && R() < K.dp - z(B.spd) * .05 + fz * .03 + (F ? z(F.arm) * .03 : 0)) {          // 雙殺
+    if (off !== "hitrun" && R() < K.dp + (def === "dp" ? .13 : off === "push" ? -.10 : 0) - z(B.spd) * .05 + fz * .03 + (F ? z(F.arm) * .03 : 0)) {          // 雙殺
       outs(s, 2); L.dp = 1; b[0] = null; if (s.out < 3) { score(s, b[2], 0, L); b[2] = b[1]; b[1] = null; } return;
     }
     if (off !== "hitrun" && R() < .55) { outs(s, 1); if (b[2] && R() < .8) { score(s, b[2], 0, L); b[2] = null; } if (b[1] && !b[2]) { b[2] = b[1]; b[1] = null; } b[0] = me; return; }   // 封殺二壘
     outs(s, 1); adv1(s, L); return;
   }
   outs(s, 1);
-  if (b[2] && R() < .56 + z(b[2].b.spd) * .05) { score(s, b[2], 0, L); b[2] = null; }
-  if (b[1] && !b[2] && R() < .62) { b[2] = b[1]; b[1] = null; }
+  if (b[2] && R() < (off === "push" ? .70 : .56) + z(b[2].b.spd) * .05) { score(s, b[2], 0, L); b[2] = null; }
+  if (b[1] && !b[2] && R() < (off === "push" ? .82 : .62)) { b[2] = b[1]; b[1] = null; }
 }
 function bunt(s, R, off, def, L, me) {
   const D = s.t[1 - s.half], c = D.cur, B = me.b, sk = z(B.con) * .035 + z(B.eye) * .01 - stuff(c.p) * .02, b = s.b, u = R(); c.n += 1 + Math.floor(R() * 3.4);
@@ -195,7 +220,7 @@ function bunt(s, R, off, def, L, me) {
     else { L.ev = "GO"; b[2] = null; outs(s, 1); if (b[0]) { b[1] = b[0]; } b[0] = me; L.home = 1; }
     return done(s, L, true);
   }
-  const hit = .085 + z(B.spd) * .03, ok = .83 + sk + (b[1] ? -.05 : 0);
+  const hit = .085 + z(B.spd) * .03 + (def === "dp" || def === "deep" ? .06 : 0), ok = .83 + sk + (b[1] ? -.05 : 0) - (def === "in" ? .22 : 0);
   if (u < hit) { L.ev = "1B"; c.h++; s.t[s.half].hit++; adv1(s, L); b[0] = me; }
   else if (u < hit + .025) { L.ev = "E"; D.err++; s.ghost++; me.ue = true; adv1(s, L); b[0] = me; }   // 處理短打失誤
   else if (u < ok) { L.ev = "SH"; outs(s, 1); adv1(s, L); }
@@ -221,4 +246,13 @@ export function change(s, sideNo, p) { const t = s.t[sideNo]; t.pen = t.pen.filt
 export function pinch(s, p) {
   const t = s.t[s.half], i = t.at, ps = t.pos[i]; t.bench = t.bench.filter(x => x !== p); t.order[i] = p;
   if (ps) t.field[ps] = p.can?.includes(ps) ? p : { ...p, fld: Math.max(20, p.fld - 12) };                  // 守不熟的位置守備打折
+}
+// 代跑:最前面、跑得慢的一二壘跑者,換上板凳最快的人。回傳 [壘, 代跑的人] 或 null
+export function runTo(s) {
+  const t = s.t[s.half]; if (s.inn < 6 || t.bench.length < 2) return null; const i = s.b[1] ? 1 : s.b[0] ? 0 : -1; if (i < 0) return null;
+  const x = t.bench.slice().sort((a, b) => b.spd - a.spd)[0]; return x.spd >= s.b[i].b.spd + 12 ? [i, x] : null;
+}
+export function runFor(s, [i, p]) {
+  const t = s.t[s.half], k = t.order.findIndex(x => x.id === s.b[i].b.id); if (k < 0) return; const ps = t.pos[k]; t.bench = t.bench.filter(x => x !== p); t.order[k] = p; s.b[i] = { ...s.b[i], b: p };
+  if (ps) t.field[ps] = p.can?.includes(ps) ? p : { ...p, fld: Math.max(20, p.fld - 12) };
 }
