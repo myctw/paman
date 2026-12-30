@@ -5,6 +5,7 @@ import { winP, lev } from "./win.js";
 import { box, tally } from "./club.js";
 import { POSN } from "./names.js";
 import { field } from "./field.js";
+import { ic, shirt, minis } from "./art.js";
 import * as snd from "./sound.js";
 
 const $ = s => document.querySelector(s), app = $("#panel"), park = $("#park"), nap = ms => new Promise(r => setTimeout(r, ms)), pct = x => Math.round(x * 100) + "%", NUM = "一二三四五六七八九十".split(""), LIMIT = 20;
@@ -21,8 +22,8 @@ const kit = (club, home) => home ? { top: club.home, pant: club.pant || club.hom
 const EV = { "1B": "安打", "2B": "二壘安打", "3B": "三壘安打", HR: "全壘打", BB: "四壞球保送", IBB: "故意保送", HBP: "觸身球", K: "三振", GO: "滾地球出局", FO: "高飛球出局", LO: "平飛球接殺", PO: "內野高飛出局", E: "靠守備失誤上壘", SH: "犧牲短打", SQX: "強迫取分失敗", CS: "盜壘失敗", WP: "暴投" };
 const DIR = ["", "投手", "捕手", "一壘", "二壘", "三壘", "游擊", "左外野", "中外野", "右外野"];
 const NAME = {
-  hit: ["正常打擊", "不下戰術，讓打者自己挑球打"], bunt: ["短打", "輕輕點球，讓跑者前進一個壘包。打者通常會出局"], squeeze: ["強迫取分", "打者點球，三壘跑者同時衝本壘搶分。沒點到球，跑者會出局"], steal: ["盜壘", ""], hitrun: ["打帶跑", "投手一出手，跑者就先跑。比較不會雙殺，但打者揮空時跑者容易被抓"], pinch: ["代打", ""],
-  pitch: ["不換投手，正常投", ""], in: ["內野往前站", "滾地球能傳本壘，擋住三壘跑者得分。缺點是球較容易穿過內野"], walk: ["故意保送", ""], change: ["換投手", ""] };
+  hit: ["正常打擊", "讓打者自己挑球打"], bunt: ["短打", "跑者前進一壘，打者通常出局"], squeeze: ["強迫取分", "點球搶一分，沒點到跑者就出局"], steal: ["盜壘", ""], hitrun: ["打帶跑", "跑者先跑，少雙殺。揮空就容易被抓"], pinch: ["代打", ""],
+  pitch: ["不換投手，正常投", ""], in: ["內野往前站", "擋三壘跑者得分，但球較容易穿過"], walk: ["故意保送", ""], change: ["換投手", ""] };
 let g, R, meNo, wps, decs, log, kn, hold, ask4;
 const sideName = i => g.t[i].name.slice(0, 2), OFF = () => g.half === meNo;
 const bar = $("#bar"), over = $("#over"), sync = () => { bar.hidden = !g || g.over; bar.className = asking ? "ask" : ""; $("#b-call").textContent = call ? "等這球打完" : `下指令 剩${CALLS - calls}`; $("#b-call").disabled = asking || call || calls >= CALLS; $("#spd").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "k" ? skipTo : !skipTo && speed === +x.dataset.v)); };
@@ -64,17 +65,17 @@ function lean(cs, off) {
 function ask(cs, off, why, free) {
   const T = lean(cs, off), b = batter(g), D = g.t[1 - g.half], c = D.cur, est = cs.map((o, i) => estimate(g, meNo, o, 90 + (V.data || 0) * 120, 7 + wps.length * 31)), l = lev(g), dpx = g.out < 2 && !!(g.b[0] || g.b[1]), on = g.b.map((x, i) => x ? NUM[i] : "").filter(Boolean).join("、");
   const nx = g.t[g.half].order[(g.t[g.half].at + 1) % 9], who = g.b.map((x, i) => x ? NUM[i] + "壘" : "").filter(Boolean).join("、");
-  const say = (o, i) => {
-    let [m, t] = NAME[o[0]]; if (o[0] === "steal") t = `跑者趁投球時衝向下一個壘包。成功率約 ${Math.round(stealP(g) * 20) * 5}%，失敗就出局`;
+  const OI = { hit: "bat", bunt: "bunt", squeeze: "home", steal: "dash", hitrun: "key", pinch: "swap", pitch: "pitch", in: "in4", walk: "walk", change: "swap" }, say = (o, i) => {
+    let [m, t] = NAME[o[0]]; if (o[0] === "steal") t = `成功率約 ${Math.round(stealP(g) * 20) * 5}%，失敗就出局`;
     if (o[0] === "pinch") { m = "代打 " + o[1].name; const q = batQ(o[1], c.p) - batQ(b, c.p); t = `換下${b.name}。打擊 ${sv(o[1], "con")} 長打 ${sv(o[1], "pow")}，${q > .3 ? "比他強" : q < -.3 ? "比他弱" : "跟他差不多"}`; }
     if (o[0] === "change") { m = "換投手 " + o[1].name; t = `${o[1].thr === "R" ? "右投" : "左投"}，球威 ${r5(50 + stuff(o[1]) * 10)} 控球 ${sv(o[1], "ctl")}，${rest(o[1])}`; }
     if (o[0] === "pitch") t = `${c.p.name}，球威 ${r5(50 + stuff(c.p) * 10)} 控球 ${sv(c.p, "ctl")}，已投 ${c.n} 球${tired(c, D.start) > .2 ? "，開始沒力了" : ""}`;
-    if (o[0] === "walk") t = `讓${b.name}直接上一壘，改對付下一棒${nx.name}（打擊 ${sv(nx, "con")} 長打 ${sv(nx, "pow")}）`;
-    return `<button type="button" class="opt${dpx ? "" : " o1"}" data-i="${i}"><span><b>${m}</b>${i === T ? "<em>總教練建議</em>" : ""}<small>${t}</small></span><span class="n">${pct(est[i].run)}</span>${dpx ? `<span class="n">${pct(est[i].dp)}</span>` : ""}</button>`;
+    if (o[0] === "walk") t = `改對付${nx.name}（打擊 ${sv(nx, "con")} 長打 ${sv(nx, "pow")}）`;
+    const cell = (v, g) => `<span class="n">${pct(v)}<i class="ob${g ? " g" : ""}"><u style="width:${v * 100}%"></u></i></span>`; return `<button type="button" class="opt${dpx ? "" : " o1"}" data-i="${i}">${ic(OI[o[0]], 30)}<span><b>${m}</b>${i === T ? "<em>總教練建議</em>" : ""}<small>${t}</small></span>${cell(est[i].run, off)}${dpx ? cell(est[i].dp, !off) : ""}</button>`;
   };
   const d = g.t[meNo].run - g.t[1 - meNo].run, sc = d > 0 ? `領先 ${d} 分` : d ? `落後 ${-d} 分` : "平手";
   asking = true; sync(); park.className = "low";
-  app.innerHTML = `<h2>${why || (off ? (g.b[1] || g.b[2] ? "得分機會！要怎麼打？" : "輪到你進攻，要怎麼打？") : g.b[1] || g.b[2] ? "失分危機！要怎麼守？" : "守住這一球，要怎麼守？")}</h2><p class="sub">${sc}，${who ? who + "有跑者" : "壘上沒有跑者"}，${["還沒有人", "一人", "兩人"][g.out]}出局。${off ? "你的" : "對手"}打者${b.name}：打擊 ${sv(b, "con")}、長打 ${sv(b, "pow")}、跑壘 ${sv(b, "spd")}。</p>${free ? "" : '<div class="clock"><div class="time"><i></i></div><button type="button" id="hold">停住時間</button></div>'}<div class="opt h${dpx ? "" : " o1"}"><span></span><span>${off ? "你得分<i>越高越好</i>" : "對手得分<i>越低越好</i>"}</span>${dpx ? `<span>雙殺<i>${off ? "越低越好" : "越高越好"}</i></span>` : ""}</div>${cs.map(say).join("")}<p class="sub" style="margin-top:8px">百分比是教練團估計的機率，算到這半局結束。${free ? "" : LIMIT + " 秒沒選，就照總教練的建議。"}</p>`; app.scrollTop = 0; board(); snd.play("key"); snd.theme(off ? "rally" : "tense"); requestAnimationFrame(() => { F.size(); F.close(); });
+  app.innerHTML = `<h2>${why || (off ? (g.b[1] || g.b[2] ? "得分機會！要怎麼打？" : "輪到你進攻，要怎麼打？") : g.b[1] || g.b[2] ? "失分危機！要怎麼守？" : "守住這一球，要怎麼守？")}</h2><div class="bt">${shirt(b.no, (off ? V.club : V.foe).cap, "#eceae2", 44)}<div><b>${b.name}</b><small>${off ? "你的" : "對手"}打者，${sc}</small></div><div class="btk">${minis([sv(b, "con"), sv(b, "pow"), sv(b, "spd")])}<small>打擊 長打 跑壘</small></div></div>${free ? "" : '<div class="clock"><div class="time"><i></i></div><button type="button" id="hold">停住時間</button></div>'}<div class="opt h${dpx ? "" : " o1"}"><span></span><span></span><span>${off ? "你得分<i>越高越好</i>" : "對手得分<i>越低越好</i>"}</span>${dpx ? `<span>雙殺<i>${off ? "越低越好" : "越高越好"}</i></span>` : ""}</div>${cs.map(say).join("")}<p class="sub" style="margin-top:8px">教練團估到這半局結束的機率</p>`; app.scrollTop = 0; board(); snd.play("key"); snd.theme(off ? "rally" : "tense"); requestAnimationFrame(() => { F.size(); F.close(); });
   return new Promise(ok => { let left = LIMIT, froze = free, last = performance.now(), done = false; const tm = app.querySelector(".time i"), end = i => { if (done) return; done = true; clearInterval(iv); app.onclick = null; asking = false; ask4 = null; app.querySelector(`[data-i="${i}"]`)?.classList.add("on"); ok({ i, est, coach: T, late: left <= 0 }); }, iv = setInterval(() => { const n = performance.now(); if (!document.hidden && !paused && !froze) left -= Math.min(.5, (n - last) / 1000); last = n; if (tm) tm.style.transform = `scaleX(${Math.max(0, left / LIMIT)})`; if (left <= 0) end(T); }, 100); app.onclick = e => { if (e.target.id === "hold") { froze = !froze; e.target.textContent = froze ? "繼續計時" : "停住時間"; return; } const x = e.target.closest("button.opt"); if (x) end(+x.dataset.i); }; ask4 = end; });
 }
 // 把模擬結果整理成球場動畫要的資料
@@ -132,7 +133,7 @@ async function report(d) {
   let dq = 0, luck = 0; const rows = [];
   for (const x of decs) { await wait(20); if (dead) return; const cs = choices(x.snap, meNo); if (!cs.some(c => c[0] === x.pick[0] && c[1] === x.pick[1])) cs.push(x.pick); const ev = cs.map(c => estimate(x.snap, meNo, c, 900, 4242 + x.w).win), mi = cs.findIndex(c => c[0] === x.pick[0] && c[1] === x.pick[1]), bi = ev.indexOf(Math.max(...ev)), avg = estimate(x.snap, meNo, null, 900, 4242 + x.w).win; x.loss = ev[bi] - ev[mi]; x.best = cs[bi]; x.val = ev[mi] - avg; x.luck = x.after - ev[mi]; dq += x.val; luck += x.luck; }
   if (dead) return; const sg = v => (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(1) + "%", top = decs.slice().sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before))[0];
-  for (const x of decs) { const [w, c] = x.loss < .006 ? ["好決定", "good"] : x.loss < .02 ? ["可以接受", ""] : ["有更好的選擇", "poor"]; rows.push(`<div class="dec"><b>${inn(x.at)}${x.half ? "下" : "上"} ${name(x.pick)}</b>${x === top ? ' <span class="sub">影響最大的一球</span>' : ""}<p>${x.text}${x.late ? "（時間到，總教練決定）" : ""}</p><div class="q"><span>決定：<span class="${c}">${w}</span></span><span>結果：<span class="${x.luck > .03 ? "good" : x.luck < -.03 ? "poor" : ""}">${x.luck > .03 ? "運氣好" : x.luck < -.03 ? "運氣差" : "普通"}</span></span></div>${x.loss >= .02 ? `<p>教練團重算後認為「${name(x.best)}」勝率多 ${(x.loss * 100).toFixed(1)}%。</p>` : ""}</div>`); }
+  for (const x of decs) { const [w, c] = x.loss < .006 ? ["好決定", "good"] : x.loss < .02 ? ["可以接受", ""] : ["有更好的選擇", "poor"]; rows.push(`<div class="dec"><b>${inn(x.at)}${x.half ? "下" : "上"} ${name(x.pick)}</b>${x === top ? ' <span class="sub">影響最大的一球</span>' : ""}<p>${x.text}${x.late ? "（時間到，總教練決定）" : ""}</p><div class="q"><span class="${c}">${ic(c === "good" ? "ok" : c ? "no" : "wave", 17)}${w}</span><span class="${x.luck > .03 ? "good" : x.luck < -.03 ? "poor" : ""}">${ic(x.luck > .03 ? "up" : x.luck < -.03 ? "down" : "wave", 17)}${x.luck > .03 ? "運氣好" : x.luck < -.03 ? "運氣差" : "運氣普通"}</span></div>${x.loss >= .02 ? `<p>更好的是「${name(x.best)}」，勝率 +${(x.loss * 100).toFixed(1)}%</p>` : ""}</div>`); }
   $("#sum").innerHTML = decs.length ? `<div class="two"><div><small>你的決定</small><span class="n">${sg(dq)}</span><small>跟全交給總教練比的勝率</small></div><div><small>運氣</small><span class="n">${sg(luck)}</span><small>選完之後，結果比預期好或壞</small></div></div><h2>每個關鍵時刻</h2>${rows.join("")}` : `<p class="sub" style="margin:14px 0">這場比分差距大，沒有出現關鍵時刻。</p>`;
   const u = g.t[meNo].used; $("#sum").insertAdjacentHTML("beforeend", `<div class="hd"><h2>投手</h2></div>${u.map(c => `<div class="row"><span class="n no">${c.p.no}</span><span class="g">${c.p.name} <small>${Math.floor(c.out / 3)}${c.out % 3 ? " " + c.out % 3 + "/3" : ""} 局，失 ${c.r} 分，${c.k} 三振</small></span><span class="n">${c.n} 球</span></div>`).join("")}`);
 }
