@@ -9,14 +9,14 @@ export const PAGES = [
   file: "index.html", id: "index", type: "WebApplication", cat: "FinanceApplication", icon: "icons/icon-512.png",
   name: "多幣別匯率計算機", en: "Multi-Currency Converter",
   title: "多幣別匯率計算機|一次換算多種外幣,用臺灣銀行現金匯率",
-  desc: "免費匯率換算工具:輸入一個幣別的金額,同時換算成美金、日圓、人民幣、歐元、韓元等 18 種幣別。採用臺灣銀行牌告現金匯率,每小時檢查更新,金額欄可以直接輸入算式。",
+  desc: "免費匯率換算工具:輸入一個幣別的金額,同時換算成美金、日圓、人民幣、歐元、韓元等 18 種幣別。採用臺灣銀行牌告現金匯率,每天更新,金額欄可以直接輸入算式。",
   about: {
     "zh-Hant": {
       h: "關於多幣別匯率計算機",
       p: "輸入一個幣別的金額,就能同時看到換算成多種幣別的結果,適合出國換錢、海外購物和比較各國價格。免費使用,不用註冊也不用安裝。",
       f: ["一次換算多種幣別,可自由勾選要顯示哪些", "支援 18 種幣別:新臺幣、美金、港幣、英鎊、澳幣、加拿大幣、新加坡幣、瑞士法郎、日圓、紐西蘭幣、泰幣、菲律賓比索、印尼盾、歐元、韓元、越南盾、馬來幣、人民幣", "金額可以輸入算式,例如 500*3 或 1200+350", "記住上次選的幣別,也可以用「分享連結」把目前的換算傳給別人"],
       q: [["用的是哪一種匯率?", "臺灣銀行牌告的現金匯率。外幣換新臺幣用「現金買入」,新臺幣換外幣用「現金賣出」;兩種外幣互換時,先換成新臺幣再換成目標幣別。"],
-          ["匯率多久更新一次?", "系統每小時檢查一次臺灣銀行牌告匯率,有變動就更新。頁面上方會顯示這份匯率的更新時間。"],
+          ["匯率多久更新一次?", "系統每天檢查一次臺灣銀行牌告匯率,有變動就更新,所以可能和銀行當下的牌告不同。頁面上方會顯示這份匯率的更新時間。"],
           ["換算結果和銀行實際換到的一樣嗎?", "不一定。結果僅供參考,未含手續費,實際金額以銀行交易當下的牌告為準。"]]
     },
     "zh-Hans": {
@@ -24,7 +24,7 @@ export const PAGES = [
       p: "输入一种货币的金额,就能同时看到换算成多种货币的结果,适合出国换钱、海外购物和比较各国价格。免费使用,不用注册也不用安装。",
       f: ["一次换算多种货币,可自由勾选要显示哪些", "支持 18 种货币:新台币、美元、港币、英镑、澳元、加元、新加坡元、瑞士法郎、日元、新西兰元、泰铢、菲律宾比索、印尼盾、欧元、韩元、越南盾、马来西亚林吉特、人民币", "金额可以输入算式,例如 500*3 或 1200+350", "记住上次选的货币,也可以用「分享链接」把当前的换算发给别人"],
       q: [["用的是哪一种汇率?", "台湾银行牌告的现金汇率。外币换新台币用「现金买入」,新台币换外币用「现金卖出」;两种外币互换时,先换成新台币再换成目标货币。"],
-          ["汇率多久更新一次?", "系统每小时检查一次台湾银行牌告汇率,有变动就更新。页面上方会显示这份汇率的更新时间。"],
+          ["汇率多久更新一次?", "系统每天检查一次台湾银行牌告汇率,有变动就更新,所以可能和银行当时的牌告不同。页面上方会显示这份汇率的更新时间。"],
           ["换算结果和银行实际换到的一样吗?", "不一定。结果仅供参考,未含手续费,实际金额以银行交易当时的牌告为准。"]]
     },
     en: {
@@ -32,7 +32,7 @@ export const PAGES = [
       p: "Type an amount in one currency and see it in several currencies at the same time. Handy for travel money, overseas shopping and comparing prices between countries. Free, with no sign-up and nothing to install.",
       f: ["Convert into several currencies at once and choose which ones to show", "18 currencies: TWD, USD, HKD, GBP, AUD, CAD, SGD, CHF, JPY, NZD, THB, PHP, IDR, EUR, KRW, VND, MYR and CNY", "The amount box accepts simple math, such as 500*3 or 1200+350", "Remembers your last currencies, and a share link sends the current conversion to someone else"],
       q: [["Which exchange rates are used?", "The cash rates posted by Bank of Taiwan. Foreign currency to TWD uses the cash buying rate, and TWD to foreign currency uses the cash selling rate. Converting between two foreign currencies goes through TWD."],
-          ["How often are the rates updated?", "The site checks Bank of Taiwan's posted rates every hour and updates when they change. The time of the current rates is shown at the top of the page."],
+          ["How often are the rates updated?", "The site checks Bank of Taiwan's posted rates once a day and updates when they change, so they may differ from the bank's current rates. The time of the current rates is shown at the top of the page."],
           ["Will I get exactly this amount at the bank?", "Not necessarily. Results are for reference and exclude fees. The bank's posted rate at the time of your transaction applies."]]
     },
     ja: {
@@ -40,7 +40,7 @@ export const PAGES = [
       p: "ひとつの通貨の金額を入力すると、複数の通貨への換算結果をまとめて表示します。海外旅行の両替、海外通販、各国の価格比較に便利です。無料で、登録もインストールも不要です。",
       f: ["複数の通貨に一度に換算。表示する通貨は自由に選べます", "18 通貨に対応:台湾ドル、米ドル、香港ドル、英ポンド、豪ドル、カナダドル、シンガポールドル、スイスフラン、日本円、NZドル、タイバーツ、フィリピンペソ、インドネシアルピア、ユーロ、韓国ウォン、ベトナムドン、マレーシアリンギット、人民元", "金額欄には 500*3 や 1200+350 のような計算式も入力できます", "前回選んだ通貨を記憶。共有リンクで今の換算結果を送れます"],
       q: [["どの為替レートを使っていますか?", "台湾銀行が公表する現金レートです。外貨から台湾ドルへは現金買取レート、台湾ドルから外貨へは現金売渡レートを使います。外貨同士は台湾ドルを経由して換算します。"],
-          ["レートはどのくらいの頻度で更新されますか?", "1 時間ごとに台湾銀行の公表レートを確認し、変更があれば更新します。ページ上部にレートの更新時刻を表示しています。"],
+          ["レートはどのくらいの頻度で更新されますか?", "1 日 1 回、台湾銀行の公表レートを確認し、変更があれば更新します。そのため、銀行の最新レートと異なる場合があります。ページ上部にレートの更新時刻を表示しています。"],
           ["銀行で実際に両替できる金額と同じですか?", "同じとは限りません。結果は参考値で、手数料は含みません。実際の金額は取引時点の銀行の公表レートによります。"]]
     },
     ko: {
@@ -48,7 +48,7 @@ export const PAGES = [
       p: "한 통화의 금액을 입력하면 여러 통화로 환산한 결과를 한 번에 볼 수 있습니다. 여행 환전, 해외 쇼핑, 나라별 가격 비교에 편리합니다. 무료이며 가입이나 설치가 필요 없습니다.",
       f: ["여러 통화로 한 번에 환산하고, 표시할 통화를 자유롭게 선택", "18개 통화 지원: 대만 달러, 미국 달러, 홍콩 달러, 영국 파운드, 호주 달러, 캐나다 달러, 싱가포르 달러, 스위스 프랑, 일본 엔, 뉴질랜드 달러, 태국 밧, 필리핀 페소, 인도네시아 루피아, 유로, 한국 원, 베트남 동, 말레이시아 링깃, 중국 위안", "금액 칸에 500*3, 1200+350 같은 계산식도 입력 가능", "마지막에 고른 통화를 기억하고, 공유 링크로 현재 환산 결과를 보낼 수 있음"],
       q: [["어떤 환율을 사용하나요?", "대만은행이 고시하는 현금 환율입니다. 외화를 대만 달러로 바꿀 때는 현금 매입률, 대만 달러를 외화로 바꿀 때는 현금 매도율을 씁니다. 외화끼리는 대만 달러를 거쳐 환산합니다."],
-          ["환율은 얼마나 자주 업데이트되나요?", "한 시간마다 대만은행 고시 환율을 확인하고, 바뀌면 업데이트합니다. 페이지 위쪽에 환율 업데이트 시간이 표시됩니다."],
+          ["환율은 얼마나 자주 업데이트되나요?", "하루에 한 번 대만은행 고시 환율을 확인하고, 바뀌면 업데이트합니다. 그래서 은행의 현재 고시 환율과 다를 수 있습니다. 페이지 위쪽에 환율 업데이트 시간이 표시됩니다."],
           ["은행에서 실제로 받는 금액과 같나요?", "꼭 같지는 않습니다. 결과는 참고용이며 수수료는 포함되지 않습니다. 실제 금액은 거래 시점의 은행 고시 환율을 따릅니다."]]
     }
   }
