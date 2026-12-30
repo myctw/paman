@@ -24,7 +24,9 @@
 
 ### 聲音來源
 
-`snd/*.mp3` 由 `sound-build.py` 混音,曲子是原創的,不要換成有版權的應援曲。
-- 觀眾、擊球、手套:南加大電影學院音效庫(CC0),archive.org 的 `SSE_Library_CROWDS`、`SSE_Library_SPORTS`、`SSE_Library_WOOD`、`Red_Library_Crowds_Sports`、`Red_Library_Sports`。
+`snd/*.mp3` 由 `sound-build.py` 混音,曲子是原創的,不要換成有版權的應援曲。標 CC BY 的在遊戲「說明」最下面要保留作者名。素材檔名是 `f` 或 `fs` 加 Freesound 編號。
+- 擊球:Freesound 93136「Hitting baseball w. wooden bat」CGEffex(CC BY 4.0)。
+- 捕手接球:810793 designerschoice(CC BY 4.0);野手接球:164499 martinimeniscus、649084 MPooman(CC0)。
+- 觀眾:112266 edbles、191913/191916/191918 AshFox(CC BY 3.0)、424295 Douglas711(CC0)。
+- 口哨:423287 InspectorJ(CC BY 4.0)、42197 fauxpress(CC0)。
 - 樂器:FluidR3 GM 取樣音色(MIT 授權,Frank Wen 等人)。
-- 重做時素材檔名對照:bigleague=Big League baseball game crowd、clap=Large group of men cheer clap and whistle、football=Football cheers; huge excited crowd、oohs=Crowd reactions; oohs、unhappy=Unhappy baseball crowd、handball=Handball game、axes=Two people chopping a tree、bag=Hitting punching bag、golfhit=R19-33、r05=R07-05、r32=R07-32、r38=R08-38。

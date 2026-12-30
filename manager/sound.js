@@ -1,29 +1,42 @@
-// 聲音:真實觀眾錄音＋取樣樂器演奏(來源見 README)。mode 2 全部、1 只有球場音效、0 靜音
-const F = ["bat1", "bat2", "bunt", "mitt", "bed", "cheer", "clap", "groan", "rise", "key", "tense", "rally", "score", "bad", "win"], buf = {};
-const V = { bed: .5, rally: .62, tense: .5, cheer: .8, clap: .7, groan: .65, rise: .6, key: .6, score: .75, bad: .7, win: .8, bat1: 1, bat2: .9, bunt: .8, mitt: .75 }, MUSIC = ["key", "tense", "rally", "score", "bad", "win"];
-let ac, out, fx, mu, mode = 2, inMatch = false, want = null, live = {};
+// 聲音:全部是真實錄音或取樣樂器(來源見 README)。每一組有自己的音量,0~100
+export const GROUPS = [
+  ["比賽", [["bat", "擊球聲", "木棒打到球"], ["mitt", "接球聲", "投球進捕手手套"], ["glove", "野手接球", "接殺、傳球到壘"]]],
+  ["觀眾", [["bed", "平常人聲", "一直有的現場聲"], ["cheer", "歡呼和掌聲", "得分、好守備"], ["groan", "驚呼和嘆息", "高飛球、失分"], ["whistle", "口哨聲", "偶爾一聲"]]],
+  ["音樂", [["rally", "應援曲", "你進攻的關鍵時刻"], ["tense", "防守音樂", "你防守的關鍵時刻"], ["jingle", "提示音樂", "關鍵時刻、得分、輸贏"]]]];
+const DEF = { all: 80, bat: 90, mitt: 80, glove: 60, bed: 35, cheer: 65, groan: 60, whistle: 20, rally: 50, tense: 45, jingle: 55 };
+export const PRESETS = { "預設": DEF, "像在現場": { ...DEF, bat: 100, mitt: 90, glove: 75, bed: 60, cheer: 85, groan: 75, whistle: 30, rally: 35, tense: 0, jingle: 0 }, "只聽球聲": { ...DEF, bat: 100, mitt: 95, glove: 80, bed: 0, cheer: 0, groan: 0, whistle: 0, rally: 0, tense: 0, jingle: 0 } };
+const FILE = { bat: ["bat1", "bat2", "bat3", "bat4"], tap: ["tap1", "tap2"], mitt: ["mitt1", "mitt2", "mitt3"], glove: ["glove1", "glove2", "glove3"], whistle: ["whistle1", "whistle2"], bed: ["bed"], cheer: ["cheer"], clap: ["clap"], groan: ["groan"], rise: ["rise"], rally: ["rally"], tense: ["tense"], key: ["key"], score: ["score"], bad: ["bad"], win: ["win"] };
+const GRP = { tap: "bat", clap: "cheer", rise: "groan", key: "jingle", score: "jingle", bad: "jingle", win: "jingle" }, LOOP = { bed: 16, rally: 32 * 60 / 144, tense: 16 * 60 / 92 };
+let ac, out, bus = {}, buf = {}, live = {}, last = {}, set = { ...DEF }, off = false, inMatch = false, want = null, wt = 0;
+try { const o = JSON.parse(localStorage["mgr-try-vol"] || "{}"); for (const k in DEF) if (Number.isFinite(o[k])) set[k] = Math.min(100, Math.max(0, o[k])); off = !!o.off; } catch {}
+const store = () => { try { localStorage["mgr-try-vol"] = JSON.stringify({ ...set, off }); } catch {} };
+const amp = v => (v / 100) ** 1.6 * 1.6;   // 滑桿對耳朵聽起來平均
+const levels = () => { if (!ac) return; const t = ac.currentTime; out.gain.setTargetAtTime(off ? 0 : amp(set.all) * .7, t, .04); for (const k in bus) bus[k].gain.setTargetAtTime(amp(set[k]), t, .04); };
 export function start() {
   try {
     if (ac) { if (ac.state !== "running") ac.resume(); return; }
-    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 4; out.connect(ac.destination);
-    fx = ac.createGain(); mu = ac.createGain(); fx.connect(out); mu.connect(out); level(0);
-    for (const n of F) fetch(`snd/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { buf[n] = b; sync(); }).catch(() => {});
+    ac = new (window.AudioContext || window.webkitAudioContext)(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 8; lim.attack.value = .012; lim.connect(ac.destination);
+    out = ac.createGain(); out.gain.value = 0; out.connect(lim); for (const k in DEF) if (k !== "all") { bus[k] = ac.createGain(); bus[k].gain.value = amp(set[k]); bus[k].connect(out); } levels();
+    for (const n of Object.values(FILE).flat()) fetch(`snd/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { buf[n] = b; sync(); }).catch(() => {});
   } catch { ac = null; }
 }
-const level = (t = .08) => { if (!ac) return; fx.gain.setTargetAtTime(mode ? 1 : 0, ac.currentTime, t || .001); mu.gain.setTargetAtTime(mode === 2 ? 1 : 0, ac.currentTime, t || .001); };
-export function setMode(m) { mode = m; level(); }
-function hit(n, o = {}) { if (!ac || !buf[n] || ac.state !== "running") return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; s.playbackRate.value = MUSIC.includes(n) ? 1 : 1 + (Math.random() - .5) * (o.vary ?? .08); g.gain.value = V[n] * (o.v ?? 1); s.connect(g).connect(MUSIC.includes(n) ? mu : fx); s.start(ac.currentTime + (o.at || 0)); }
-// 循環播放的聲音:目前該響的只有 want 裡的,其他淡出
-function sync() {
+export const get = k => k ? set[k] : { ...set, off };
+export function put(k, v) { set[k] = v; off = false; store(); levels(); }
+export function mute(m) { off = m; store(); levels(); }
+export function preset(n) { set = { ...PRESETS[n] }; off = false; store(); levels(); }
+function hit(kind, v = 1, at = 0) {
+  if (!ac || ac.state !== "running") return; const fs = FILE[kind].filter(n => buf[n]); if (!fs.length) return; let n = fs[Math.random() * fs.length | 0]; if (n === last[kind] && fs.length > 1) n = fs[(fs.indexOf(n) + 1) % fs.length]; last[kind] = n;   // 不連續用同一支
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; g.gain.value = v * (["bat", "tap", "mitt", "glove"].includes(kind) ? .88 + Math.random() * .2 : 1); s.connect(g).connect(bus[GRP[kind] || kind]); s.start(ac.currentTime + at); return s;
+}
+function sync() {   // 循環的聲音:該響的淡入,其他淡出
   if (!ac) return; const on = inMatch ? ["bed", want].filter(Boolean) : [];
   for (const n of Object.keys(live)) if (!on.includes(n)) { const { s, g } = live[n]; g.gain.setTargetAtTime(0, ac.currentTime, .25); s.stop(ac.currentTime + 1.6); delete live[n]; }
-  for (const n of on) if (!live[n] && buf[n]) { const s = ac.createBufferSource(), g = ac.createGain(), b = buf[n]; s.buffer = b; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + { bed: 20, rally: 32 * 60 / 144, tense: 16 * 60 / 92 }[n]; g.gain.value = 0; g.gain.setTargetAtTime(V[n], ac.currentTime + (n === "bed" ? 0 : .9), n === "bed" ? .8 : .3); s.connect(g).connect(n === "bed" ? fx : mu); s.start(0, .15 + (n === "bed" ? Math.random() * 18 : 0)); live[n] = { s, g }; }
+  for (const n of on) if (!live[n] && buf[n]) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n]; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + LOOP[n]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime + (n === "bed" ? 0 : .9), n === "bed" ? .8 : .3); s.connect(g).connect(bus[n]); s.start(0, .15 + (n === "bed" ? Math.random() * 14 : 0)); live[n] = { s, g }; }
 }
-export function match(on) { inMatch = on; if (!on) want = null; sync(); }
-export function theme(n) { want = n; sync(); }   // "rally" 我方進攻、"tense" 我方防守、null 停
-export function bat(k) { hit(k); }
-export function mitt() { hit("mitt"); }
-export function crowd(n, v = 1, at = 0) { hit(n, { v, at, vary: .06 }); }
-export function play(n) { hit(n); }
-if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
-export const state = () => ({ loaded: Object.keys(buf), live: Object.keys(live), mode, ac: ac?.state });
+export function match(on) { inMatch = on; if (!on) want = null; clearInterval(wt); if (on) wt = setInterval(() => { if (Math.random() < .22) hit("whistle", .4 + Math.random() * .3); }, 9000); sync(); }   // 平均約 40 秒一聲口哨
+export function theme(n) { want = n; sync(); }
+export const bat = v => hit("bat", v), tap = v => hit("tap", v), mitt = v => hit("mitt", v), glove = v => hit("glove", v), play = n => hit(n);
+export function crowd(n, v = 1) { hit(n, v); if (n === "cheer" && Math.random() < .45) hit("whistle", .8, .8 + Math.random() * 1.5); }
+let tryS; export function test(k) { start(); if (k === "all") k = "bat"; try { tryS?.stop(); } catch {} tryS = hit(k === "jingle" ? "score" : k); if (tryS && LOOP[k]) tryS.stop(ac.currentTime + 6); }
+document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+export const state = () => ({ loaded: Object.keys(buf), live: Object.keys(live), ac: ac?.state, want: Object.values(FILE).flat().length });

@@ -11,7 +11,7 @@ const $ = s => document.querySelector(s), app = $("#panel"), park = $("#park"), 
 const inn = n => (n > 10 ? "十" + NUM[n - 11] : NUM[n - 1]) + "局", r5 = x => Math.round(x / 5) * 5;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, save = () => { try { localStorage.setItem(KEY, JSON.stringify(night)); } catch { /* 無痕模式存不了，照玩 */ } };
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-let night, teams, F, speed = 1, skipTo = false, sound = 2, paused = false, quit = false, call = false, calls = 0, asking = false, stat = new Map();
+let night, teams, F, speed = 1, skipTo = false, paused = false, quit = false, call = false, calls = 0, asking = false, stat = new Map();
 const CALLS = 3, wait = async ms => { await nap(ms); while (paused) await nap(80); };
 
 // ---------- 今晚的三場 ----------
@@ -42,7 +42,7 @@ function pregame() {
   ord(); app.scrollTop = 0;
   $("#ord").onclick = e => { const b = e.target.closest("button"); if (!b) return; const i = +b.dataset.i; if (sel < 0) sel = i; else { [me.lineup[sel], me.lineup[i]] = [me.lineup[i], me.lineup[sel]]; sel = -1; night.order = me.lineup.map(x => x.no); save(); } ord(); $(`#ord [data-i="${i}"]`).focus({ preventScroll: true }); };
   planOn(app);
-  $("#go").onclick = () => { snd.start(); snd.setMode(sound); snd.match(true); match(); };
+  $("#go").onclick = () => { snd.start(); snd.match(true); match(); };
 }
 
 // ---------- 比賽 ----------
@@ -71,7 +71,7 @@ function auto() {
 // ---------- 功能鍵 ----------
 $("#spd").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.v === "k") { skipTo = !skipTo; if (skipTo) F.stop?.(); } else { speed = +b.dataset.v; skipTo = false; } sync(); };
 let from = null; const close = () => { over.hidden = true; paused = false; from?.focus?.(); };
-function sheet(title, html, ok = "繼續比賽") { from = document.activeElement; paused = true; over.hidden = false; $("#ob").innerHTML = `<h2 id="ot">${title}</h2>${html}<button type="button" class="big" id="ok" style="margin-top:14px">${ok}</button>`; $("#ob").scrollTop = 0; $("#ok").onclick = close; $("#ok").focus({ preventScroll: true }); }
+function sheet(title, html, ok = "繼續比賽") { from = document.activeElement; paused = true; over.hidden = false; $("#ob").oninput = $("#ob").onchange = $("#ob").onclick = null; $("#ob").innerHTML = `<h2 id="ot">${title}</h2>${html}<button type="button" class="big" id="ok" style="margin-top:14px">${ok}</button>`; $("#ob").scrollTop = 0; $("#ok").onclick = close; $("#ok").focus({ preventScroll: true }); }
 over.onclick = e => { if (e.target === over) close(); }; addEventListener("keydown", e => { if (e.key === "Escape" && !over.hidden) close(); });
 $("#b-stop").onclick = () => { sheet("比賽暫停", `<p class="sub">${inn(g.inn)}${g.half ? "下" : "上"}，${sideName(0)} ${g.t[0].run} 比 ${g.t[1].run} ${sideName(1)}。你在${OFF() ? "進攻" : "防守"}。</p><button type="button" class="alt" id="again">放棄這場，回到賽前</button>`); let sure = false; $("#again").onclick = () => { if (!sure) { sure = true; $("#again").textContent = "再按一次就放棄，這場不算"; return; } quit = true; close(); F.stop?.(); ask4?.(0); }; };
 $("#b-call").onclick = () => { if (asking || call || calls >= CALLS) return; call = true; skipTo = false; sync(); };
@@ -82,7 +82,7 @@ $("#b-team").onclick = () => {
   const t = g.t[meNo], c = t.cur, today = b => { const x = stat.get(b.id); return x ? `${x[0]} 打數 ${x[1]} 安打` : "還沒打擊"; }, pr = (p, x) => `<div class="row"><span class="n no">${p.no}</span><span class="g">${p.name} <small>${x}</small></span></div>`;
   sheet("你的陣容", `<div class="hd"><h2>場上投手</h2></div>${pr(c.p, `已投 ${c.n} 球，失 ${c.r} 分`)}<div class="hd"><h2>打線</h2><span class="sub">深色是${OFF() ? "現在打擊" : "下一局先打"}</span></div>${t.order.map((b, i) => `<div class="row"${i === t.at ? ' style="background:var(--night);color:#fff;border-radius:7px"' : ""}><span class="n no">${i + 1}</span><span class="g">${b.name} <small${i === t.at ? ' style="color:#b8c6cf"' : ""}>${POSN[t.pos[i]]}，${today(b)}</small></span></div>`).join("")}<div class="hd"><h2>牛棚</h2></div>${t.pen.map(p => pr(p, `球威 ${r5(50 + stuff(p) * 10)} 控球 ${r5(p.ctl)}，${rest(p)}`)).join("")}<div class="hd"><h2>板凳</h2></div>${t.bench.map(b => pr(b, `${POSN[b.pos]}，打擊 ${r5(b.con)} 長打 ${r5(b.pow)}`)).join("") || '<p class="sub">板凳用完了</p>'}`);
 };
-$("#how").onclick = () => sheet("怎麼玩", `<dl><dt>你在進攻（紅色）</dt><dd>你的球員打擊。目標是讓跑者繞完四個壘包回到本壘得分。三人出局就換防守。</dd><dt>你在防守（深藍色）</dt><dd>你的投手投球。目標是抓到三個出局數，不讓對手得分。</dd><dt>關鍵時刻</dt><dd>比賽自動進行，遇到會影響勝負的一球才停下來問你。</dd><dt>下指令</dt><dd>不是關鍵時刻也想自己決定時按這個，下一球就會停。一場 ${CALLS} 次。</dd></dl><h2>進攻戰術</h2><dl>${["hit", "bunt", "squeeze", "hitrun"].map(k => `<dt>${NAME[k][0]}</dt><dd>${NAME[k][1]}。</dd>`).join("")}<dt>盜壘</dt><dd>跑者趁投手投球時衝向下一個壘包。失敗就出局。</dd><dt>代打</dt><dd>換板凳球員上來打。被換下的人不能再上場。</dd></dl><h2>防守戰術</h2><dl><dt>換投手</dt><dd>換上牛棚的投手。被換下的人不能再投，用過的人下一場會比較累。</dd><dt>${NAME.in[0]}</dt><dd>${NAME.in[1]}。</dd><dt>故意保送</dt><dd>直接讓強打者上一壘，改對付下一棒。</dd></dl><h2>數字怎麼看</h2><dl><dt>能力 20 到 80</dt><dd>50 是一軍平均，60 以上算強，40 以下算弱。</dd><dt>球威、控球</dt><dd>球威高，打者不容易打好。控球高，不容易保送。</dd><dt>雙殺</dt><dd>一球抓到兩個出局。進攻時要避免，防守時求之不得。</dd></dl>`, g && !g.over ? "繼續比賽" : "知道了");
+$("#how").onclick = () => sheet("怎麼玩", `<dl><dt>你在進攻（紅色）</dt><dd>你的球員打擊。目標是讓跑者繞完四個壘包回到本壘得分。三人出局就換防守。</dd><dt>你在防守（深藍色）</dt><dd>你的投手投球。目標是抓到三個出局數，不讓對手得分。</dd><dt>關鍵時刻</dt><dd>比賽自動進行，遇到會影響勝負的一球才停下來問你。</dd><dt>下指令</dt><dd>不是關鍵時刻也想自己決定時按這個，下一球就會停。一場 ${CALLS} 次。</dd></dl><h2>進攻戰術</h2><dl>${["hit", "bunt", "squeeze", "hitrun"].map(k => `<dt>${NAME[k][0]}</dt><dd>${NAME[k][1]}。</dd>`).join("")}<dt>盜壘</dt><dd>跑者趁投手投球時衝向下一個壘包。失敗就出局。</dd><dt>代打</dt><dd>換板凳球員上來打。被換下的人不能再上場。</dd></dl><h2>防守戰術</h2><dl><dt>換投手</dt><dd>換上牛棚的投手。被換下的人不能再投，用過的人下一場會比較累。</dd><dt>${NAME.in[0]}</dt><dd>${NAME.in[1]}。</dd><dt>故意保送</dt><dd>直接讓強打者上一壘，改對付下一棒。</dd></dl><h2>數字怎麼看</h2><dl><dt>能力 20 到 80</dt><dd>50 是一軍平均，60 以上算強，40 以下算弱。</dd><dt>球威、控球</dt><dd>球威高，打者不容易打好。控球高，不容易保送。</dd><dt>雙殺</dt><dd>一球抓到兩個出局。進攻時要避免，防守時求之不得。</dd></dl><h2>聲音來源</h2><p class="sub">錄音來自 Freesound：CGEffex、designerschoice、AshFox、edbles、InspectorJ（CC BY 授權，經過剪輯混音），以及 martinimeniscus、MPooman、Douglas711、fauxpress（CC0）。</p>`, g && !g.over ? "繼續比賽" : "知道了");
 
 // 總教練會怎麼選(時間到就用這個)
 function lean(cs, off) {
@@ -138,7 +138,7 @@ async function match() {
       { const g0 = g; g = before; const p1 = g.t[1 - h]; if (L.p !== pi.p) p1.cur = { ...g0.t[1 - h].used.at(-1) }; if (b !== b0) g.t[h].order[g.t[h].at] = b; scene({ in: L.def === "in" }); board(); if (quick) auto(); else auto(); g = g0; }
       F.size(); if (snap) { const opp = off ? { in: "內野趨前", walk: "故意保送" }[L.def] || (L.p !== pi.p ? "換投手" : "正常投") : { bunt: "短打", squeeze: "強迫取分", steal: "盜壘", hitrun: "打帶跑" }[L.off] || (b !== b0 ? "代打" : "正常打擊"); const mineT = pickd[0] === "change" || pickd[0] === "pinch" ? (pickd[0] === "change" ? "換投 " : "代打 ") + pickd[1].name : NAME[pickd[0]][0]; $("#top").innerHTML = `<p><b>你${off ? "進攻" : "防守"}：${mineT}</b></p><p>對手${off ? "防守" : "進攻"}：${opp}</p>`; await wait(still ? 300 : 900); }
       const out = ["GO", "FO", "LO", "PO", "K"].includes(L.ev) && !L.runs && !L.dp;
-      if (!still || snap) await F.play(a, () => paused ? 0 : snap ? 1.3 : speed * (out ? 4.2 : 2.6), quick, () => { $("#top").innerHTML = ""; if (["K", "BB", "IBB", "CS", "WP", "SQX", "HBP"].includes(L.ev)) snd.mitt(); else snd.bat(a.bunt || L.ev === "SH" ? "bunt" : L.ev === "HR" || L.ty === 1 || L.ev === "2B" || L.ev === "3B" ? "bat1" : "bat2"); if (L.ty === 2 && (snap || L.ev === "HR")) snd.crowd("rise", L.ev === "HR" ? 1 : .7); }, () => { if (!snap && !hot && speed > 1) return; const big = snap || L.ev === "HR" || L.runs; if (a.good > 0) { if (off && L.runs) { snd.play("score"); snd.crowd("cheer"); } else snd.crowd(big && !off ? "cheer" : "clap", big ? .75 : .5); } else if (a.good < 0 && big) { snd.crowd("groan", L.runs ? 1 : .7); if (L.runs) snd.play("bad"); } });
+      if (!still || snap) await F.play(a, () => paused ? 0 : snap ? 1.3 : speed * (out ? 4.2 : 2.6), quick, () => { $("#top").innerHTML = ""; const vol = Math.min(1, 1.15 - speed * .15); if (!["K", "BB", "IBB", "CS", "WP", "SQX", "HBP"].includes(L.ev)) { if (a.bunt || L.ev === "SH") snd.tap(.5); else if (L.ev === "PO" || L.ty === 0 && L.ev !== "1B") snd.bat(.55 * vol); else snd.bat(L.ev === "HR" ? 1 : .8 * vol); } if (L.ty === 2 && (snap || L.ev === "HR")) snd.crowd("rise", L.ev === "HR" ? 1 : .7); }, () => { if (!snap && !hot && speed > 1) return; const big = snap || L.ev === "HR" || L.runs; if (a.good > 0) { if (off && L.runs) { snd.play("score"); snd.crowd("cheer"); } else snd.crowd(big && !off ? "cheer" : "clap", big ? .75 : .5); } else if (a.good < 0 && big) { snd.crowd("groan", L.runs ? 1 : .7); if (L.runs) snd.play("bad"); } }, k => snd[k](k === "mitt" ? .9 : .7));
       else await wait(260 / speed);
       F.draw(9); if (snap) snd.theme(null);
     }
@@ -174,8 +174,15 @@ function summary() {
 }
 
 // ---------- 開始 ----------
-const sndLab = () => { $("#snd").textContent = ["靜音", "只有音效", "聲音全開"][sound]; $("#snd").setAttribute("aria-pressed", sound > 0); };
-$("#snd").onclick = () => { sound = (sound + 2) % 3; try { localStorage["mgr-try-snd"] = sound; } catch {} sndLab(); snd.start(); snd.setMode(sound); };
-try { const v = localStorage["mgr-try-snd"]; if (v) sound = +v; } catch {} sndLab();
+const sndLab = () => { const o = snd.get().off || !snd.get("all"); $("#snd").textContent = o ? "靜音中" : "聲音"; $("#snd").setAttribute("aria-pressed", !o); };
+$("#snd").onclick = () => {
+  snd.start(); const row = ([k, n, d]) => `<div class="vol"><div><label for="v-${k}">${n}</label><small>${d}</small></div><input type="range" id="v-${k}" data-k="${k}" min="0" max="100" step="5"><output></output>${k === "all" ? "" : `<button type="button" data-t="${k}" aria-label="試聽${n}">試聽</button>`}</div>`;
+  sheet("聲音設定", `<div class="seg" role="group" aria-label="快速設定">${Object.keys(snd.PRESETS).map(n => `<button type="button" data-p="${n}">${n}</button>`).join("")}<button type="button" data-p="" id="mute">靜音</button></div>${row(["all", "總音量", "全部一起調"])}${snd.GROUPS.map(([t, r]) => `<h2>${t}</h2>${r.map(row).join("")}`).join("")}`, g && !g.over ? "繼續比賽" : "完成");
+  const box = $("#ob"), show = () => { const v = snd.get(); box.querySelectorAll(".vol").forEach(e => { const i = e.querySelector("input"), x = v[i.dataset.k]; i.value = x; i.style.setProperty("--v", x + "%"); e.querySelector("output").textContent = x ? x : "關"; }); box.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", b.id ? v.off : !v.off && Object.entries(snd.PRESETS[b.dataset.p]).every(([k, x]) => v[k] === x))); sndLab(); };
+  box.oninput = e => { const k = e.target.dataset.k; if (k && e.target.type === "range") { snd.put(k, +e.target.value); show(); } };
+  box.onchange = e => { const k = e.target.dataset.k; if (k && e.target.type === "range") snd.test(k); };
+  box.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.t) snd.test(b.dataset.t); else if (b.id === "mute") { snd.mute(!snd.get().off); show(); } else if (b.dataset.p) { snd.preset(b.dataset.p); show(); } }; show();
+};
+sndLab();
 const img = new Image(); img.onload = () => { F = field($("#cv"), img); const o = load(); tonight(o && o.seed && o.game < 3 ? o : null); F.size(); new ResizeObserver(() => F.size()).observe(park); pregame(); window.__try = { get g() { return g; }, pick: i => ask4?.(i), F }; }; img.onerror = () => { app.innerHTML = '<p class="load">球場圖片沒有載入成功，請重新整理。</p>'; }; img.src = "park.webp";
 document.fonts?.load?.("600 20px Num").catch(() => {});

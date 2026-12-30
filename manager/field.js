@@ -63,10 +63,10 @@ export function field(cv, img) {
     size, setKit(s) { kit = s; idle = men(s); if (!cur) draw(); }, draw,
     look(v) { view = v; draw(); }, say(t, col) { big = t; tint = col || "#fff"; draw(9); },
     // 播一個打席。a = { ev, ty, to, dp, home, runs, moves:[{from,to,out}], text, steal, bunt, rnd }
-    play(a, speed, quick, onHit, onTell) {
-      cancelAnimationFrame(raf); const an = plan(a, kit, men(kit), quick), t0 = performance.now(); let hit = false, told = false; big = a.text; tint = a.good > 0 ? "#ffd766" : a.good < 0 ? "#ffb09a" : "#fff"; cur = an;
+    play(a, speed, quick, onHit, onTell, onGrab) {
+      cancelAnimationFrame(raf); const an = plan(a, kit, men(kit), quick), t0 = performance.now(); let hit = false, told = false, gi = 0; big = a.text; tint = a.good > 0 ? "#ffd766" : a.good < 0 ? "#ffb09a" : "#fff"; cur = an;
       return new Promise(ok => { let off = quick ? an.tc - .25 : 0, last = t0, t = off, hid = false; api.stop = () => { hid = true; };
-        const f = now => { t += Math.min(.1, (now - last) / 1000) * (typeof speed === "function" ? speed() : speed); last = now; if (!hit && t >= an.tc) { hit = true; onHit?.(a); } if (!told && t >= an.tell) { told = true; onTell?.(a); }
+        const f = now => { t += Math.min(.1, (now - last) / 1000) * (typeof speed === "function" ? speed() : speed); last = now; if (!hit && t >= an.tc) { hit = true; onHit?.(a); } if (!told && t >= an.tell) { told = true; onTell?.(a); } while (gi < an.grabs.length && t >= an.grabs[gi][0]) onGrab?.(an.grabs[gi++][1]);
           view = an.cam(t, quick); if (t >= an.end || hid) { cur = null; api.stop = null; ok(); return; } draw(t); raf = requestAnimationFrame(f); };
         raf = requestAnimationFrame(f); });
     },
@@ -78,12 +78,12 @@ export function field(cv, img) {
 // 把打席結果變成時間軸(秒)
 function plan(a, s, base, quick) {
   const tr = .95, tc = 1.42, R = a.rnd, V = 7.4, by = Object.fromEntries(base.map(m => [m.k, m])), hitEv = ["1B", "2B", "3B"].includes(a.ev), bip = hitEv || ["HR", "GO", "LO", "FO", "PO", "E", "SH"].includes(a.ev) || a.ev === "SQX" && 0;
-  const pts = [], go = {}, act = {}; let end = tc + 1.1, tell = tc + .3; const hand = [s.thr === "L" ? -.6 : .6, 2.1, -17.2];
+  const grabs = [], pts = [], go = {}, act = {}; let end = tc + 1.1, tell = tc + .3; const hand = [s.thr === "L" ? -.6 : .6, 2.1, -17.2];
   pts.push([tr, ...hand], [tc, a.ev === "HBP" ? by.b.x * .7 : a.ev === "BB" || a.ev === "IBB" ? (R - .5) * 2.2 : (R - .5) * .5, a.ev === "BB" ? .6 : 1.15, 0]);
-  if (!bip) pts.push([tc + .1, 0, 1, 1.4]);
+  if (!bip) { pts.push([tc + .1, 0, 1, 1.4]); if (a.ev !== "HBP") grabs.push([tc + .08, "mitt"]); }
   const fielder = (k, x, z, t0, t1, pose) => { go[k] = [[0, by[k].x, by[k].z], [t0, by[k].x, by[k].z], [t1, x, z]]; act[k] = [t1, pose]; };
   const arc = (t0, t1, p, q, h) => { for (let i = 1; i <= 14; i++) { const u = i / 14; pts.push([t0 + (t1 - t0) * u, p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u + h * 4 * u * (1 - u), p[2] + (q[2] - p[2]) * u]); } };
-  const toss = (t0, k, bi) => { const p = pts[pts.length - 1], [bx, bz] = BASE[bi], d = Math.hypot(p[1] - bx, p[3] - bz), t1 = t0 + Math.max(.3, d / 34); fielder(k, bx, bz - (bi ? -.4 : -.5), tc + .2, Math.min(t1, tc + 1.6), "catch"); arc(t0, t1, [p[1], 1.6, p[3]], [bx, 1.6, bz], d * .025); return t1; };
+  const toss = (t0, k, bi) => { const p = pts[pts.length - 1], [bx, bz] = BASE[bi], d = Math.hypot(p[1] - bx, p[3] - bz), t1 = t0 + Math.max(.3, d / 34); fielder(k, bx, bz - (bi ? -.4 : -.5), tc + .2, Math.min(t1, tc + 1.6), "catch"); arc(t0, t1, [p[1], 1.6, p[3]], [bx, 1.6, bz], d * .025); grabs.push([t1, "glove"]); return t1; };
   const H0 = [0, 1.1, 0]; let run0 = tc + .12;
   if (bip) {
     let to = a.to || (R < .5 ? 5 : 1), [fx, fz] = SPOT[to], of = to > 6; const j = (R - .5) * 2;
@@ -98,7 +98,7 @@ function plan(a, s, base, quick) {
       const t1 = tc + (a.bunt ? 1.3 : .95); arc(tc, t1, H0, [fx, .3, fz], .5); fielder("f" + to, fx, fz + .3, tc + .1, t1, "scoop"); tell = t1 + .5;
       if (a.ev === "E" && !a.bunt) { arc(t1, t1 + .5, [fx, .3, fz], [fx + 2.5, .15, fz - 2], .5); end = t1 + 2.4; tell = t1 + .1; }
       else { act["f" + to].push(t1 + .3); const cover = to === 3 || to === 1 && R < .1 ? "f1" : "f3"; let t = t1 + .45; if (a.home) { t = toss(t, "f2", 0); } else { if (a.dp || a.force) t = toss(t, to === 4 || to === 3 ? "f6" : "f4", 2) + .28; if (!a.force) t = toss(t, cover, 1); } end = t + .9; tell = t; if (a.outBy) a.outBy(t); }
-    } else { const h = { LO: 3, FO: 13, PO: 11 }[a.ev], tl = tc + { LO: .95, FO: 3.1, PO: 2.9 }[a.ev]; fx += j * (of ? 9 : 3); fz *= of ? .98 + R * .1 : 1.02; arc(tc, tl, H0, [fx, 2.6, fz], h); fielder("f" + to, fx, fz, tc + .25, tl - .15, "catch"); tell = tl; end = tl + 1.1; if (a.moves.some(m => m.from && m.to > m.from && !m.out)) { run0 = tl; toss(tl + .4, "f2", 0); end = tl + 2.6; } }
+    } else { const h = { LO: 3, FO: 13, PO: 11 }[a.ev], tl = tc + { LO: .95, FO: 3.1, PO: 2.9 }[a.ev]; fx += j * (of ? 9 : 3); fz *= of ? .98 + R * .1 : 1.02; arc(tc, tl, H0, [fx, 2.6, fz], h); fielder("f" + to, fx, fz, tc + .25, tl - .15, "catch"); tell = tl; grabs.push([tl, "glove"]); end = tl + 1.1; if (a.moves.some(m => m.from && m.to > m.from && !m.out)) { run0 = tl; toss(tl + .4, "f2", 0); end = tl + 2.6; } }
   }
   if (a.ev === "BB" || a.ev === "HBP" || a.ev === "IBB") end = tc + 2.6;
   const mv = {}; for (const m of a.moves) {
@@ -108,7 +108,7 @@ function plan(a, s, base, quick) {
   const at = (w, t) => { for (let i = 1; i < w.length; i++) if (t < w[i][0]) { const p = w[i - 1], q = w[i], u = cl((t - p[0]) / (q[0] - p[0] || 1)); return [p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u, q[1] - p[1], q[2] - p[2]]; } const l = w[w.length - 1]; return [l[1], l[2], 0, 0]; };
   const lastHit = tc; pts.sort((p, q) => p[0] - q[0]);
   return {
-    tc, end, tell,
+    tc, end, tell, grabs: grabs.sort((p, q) => p[0] - q[0]),
     ball(t) { if (t < tr || t > end) return null; for (let i = 1; i < pts.length; i++) if (t < pts[i][0]) { const p = pts[i - 1], q = pts[i], u = (t - p[0]) / (q[0] - p[0] || 1); return [1, 2, 3].map(k => p[k] + (q[k] - p[k]) * u); } const l = pts[pts.length - 1]; return a.ev === "HR" ? null : l.slice(1); },
     men(t) {
       return base.map(m => {
