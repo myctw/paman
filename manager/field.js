@@ -27,7 +27,7 @@ const seq = (list, t) => { for (let i = 1; i < list.length; i++) if (t <= list[i
 const running = q => { const a = Math.sin(q), c = Math.cos(q), leg = (s, b) => ({ k: [.1 * b, .52 + .14 * Math.max(0, s), .36 * s + .06], f: [.1 * b, .12 + .42 * Math.max(0, -Math.cos(q + (b < 0 ? 0 : Math.PI))) * .7, .5 * s - .16] }), L = leg(a, -1), R = leg(-a, 1); return { h: .9 + .04 * Math.abs(c), l: .3, k: [L.k, R.k], f: [L.f, R.f], e: [[-.3, 1.12, .1 - .3 * a], [.3, 1.12, .1 + .3 * a]], d: [[-.2, 1.12, .32 - .42 * a], [.2, 1.12, .32 + .42 * a]] }; };
 
 export function field(cv, img) {
-  const c = cv.getContext("2d"); let kit = null, idle = [], view = { x: W / 2, y: 545, z: 1 }, raf = 0, cur = null, big = null;
+  const c = cv.getContext("2d"); let kit = null, idle = [], view = { x: W / 2, y: 545, z: 1 }, raf = 0, cur = null, big = null, tint = "#fff";
   const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); if (!r.width) return; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); draw(); };
   function bone(a, b, w1, col, hi) { const p = proj(...a), q = proj(...b), s = (p[2] + q[2]) / 2; c.lineWidth = Math.max(.8, w1 * 2 * s); c.strokeStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); if (hi && c.lineWidth > 2) { const o = c.lineWidth * .22; c.lineWidth *= .4; c.strokeStyle = hi; c.beginPath(); c.moveTo(p[0] - o, p[1] - o * .5); c.lineTo(q[0] - o, q[1] - o * .5); c.stroke(); } }
   function man(m) {
@@ -48,7 +48,7 @@ export function field(cv, img) {
     c.setTransform(z, 0, 0, z, w / 2 - x * z, h / 2 - y * z); c.drawImage(img, 0, 0, W, H); if (!kit) return;
     const ms = (cur ? cur.men(t) : idle).sort((a, b) => a.z - b.z); for (const m of ms) { m.zoom = z; man(m); }
     if (cur) { const b = cur.ball(t); if (b) { const s = proj(b[0], 0, b[2]), p = proj(...b), tr = [1, 2, 3, 4].map(i => cur.ball(t - i * .035)).filter(Boolean); if (b[2] > -125) { c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(s[0], s[1], .2 * s[2], .09 * s[2], 0, 0, 7); c.fill(); } tr.forEach((q, i) => { const g = proj(...q); c.fillStyle = `rgba(255,255,255,${.34 - i * .07})`; c.beginPath(); c.arc(g[0], g[1], .15 * g[2], 0, 7); c.fill(); }); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], Math.max(2.2, .17 * p[2]), 0, 7); c.fill(); } }
-    if (big) { c.setTransform(1, 0, 0, 1, 0, 0); const f = w * (big.length > 6 ? .085 : .115), a = cl((t - (cur?.tell ?? 0)) / .12); if (!cur || t >= cur.tell) { c.globalAlpha = a; c.font = `900 ${f}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = f * .2; c.strokeStyle = "#0f2233"; c.strokeText(big, w / 2, h * .93); c.fillStyle = "#fff"; c.fillText(big, w / 2, h * .93); c.globalAlpha = 1; } }
+    if (big) { c.setTransform(1, 0, 0, 1, 0, 0); const f = w * (big.length > 6 ? .085 : .115), a = cl((t - (cur?.tell ?? 0)) / .12); if (!cur || t >= cur.tell) { c.globalAlpha = a; c.font = `900 ${f}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = f * .2; c.strokeStyle = "#0f2233"; c.strokeText(big, w / 2, h * .93); c.fillStyle = tint; c.fillText(big, w / 2, h * .93); c.globalAlpha = 1; } }
   }
   const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   // s = { def:守備隊色, off:攻擊隊色, bats, thr, no, on:[壘上打者或 null], in:趨前 }
@@ -61,10 +61,10 @@ export function field(cv, img) {
   }
   const api = {
     size, setKit(s) { kit = s; idle = men(s); if (!cur) draw(); }, draw,
-    look(v) { view = v; draw(); }, say(t) { big = t; draw(9); },
+    look(v) { view = v; draw(); }, say(t, col) { big = t; tint = col || "#fff"; draw(9); },
     // 播一個打席。a = { ev, ty, to, dp, home, runs, moves:[{from,to,out}], text, steal, bunt, rnd }
     play(a, speed, quick, onHit) {
-      cancelAnimationFrame(raf); const an = plan(a, kit, men(kit), quick), t0 = performance.now(); let hit = false; big = a.text; cur = an;
+      cancelAnimationFrame(raf); const an = plan(a, kit, men(kit), quick), t0 = performance.now(); let hit = false; big = a.text; tint = a.good > 0 ? "#ffd766" : a.good < 0 ? "#ffb09a" : "#fff"; cur = an;
       return new Promise(ok => { let off = quick ? an.tc - .25 : 0, last = t0, t = off, hid = false; api.stop = () => { hid = true; };
         const f = now => { t += Math.min(.1, (now - last) / 1000) * (typeof speed === "function" ? speed() : speed); last = now; if (!hit && t >= an.tc) { hit = true; onHit?.(a); }
           view = an.cam(t, quick); if (t >= an.end || hid) { cur = null; api.stop = null; ok(); return; } draw(t); raf = requestAnimationFrame(f); };

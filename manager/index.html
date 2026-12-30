@@ -10,8 +10,14 @@
 </head>
 <body>
 <main id="app">
-  <header id="park"><canvas id="cv" role="img" aria-label="棒球場"></canvas><div id="score" hidden></div><button id="snd" type="button" aria-pressed="true">聲音</button><div id="top"></div></header>
-  <section id="panel" aria-live="polite"><p class="load">球場準備中…</p></section>
+  <header id="park"><canvas id="cv" role="img" aria-label="棒球場"></canvas><div id="score" hidden></div><div id="tool"><button id="how" type="button">說明</button><button id="snd" type="button" aria-pressed="true">聲音</button></div><div id="top"></div></header>
+  <div id="side" hidden></div>
+  <section id="panel"><p class="load">球場準備中…</p></section>
+  <nav id="bar" hidden aria-label="比賽功能">
+    <div class="seg" id="spd" role="group" aria-label="速度"><button type="button" data-v="1">一般</button><button type="button" data-v="2.5">快轉</button><button type="button" data-v="k">跳到關鍵時刻</button></div>
+    <div class="fn"><button type="button" id="b-stop">暫停</button><button type="button" id="b-call">下指令</button><button type="button" id="b-team">陣容</button><button type="button" id="b-plan">方針</button></div>
+  </nav>
+  <div id="over" hidden role="dialog" aria-modal="true" aria-labelledby="ot"><div id="ob"></div></div>
 </main>
 <script type="module" src="play.js"></script>
 </body>
