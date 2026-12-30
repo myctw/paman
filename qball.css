@@ -196,8 +196,6 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .mb-st { right: 34px; bottom: 154px; width: 92px; height: 56px; border-radius: 17px; background: #fff; font-size: 19px; }
 .mb-bt { right: 140px; bottom: 112px; width: 88px; height: 52px; border-radius: 17px; background: #fff; font-size: 19px; }
 .mb-au { bottom: 218px; } .mb-in { right: 146px; bottom: 184px; width: 124px; height: 54px; border-radius: 17px; background: #fff; font-size: 18px; } .mb-in.on { background: #8fe3a0; }
-.mb-fp { right: 166px; bottom: 246px; width: 118px; height: 54px; border-radius: 17px; background: #ff7a5c; font-size: 18px; } .mb-fp.on { background: var(--gold); font-size: 22px; }
-.mgu .mt.on { background: var(--gold); } .bpm .mgu { left: 204px; bottom: 64px; grid-template-columns: auto auto; }   /* 打擊練習:左上是統計,猜球改放圓盤右邊 */ .mpick.mgu[hidden] { display: none; }
 .mb-st.on, .mb-bt.on { background: #8fe3a0; } .mb-st.long { width: 118px; right: 21px; font-size: 18px; }
 .mb-st.warn, .mt.warn { background: #ff9a88; animation: warn 1s ease-in-out infinite; } @keyframes warn { 50% { background: #ffd84d; } }
 @media (prefers-reduced-motion: reduce) { .mb-st.warn, .mt.warn { animation: none; } }
