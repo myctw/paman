@@ -32,6 +32,27 @@ export const eye = (S, p) => val(p) + err(S, p, 11) * .6 + (p.age < 27 ? Math.ma
 export const tier = (S, p) => TIER.find(t => val(p) + err(S, p, 11) * .6 >= t[0])[1];
 export const hope = (S, p) => { const g = p.age >= 27 ? 0 : p.gr + err(S, p, 12) * .7; return p.age >= 32 ? "開始下滑" : p.age >= 27 ? "巔峰期" : g > 11 ? "潛力極高" : g > 7 ? "潛力看好" : g > 3 ? "還會進步" : "接近上限"; };
 
+// ---------- 經營者(玩家本人)的能力:只影響經營,不影響場上 ----------
+export const AB = { talk: "口才", run: "管理", deal: "政商" }, MAXSUM = 22;
+export const BIO = { sales: ["業務高手", "先賺錢、蓋設施", [6, 3, 3]], coach: ["教練出身", "養年輕球員", [3, 6, 3]], agent: ["球員經紀人", "靠交易和簽約補強", [3, 3, 6]], fresh: ["全能新人", "還不確定玩法", [4, 4, 4]], own: ["自己分配", "每項 2 到 6 級", [4, 4, 4]] };
+export const PERK = { talk: { 4: "談贊助時可以要求加價，每季一次", 7: "可以請董事會追加預算，每季一次", 10: "每個廣告位置多一家廠商可選" }, run: { 4: "多 1 個培養名額", 7: "可以讓全隊放鬆，疲勞減半，每季一次", 10: "31 歲以上球員退步較慢" }, deal: { 4: "每天多觀察 1 人", 7: "球探每次多帶回 1 人", 10: "交易被拒時，對方直接說缺什麼" } };
+export const lv = (S, k) => S.boss?.a[k] || 1, up1 = (S, k, x) => 1 + (lv(S, k) - 1) * x;      // 每級加成,從 1 級之後算
+export const FX = { talk: [["贊助金額", .02], ["主題日人潮", .03]], run: [["培養進步機率", .03], ["疲勞恢復", .02], ["士氣下滑", -.03]], deal: [["交易時對方的要求", -.008], ["簽約出價說服力", .005], ["球探出門時間", -.03], ["球場升級費用", -.015]] };
+export const odds2 = (S, k) => Math.min(.9, .4 + (lv(S, k) - 1) * .04);                         // 說服成功率
+export const setBoss = (S, bio, a) => { S.boss = { bio, a: { talk: a[0], run: a[1], deal: a[2] }, xp: { talk: 0, run: 0, deal: 0 }, day: -1, got: {}, use: {} }; S.look += lv(S, "deal") >= 4 ? 1 : 0; };
+export const okBoss = a => a.length === 3 && a.every(x => Number.isInteger(x) && x >= 2 && x <= 6) && a[0] + a[1] + a[2] === 12;
+export const need = n => 10 + n * 5;
+const DAYXP = 6;                                                                               // 每個比賽日每項最多拿到的經驗
+export function learn(S, k, n) {
+  const b = S.boss; if (!b || b.a[k] >= 10 || b.a.talk + b.a.run + b.a.deal >= MAXSUM) return; const d = S.season * 100 + S.day + (S.phase === "off" ? 50 : 0); if (b.day !== d) { b.day = d; b.got = {}; } n = Math.min(n, DAYXP - (b.got[k] || 0)); if (n <= 0) return; b.got[k] = (b.got[k] || 0) + n; b.xp[k] += n;
+  if (b.xp[k] >= need(b.a[k])) { b.xp[k] -= need(b.a[k]); b.a[k]++; const t = `${AB[k]}升到 ${b.a[k]} 級`; (b.up ||= []).push(t + (PERK[k][b.a[k]] ? "，" + PERK[k][b.a[k]] : "")); say(S, `你的${t}`, 1); }
+}
+export function shift(S, from, to) { const b = S.boss; if (S.phase !== "off" || b.mv === S.season) return "每年休季只能調整一次"; if (from === to || b.a[from] <= 1 || b.a[to] >= 10) return "這樣不能調整"; b.a[from]--; b.a[to]++; b.xp[from] = b.xp[to] = 0; b.mv = S.season; return ""; }
+export const can1 = (S, k) => S.phase === "season" && S.boss?.use[k] !== S.season && lv(S, k === "relax" ? "run" : "talk") >= (k === "raise" ? 4 : 7);
+export function relax(S) { if (!can1(S, "relax")) return "這季用過了"; S.boss.use.relax = S.season; for (const id of S.club[0].ids) { S.P[id].fat *= .5; S.P[id].load *= .5; } return ""; }
+export function budget(S) { if (!can1(S, "budget")) return "這季用過了"; S.boss.use.budget = S.season; const ok = rnd(S)() < odds2(S, "talk"); learn(S, "talk", ok ? 3 : 1); if (ok) put(S, "bonus", 1500); else S.board = cl(S.board - 3, 0, 100); return ok ? "董事會同意了，追加 1,500 萬。" : "董事會沒有同意，對你的信任少了一點。"; }
+export const looks = S => 5 + S.fac.scout + (lv(S, "deal") >= 4 ? 1 : 0);
+
 // ---------- 產生球員 ----------
 function mk(S, R, o) {
   const p = o.t === "P" ? pitcher(R, o.role === "SP", o.d) : hitter(R, o.pos, o.d); p.id = S.nid++; p.t = o.t || "B"; if (o.role) p.role = o.role;
@@ -145,7 +166,7 @@ export const rivals = () => [120 - 10, 120 - 9].map(i => sched()[i].find(m => m.
 export const table = S => S.club.map((c, i) => ({ i, c, p: c.w + c.l ? c.w / (c.w + c.l) : 0 })).sort((a, b) => b.p - a.p || (b.c.rs - b.c.ra) - (a.c.rs - a.c.ra));
 export const rank = (S, i = 0) => table(S).findIndex(x => x.i === i) + 1;
 export function open(S) {   // 開季
-  S.mail = []; S.phase = "season"; S.look = 5 + S.fac.scout; S.day = 0; S.gi = 0; S.today = []; S.po = null; S.themes = 0; S.theme = null; S.books = {}; S.ledger = [];
+  S.mail = []; S.phase = "season"; S.look = looks(S); S.day = 0; S.gi = 0; S.today = []; S.po = null; S.themes = 0; S.theme = null; S.books = {}; S.ledger = [];
   for (const c of S.club) Object.assign(c, { w: 0, l: 0, d: 0, rs: 0, ra: 0, run: 0, l10: [] }); for (const id in S.P) { const p = S.P[id]; p.st = p.ps = null; p.fat = p.load = p.inj = 0; }
   const str = S.club.map((c, i) => [i, power(S, i)]).sort((a, b) => b[1] - a[1]).findIndex(x => !x[0]) + 1, goal = str <= 4 ? 4 : str <= 8 ? 6 : 9; S.goals = [{ k: "rank", n: goal, t: goal === 4 ? "打進季後賽（前 4 名）" : `例行賽至少第 ${goal} 名`, pay: 2500 }, { k: "att", n: Math.round((6200 + S.fac.seat * 900 + S.stage * 1200) / 100) * 100, t: "主場平均進場人數", pay: 1200 }, { k: "young", n: 3, t: "三名 24 歲以下球員各出賽 30 場", pay: 1200 }];
   offers(S); say(S, `第 ${S.season} 季開打，專家預測${S.club[0].name}第 ${str} 名`, 1);
@@ -158,12 +179,13 @@ export function result(S, i, g, x) {   // 你的第 i 場打完(i 從 0)
 function rest12(S, i) { for (const [h, a] of sched()[S.day * PER + i]) if (h && a) { const { g, x } = simGame(S, a, h, (S.seed ^ (S.season * 1e6 + S.day * 100 + i * 12 + h)) >>> 0); settle(S, a, h, g, x); } }
 export function quick(S) { const i = S.today.length, m = tonight(S)[i], { g, x } = simGame(S, m.away, m.home, Math.floor(rnd(S)() * 1e9)); return result(S, i, g, x); }
 
+const soft = (S, d) => d < 0 ? d * up1(S, "run", -.03) : d;   // 管理好,士氣掉得慢
 export function endDay(S) {   // 三場打完,進下一個比賽日
   const R = rnd(S), rep = { w: 0, l: 0, up: [], back: [], money: money(S) }; for (const r of S.today) r.mine > r.his ? rep.w++ : r.mine < r.his ? rep.l++ : 0;
-  S.club.forEach((c, ci) => { for (const id of c.ids) { const p = S.P[id], me = !ci; if (p.inj && --p.inj <= 0) { p.inj = 0; if (me) { rep.back.push(id); say(S, `${p.name}傷癒，可以上場了`); } } p.fat = cl(p.fat - (c.top.includes(id) ? 5 : 14) - (me ? S.fac.med * .7 : 1), 0, 100); if (p.gr > 0 && p.age < 27 && R() < .035) grow(S, p, pick(R, isP(p) ? PK : BK), 1, me ? rep : null);
-    if (me) p.mood = cl(p.mood + (60 - p.mood) * .04 + (rep.w - rep.l) * .8 + (c.top.includes(id) ? .2 : val(p) > 50 ? -1.2 : 0), 0, 100); } if (ci) { if (R() < .12) tidy(S, ci); if (S.day % 4 === 3) arrange(S, ci); } });
-  for (const t of S.train) { const p = S.P[t.id]; if (!p || p.inj) continue; const k = .085 + S.fac.train * .018; if (R() < (p.age < 27 ? k * 1.5 : p.age < 32 ? k * .7 : k * .35)) grow(S, p, t.key, 1, rep, p.age >= 27); }
-  S.look = 5 + S.fac.scout; if (S.theme?.day === S.day) S.theme = null; S.day++; S.today = []; mail(S, R); if (S.day === DEADLINE) say(S, "交易截止了，今年不能再交易", 1); if (S.club[0].run >= 5) say(S, `${S.club[0].name}${S.club[0].run} 連勝！`, 1);
+  S.club.forEach((c, ci) => { for (const id of c.ids) { const p = S.P[id], me = !ci; if (p.inj && --p.inj <= 0) { p.inj = 0; if (me) { rep.back.push(id); say(S, `${p.name}傷癒，可以上場了`); } } p.fat = cl(p.fat - ((c.top.includes(id) ? 5 : 14) + (me ? S.fac.med * .7 : 1)) * (me ? up1(S, "run", .02) : 1), 0, 100); if (p.gr > 0 && p.age < 27 && R() < .035) grow(S, p, pick(R, isP(p) ? PK : BK), 1, me ? rep : null);
+    if (me) p.mood = cl(p.mood + soft(S, (60 - p.mood) * .04 + (rep.w - rep.l) * .8 + (c.top.includes(id) ? .2 : val(p) > 50 ? -1.2 : 0)), 0, 100); } if (ci) { if (R() < .12) tidy(S, ci); if (S.day % 4 === 3) arrange(S, ci); } });
+  for (const t of S.train) { const p = S.P[t.id]; if (!p || p.inj) continue; const k = (.085 + S.fac.train * .018) * up1(S, "run", .03); if (R() < (p.age < 27 ? k * 1.5 : p.age < 32 ? k * .7 : k * .35)) grow(S, p, t.key, 1, rep, p.age >= 27); }
+  learn(S, "run", rep.up.length * 1.5); S.look = looks(S); if (S.theme?.day === S.day) S.theme = null; S.day++; S.today = []; mail(S, R); if (S.day === DEADLINE) say(S, "交易截止了，今年不能再交易", 1); if (S.club[0].run >= 5) say(S, `${S.club[0].name}${S.club[0].run} 連勝！`, 1);
   if (S.day >= DAYS) playoff(S); return rep;
 }
 function grow(S, p, k, n, rep, old) { if (!old) { if (p.gr <= 0) return; p.gr -= n * .5; } if (get(p, k) >= 78) return; bump(p, k, n); rep?.up.push([p.id, k]); }
@@ -177,7 +199,7 @@ export const THEMES = [["童樂日", "家庭客變多", 1.18, 1.1, 60], ["復古
 export const DECK = [["外包", "廠商承包，每位觀眾分 70 元，不會虧"], ["直營", "每位觀眾約賺 190 元，但每場固定成本 70 萬"]];
 export function crowd(S, foe, R = null) {
   const c = S.club[0], o = S.club[foe], w = c.w + c.l ? (c.w + 8) / (c.w + c.l + 16) : .5, stars = c.top.filter(id => val(S.P[id]) >= 60).length, th = S.theme?.day === S.day ? THEMES[S.theme.k] : null, tired = th && S.themes > 4 ? 1 - (S.themes - 4) * .06 : 1;
-  const d = (2600 + c.fan * 92 + (w - .5) * 9000 + stars * 230 + (o.fan - 45) * 30 + (rivals().includes(foe) ? 1500 : 0)) * Math.exp(-(S.price - 350) / 390) * (th ? 1 + (th[2] - 1) * tired : 1) * (R ? 1 + nm(R) * .09 : 1); return Math.round(cl(d, 900, seats(S)));
+  const d = (2600 + c.fan * 92 + (w - .5) * 9000 + stars * 230 + (o.fan - 45) * 30 + (rivals().includes(foe) ? 1500 : 0)) * Math.exp(-(S.price - 350) / 390) * (th ? 1 + (th[2] - 1) * tired * up1(S, "talk", .03) : 1) * (R ? 1 + nm(R) * .09 : 1); return Math.round(cl(d, 900, seats(S)));
 }
 function homeGame(S, foe) {
   const R = rnd(S), n = crowd(S, foe, R), th = S.theme?.day === S.day ? THEMES[S.theme.k] : null, st = S.stage, tix = n * S.price / 1e4, food = S.conc ? n * 190 / 1e4 - 70 : n * 70 / 1e4, f = food * [.75, 1, 1.15][st], goods = n * (55 + S.club[0].fan * .35) / 1e4 * (th ? th[3] : 1), cost = (th ? th[4] : 0) + [38, 26, 34][st]; put(S, "tix", tix); put(S, "food", f); put(S, "goods", goods); put(S, "game", -cost); if (th) S.club[0].fan = cl(S.club[0].fan + .5, 10, 98); if (S.price > 450) S.club[0].fan = cl(S.club[0].fan - .12, 10, 98);
@@ -192,26 +214,30 @@ function money(S) {   // 每個比賽日結帳
   const loc = ["tix", "food", "goods", "spon", "event"].reduce((a, k) => a + Math.max(0, inc[k] || S.led?.[k] || 0), 0); put(S, "share", 250 - loc * .3); put(S, "tv", 190); put(S, "pay", -payroll(S) / DAYS); put(S, "staff", -165); put(S, "keep", -Object.values(S.fac).reduce((a, x) => a + x * (4 + x * 2), 0) - S.stage * 22);
   const l = S.led; S.led = null; const net = Object.values(l).reduce((a, x) => a + x, 0); S.ledger.unshift({ d: S.day + 1, net, l }); if (S.ledger.length > 12) S.ledger.pop(); if (S.cash < 0) { S.board = cl(S.board - 2, 0, 100); if (S.cash < -1500 && !S.mail.some(m => m.k === "loan")) S.mail.unshift({ id: S.mid++, k: "loan", day: S.day }); } return { net, l };
 }
-const CO = ["海港銀行", "青田茶飲", "北極星電信", "大稻米行", "飛魚運動", "鐵牛機車", "晨光牛奶", "山海旅行社", "小熊超市", "月台便當"];
-function offers(S) { const R = rnd(S), v = 1 + (S.club[0].fan - 48) * .008 + S.stage * .15 + Math.min(.3, S.hist.length * .04), n = CO.slice().sort(() => R() - .5); S.spon = [["球衣胸前", 4300], ["外野看板", 3000], ["球場冠名", 3600]].map(([t, b], i) => ({ t, on: null, o: [["保底型", 1, 0, 0], ["拚戰型", .55, .0088, 0], ["人氣型", .6, 0, .00042]].map(([k, a, w, f], j) => ({ co: n[i * 3 + j], k, base: Math.round(b * v * a / 10) * 10, win: Math.round(b * v * w), fan: +(b * v * f).toFixed(1) })) })); }
-export const sponsor = (S, i, j) => { S.spon[i].on = S.spon[i].o[j]; };
-export const slots = S => 3 + S.fac.train;
-export function upgrade(S, k, now, half = 0) { if (S.build) return "已經有一個工程在進行"; const lv = k === "stage" ? S.stage : S.fac[k], c = k === "stage" ? STAGE[lv + 1]?.[2] : COST[lv]; if (c == null) return "已經是最高等級"; if (S.cash < c) return "資金不夠"; put(S, "build", -c); S.build = { k, from: now, end: now + (k === "stage" ? [360, 1440][lv] : MIN[lv]) * 6e4 }; return ""; }
+const CO = ["海港銀行", "青田茶飲", "北極星電信", "大稻米行", "飛魚運動", "鐵牛機車", "晨光牛奶", "山海旅行社", "小熊超市", "月台便當", "河岸書店", "星塵遊戲"];
+function offers(S) { const R = rnd(S), v = 1 + (S.club[0].fan - 48) * .008 + S.stage * .15 + Math.min(.3, S.hist.length * .04), n = CO.slice().sort(() => R() - .5); S.spon = [["球衣胸前", 4300], ["外野看板", 3000], ["球場冠名", 3600]].map(([t, b], i) => ({ t, on: null, o: [["保底型", 1, 0, 0], ["拚戰型", .55, .0088, 0], ["人氣型", .6, 0, .00042], ["均衡型", .85, .0045, .0001]].map(([k, a, w, f], j) => ({ co: n[j < 3 ? i * 3 + j : 9 + i], k, base: Math.round(b * v * a / 10) * 10, win: Math.round(b * v * w), fan: +(b * v * f).toFixed(1) })) })); }
+export const offer = (S, o) => { const x = up1(S, "talk", .02) * (o.up || 1); return { ...o, base: Math.round(o.base * x / 10) * 10, win: Math.round(o.win * x), fan: +(o.fan * x).toFixed(1) }; };
+export const offersFor = (S, s) => s.o.slice(0, lv(S, "talk") >= 10 ? 4 : 3).map(o => offer(S, o));
+export const sponsor = (S, i, j) => { S.spon[i].on = offer(S, S.spon[i].o[j]); learn(S, "talk", 3); };
+export function raise(S, i) { if (!can1(S, "raise") || S.spon[i].on) return "這季用過了"; S.boss.use.raise = S.season; const ok = rnd(S)() < odds2(S, "talk"); for (const o of S.spon[i].o) o.up = ok ? 1.15 : .96; learn(S, "talk", ok ? 3 : 1); return ok ? "廠商點頭了，這個位置的報價都加 15%。" : "廠商不太高興，這個位置的報價少了 4%。"; }
+export const slots = S => 3 + S.fac.train + (lv(S, "run") >= 4 ? 1 : 0), stageCost = S => { const c = STAGE[S.stage + 1]?.[2]; return c && Math.round(c * up1(S, "deal", -.015) / 10) * 10; };
+export function upgrade(S, k, now, half = 0) { if (S.build) return "已經有一個工程在進行"; const lv = k === "stage" ? S.stage : S.fac[k], c = k === "stage" ? stageCost(S) : COST[lv]; if (c == null) return "已經是最高等級"; if (S.cash < c) return "資金不夠"; put(S, "build", -c); S.build = { k, from: now, end: now + (k === "stage" ? [360, 1440][lv] : MIN[lv]) * 6e4 }; return ""; }
 export function built(S, now) { const b = S.build; if (!b || now < b.end) return null; if (b.k === "stage") S.stage++; else S.fac[b.k]++; S.build = null; say(S, `${b.k === "stage" ? STAGE[S.stage][0] : FAC[b.k][0] + `升到 ${S.fac[b.k]} 級`}，完工啟用`, 1); return b.k; }
-export function setTheme(S, k) { if (S.theme) return "已經排了一個主題日"; if (!tonight(S).some(m => m.atHome) || S.today.length) return "今天沒有主場比賽，或已經開打"; S.theme = { k, day: S.day }; S.themes++; return ""; }
+export function setTheme(S, k) { if (S.theme) return "已經排了一個主題日"; if (!tonight(S).some(m => m.atHome) || S.today.length) return "今天沒有主場比賽，或已經開打"; S.theme = { k, day: S.day }; S.themes++; learn(S, "talk", 2); return ""; }
 
 // ---------- 合約、市場、交易 ----------
 export const ask = (S, p) => Math.round(wage(p) * (p.age < 25 ? .9 : 1) * (S.phase === "season" ? .8 : 1.08) / 10) * 10;
-export function sign(S, id, yrs = 1, sal = ask(S, S.P[id])) { const c = S.club[0], p = S.P[id]; if (!S.fa.includes(id)) return "這位球員已經被簽走了"; if (c.ids.length >= ROSTER) return `全隊最多 ${ROSTER} 人，先釋出或交易一位`; if (payroll(S) + sal > CAP) return "會超過薪資上限"; join(S, 0, p); p.sal = sal; p.yrs = yrs; p.mood = 68; numbers(S, 0); say(S, `簽下自由球員${p.name}`); return ""; }
+export function sign(S, id, yrs = 1, sal = ask(S, S.P[id])) { const c = S.club[0], p = S.P[id]; if (!S.fa.includes(id)) return "這位球員已經被簽走了"; if (c.ids.length >= ROSTER) return `全隊最多 ${ROSTER} 人，先釋出或交易一位`; if (payroll(S) + sal > CAP) return "會超過薪資上限"; join(S, 0, p); p.sal = sal; p.yrs = yrs; p.mood = 68; numbers(S, 0); learn(S, "deal", 1); say(S, `簽下自由球員${p.name}`); return ""; }
 export function release(S, id) { const p = S.P[id]; if (S.club[0].ids.length <= 30) return "全隊至少要留 30 人"; const pay = Math.round(p.sal * (S.phase === "season" ? (1 - S.day / DAYS) * .5 : .2)); drop(S, 0, id); S.fa.push(id); p.yrs = 0; put(S, "sign", -pay); return ""; }
-export function deal(S, ci, give, take) {   // 對方怎麼看這筆交易:回傳 { ok, r 比例, why }
+export function deal(S, ci, give, take, tip = true) {   // 對方怎麼看這筆交易:回傳 { ok, r 比例, why }
   const A = give.map(id => S.P[id]), B = take.map(id => S.P[id]), c = S.club[ci], need = p => { const h = c.ids.filter(id => key(S.P[id]) === key(p)).length; return h < WANT[key(p)] ? 1.12 : h > WANT[key(p)] + 1 ? .82 : 1; };
-  const sum = (L, f) => { const v = L.map(p => worth(p) * f(p)).sort((a, b) => b - a); return v.reduce((a, x, i) => a + x * [1, .75, .5][i], 0); }, a = sum(A, need), b = sum(B, () => 1.06), r = b ? a / b : 9;
+  const sum = (L, f) => { const v = L.map(p => worth(p) * f(p)).sort((a, b) => b - a); return v.reduce((a, x, i) => a + x * [1, .75, .5][i], 0); }, a = sum(A, need), b = sum(B, () => 1.06) * up1(S, "deal", -.008), r = b ? a / b : 9;
   if (S.phase === "season" && S.day >= DEADLINE) return { ok: false, r, why: "交易截止日已過" }; if (!A.length || !B.length) return { ok: false, r, why: "兩邊都要選人" };
   const n0 = S.club[0].ids.length - A.length + B.length, n1 = c.ids.length - B.length + A.length; if (n0 > ROSTER) return { ok: false, r, why: "換完你的球隊會超過 40 人" }; if (n1 > ROSTER + 1) return { ok: false, r, why: "換完對方人數太多" }; if (payroll(S) - A.reduce((x, p) => x + p.sal, 0) + B.reduce((x, p) => x + p.sal, 0) > CAP) return { ok: false, r, why: "會超過你的薪資上限" }; if ([...A, ...B].some(p => p.inj)) return { ok: false, r, why: "受傷的球員不能交易" };
-  return { ok: r >= 1, r, why: r >= 1.35 ? "對方非常滿意，你可能給太多了" : r >= 1 ? "對方願意接受" : r >= .85 ? "差一點，再加一點誠意" : r >= .6 ? "對方覺得不划算" : "差太多，對方不考慮" };
+  return { ok: r >= 1, r, why: r >= 1.35 ? "對方非常滿意，你可能給太多了" : r >= 1 ? "對方願意接受" : r >= .85 ? "差一點，再加一點誠意" : r >= .6 ? "對方覺得不划算" : "差太多，對方不考慮", tip: r < 1 && tip && lv(S, "deal") >= 10 ? hint(S, ci, give, take) : "" };
 }
-export function trade(S, ci, give, take) { const A = give.map(id => S.P[id].name).join("、"), B = take.map(id => S.P[id].name).join("、"); for (const id of give) { drop(S, 0, id); S.club[ci].ids.push(id); } for (const id of take) { drop(S, ci, id); S.club[0].ids.push(id); S.P[id].mood = 60; } while (S.club[ci].ids.length > ROSTER) { const id = S.club[ci].ids.slice().sort((a, b) => worth(S.P[a]) - worth(S.P[b]))[0]; drop(S, ci, id); S.fa.push(id); } numbers(S, 0); numbers(S, ci); arrange(S, ci); fix(S, 0); say(S, `交易成立：${A} 換來${S.club[ci].name}的 ${B}`, 1); }
+function hint(S, ci, give, take) { if (give.length > 2) return ""; const p = S.club[0].ids.filter(id => !give.includes(id)).map(id => S.P[id]).sort((a, b) => worth(a) - worth(b)).find(p => deal(S, ci, [...give, p.id], take, false).ok); return p ? `再加上${p.name}就願意` : ""; }
+export function trade(S, ci, give, take) { learn(S, "deal", 2); const A = give.map(id => S.P[id].name).join("、"), B = take.map(id => S.P[id].name).join("、"); for (const id of give) { drop(S, 0, id); S.club[ci].ids.push(id); } for (const id of take) { drop(S, ci, id); S.club[0].ids.push(id); S.P[id].mood = 60; } while (S.club[ci].ids.length > ROSTER) { const id = S.club[ci].ids.slice().sort((a, b) => worth(S.P[a]) - worth(S.P[b]))[0]; drop(S, ci, id); S.fa.push(id); } numbers(S, 0); numbers(S, ci); arrange(S, ci); fix(S, 0); say(S, `交易成立：${A} 換來${S.club[ci].name}的 ${B}`, 1); }
 function tidy(S, ci) { const c = S.club[ci], p = advice(S, ci, 1)[0], worst = c.ids.map(id => S.P[id]).filter(x => key(x) === key(p || {})).sort((a, b) => val(a) - val(b))[0]; if (p && worst && val(p) > val(worst) + 4) { drop(S, ci, worst.id); S.fa.push(worst.id); join(S, ci, p); p.sal = ask(S, p); p.yrs = 1; numbers(S, ci); } }
 function propose(S, R) {   // 其他隊主動提的交易
   const ci = 1 + Math.floor(R() * 11), c = S.club[ci], mine = S.club[0].ids.map(id => S.P[id]).filter(p => !p.inj && val(p) > 46), get1 = pick(R, mine); if (!get1) return; const cand = c.ids.map(id => S.P[id]).filter(p => !p.inj && (key(p) !== key(get1) || p.age < get1.age)); let best = null, bd = 9; for (const p of cand) { const r = deal(S, ci, [get1.id], [p.id]); const d = Math.abs(r.r - 1.02); if (r.ok && d < bd) { bd = d; best = p; } } if (best && bd < .3) S.mail.unshift({ id: S.mid++, k: "trade", day: S.day, ci, give: [get1.id], take: [best.id] });
@@ -239,18 +265,33 @@ function mail(S, R) {
   S.mail = S.mail.filter(m => m.k !== "trade" || S.day - m.day < 3); if (S.mail.length < 6 && R() < .8) { const c = S.club[0], L = c.ids.map(id => S.P[id]).filter(p => !p.inj), ks = Object.keys(EVENTS).filter(k => !(S.used2 ||= []).includes(k)); let k = pick(R, ks.length ? ks : Object.keys(EVENTS)), e = EVENTS[k], id = 0; if (e.who) { const w = L.filter(p => e.who({ v: val(p), top: c.top.includes(p.id), age: p.age, f: p.fat })); if (!w.length) { k = "fan"; e = EVENTS[k]; } else id = pick(R, w).id; } S.used2.push(k); if (S.used2.length > 9) S.used2.shift(); S.mail.unshift({ id: S.mid++, k: "ev", ev: k, p: id, day: S.day }); }
   if (S.day > 1 && S.day < DEADLINE && R() < .4) propose(S, R);
 }
+// 說服:看成功率決定要不要試。[按鈕, 用哪項能力, 成功效果, 成功說明, 失敗效果, 失敗說明]
+export const SWAY = {
+  time: ["說服他多留一年", "deal", { m: 6, y: 1 }, "他願意相信你，合約多了一年。", { m: -4 }, "他說想先看到上場機會。"],
+  media: ["談成系列專題", "talk", { f: 2.6, c: 120, t: 4 }, "電視台答應連播四集，球團還拿到授權金。", { f: .6, t: 6 }, "電視台只願意拍一集。"],
+  fan: ["拉廠商贊助見面會", "talk", { f: 2.2, c: 90 }, "廠商包下場地，球迷和球團都開心。", { f: .5 }, "廠商沒興趣，只好辦個小型的。"],
+  charity: ["說服廠商一起捐", "talk", { f: 2.6, c: 30, b: 2 }, "廠商出錢、球團出力，新聞大篇幅報導。", { c: -30, f: .8 }, "廠商婉拒，球團自己捐了一些。"],
+  food: ["跟廠商談更高分紅", "talk", { c: 160, f: .3 }, "廠商讓步了，分紅比想像中多。", { c: 15 }, "廠商不肯讓，照舊合作。"],
+  board: ["爭取額外經費", "talk", { c: 400, b: 1 }, "董事會被你說服，撥了 400 萬。", { b: -2 }, "董事會覺得你準備不夠。"],
+  song: ["找唱片公司合作發行", "talk", { f: 2, c: 110 }, "新歌上架，下載次數很漂亮。", { f: .6 }, "唱片公司沒接，還是在主場首播了。"],
+  slump: ["請他一起訂目標", "deal", { m: 20, g: 1 }, "他眼睛亮了起來，練習也更投入。", { m: 2 }, "他聽完點點頭，沒有多說什麼。"],
+  kid: ["說服家人搬來附近", "deal", { m: 22, f: .4 }, "家人答應了，他整個人都安定下來。", { m: 3 }, "家人走不開，但他感謝你的心意。"],
+};
+export const sway = (S, m) => m.k === "ev" && SWAY[m.ev] ? [SWAY[m.ev][0], SWAY[m.ev][1]] : m.k === "trade" ? ["要求對方補貼 300 萬", "deal"] : null;
 export function decide(S, mid, n) {
   const m = S.mail.find(x => x.id === mid); if (!m) return ""; S.mail = S.mail.filter(x => x !== m); const R = rnd(S);
   if (m.k === "loan") { put(S, "bonus", 2500); S.board = cl(S.board - 8, 0, 100); return "董事會撥了 2,500 萬，但對你的信任下降了。"; }
-  if (m.k === "trade") { if (n) return "你回絕了這筆交易。"; if (![...m.give, ...m.take].every(id => S.P[id]) || !m.give.every(id => S.club[0].ids.includes(id)) || !m.take.every(id => S.club[m.ci].ids.includes(id))) return "球員已經不在原本的球隊，交易取消。"; const d = deal(S, m.ci, m.give, m.take); if (!d.ok) return d.why; trade(S, m.ci, m.give, m.take); return "交易成立！"; }
-  const [, f, msg] = EVENTS[m.ev].o[n], c = S.club[0], p = S.P[m.p], all = c.top.map(id => S.P[id]); if (p) { p.mood = cl(p.mood + (f.m || 0), 0, 100); p.fat = cl(p.fat + (f.t || 0), 0, 100); if (f.g) grow(S, p, pick(R, isP(p) ? PK : BK), 1, null, true); if (f.r && R() < f.r) { p.inj = 4; say(S, `${p.name}硬撐上場後受傷，要休息 4 個比賽日`, 1); } }
+  let pre = ""; const w = n === 9 && sway(S, m), win = w && R() < odds2(S, w[1]); if (w) { learn(S, w[1], win ? 3 : 1); pre = win ? "談成了！" : "沒談成。"; }
+  if (m.k === "trade") { if (w && !win) return pre + "對方收回了這筆交易。"; if (n && !w) return "你回絕了這筆交易。"; if (![...m.give, ...m.take].every(id => S.P[id]) || !m.give.every(id => S.club[0].ids.includes(id)) || !m.take.every(id => S.club[m.ci].ids.includes(id))) return "球員已經不在原本的球隊，交易取消。"; const d = deal(S, m.ci, m.give, m.take); if (!d.ok) return d.why; trade(S, m.ci, m.give, m.take); if (win) put(S, "other", 300); return pre + "交易成立！"; }
+  const q9 = SWAY[m.ev], [, f, msg] = w ? [0, q9[win ? 2 : 4], pre + q9[win ? 3 : 5]] : EVENTS[m.ev].o[n], c = S.club[0], p = S.P[m.p], all = c.top.map(id => S.P[id]); if (p) { p.mood = cl(p.mood + soft(S, f.m || 0), 0, 100); if (f.y) p.yrs = Math.min(4, p.yrs + f.y); p.fat = cl(p.fat + (f.t || 0), 0, 100); if (f.g) grow(S, p, pick(R, isP(p) ? PK : BK), 1, null, true); if (f.r && R() < f.r) { p.inj = 4; say(S, `${p.name}硬撐上場後受傷，要休息 4 個比賽日`, 1); } }
   for (const q of all) { q.mood = cl(q.mood + (f.M || 0), 0, 100); q.fat = cl(q.fat + (f.T || 0), 0, 100); } if (f.G) c.ids.map(id => S.P[id]).filter(q => q.age < 25).sort(() => R() - .5).slice(0, 3).forEach(q => grow(S, q, pick(R, isP(q) ? PK : BK), 1)); if (f.f) c.fan = cl(c.fan + f.f, 10, 98); if (f.c) put(S, "other", f.c); if (f.b) S.board = cl(S.board + f.b, 0, 100); return msg;
 }
 
 // ---------- 球探派遣(真實時間) ----------
 export const TRIPS = [["高中聯賽", "18 到 20 歲，現在不強但成長空間大", 60, 19, -13, 4], ["業餘城棒", "22 到 26 歲，可以當板凳和二軍深度", 240, 24, -8, 1], ["日本獨立聯盟", "25 到 31 歲，有機會直接上一軍", 480, 28, -3.5, 0]];
-export const send = (S, i, now) => { if (S.trip) return "球探已經出門了"; S.trip = { i, from: now, end: now + TRIPS[i][2] * 6e4 }; return ""; };
-export function back(S, now) { if (!S.trip || now < S.trip.end) return null; const R = rnd(S), [, , , age, d, extra] = TRIPS[S.trip.i]; S.used = new Set(Object.values(S.P).map(p => p.name)); const L = [0, 1, 2].map(() => { const pos = R() < .45, p = mk(S, R, pos ? { t: "P", role: R() < .5 ? "SP" : "RP", d: d + nm(R) * 3 + S.fac.scout * .4, age, sd: 1 } : { pos: 2 + Math.floor(R() * 8), d: d + nm(R) * 3 + S.fac.scout * .4, age, sd: 1 }); p.gr += extra; p.k = 2; p.no = 1 + Math.floor(R() * 98); return p.id; }); S.used = null; S.trip = null; S.found = [...L, ...(S.found || [])].slice(0, 6); S.fa.push(...L); for (const id in S.P) if (!alive(S, +id)) delete S.P[id]; return L; }
+export const tripMin = (S, i) => Math.round(TRIPS[i][2] * up1(S, "deal", -.03));
+export const send = (S, i, now) => { if (S.trip) return "球探已經出門了"; S.trip = { i, from: now, end: now + tripMin(S, i) * 6e4 }; return ""; };
+export function back(S, now) { if (!S.trip || now < S.trip.end) return null; const R = rnd(S), [, , , age, d, extra] = TRIPS[S.trip.i]; S.used = new Set(Object.values(S.P).map(p => p.name)); learn(S, "deal", 1); const L = [0, 1, 2, 3].slice(0, lv(S, "deal") >= 7 ? 4 : 3).map(() => { const pos = R() < .45, p = mk(S, R, pos ? { t: "P", role: R() < .5 ? "SP" : "RP", d: d + nm(R) * 3 + S.fac.scout * .4, age, sd: 1 } : { pos: 2 + Math.floor(R() * 8), d: d + nm(R) * 3 + S.fac.scout * .4, age, sd: 1 }); p.gr += extra; p.k = 2; p.no = 1 + Math.floor(R() * 98); return p.id; }); S.used = null; S.trip = null; S.found = [...L, ...(S.found || [])].slice(0, 8); S.fa.push(...L); for (const id in S.P) if (!alive(S, +id)) delete S.P[id]; return L; }
 const alive = (S, id) => S.fa.includes(id) || S.club.some(c => c.ids.includes(id));
 export function observe(S, id) { const p = S.P[id]; if (S.look <= 0) return "今天的觀察次數用完了，下一個比賽日會補滿"; if (p.k >= 3) return "已經看得很透徹了"; S.look--; p.k = (p.k || 0) + 1; return ""; }
 
@@ -283,16 +324,16 @@ function finish(S, champ) {
 }
 export function winter(S) {   // 年齡增長、合約到期;其他隊續約
   const R = rnd(S), rep = { up: [], down: [], gone: [] }; S.expire = []; const T0 = S.club.flatMap(c => c.top).map(id => S.P[id]).filter(Boolean), hot = Math.max(0, T0.reduce((a, p) => a + val(p), 0) / T0.length - 49.6) * .8;   // 聯盟整體太強時成長放慢,免得一季比一季誇張
-  for (const id in S.P) { const p = S.P[id], me = clubOf(S, p.id) === 0, v0 = val(p), K = isP(p) ? PK : BK; p.inj = 0; p.age++; if (p.age <= 27 && p.gr > 0) { const n = Math.min(p.gr, Math.max(0, (isP(p) ? 1.15 : 1.4) - hot + nm(R) * 1.4)); p.gr -= n; for (const k of K) bump(p, k, Math.round(n * (.6 + R() * .8))); } else if (p.age >= 31) { const n = Math.max(0, (p.age - 29.5) * .5 + hot * .5 + nm(R) * 1.1); for (const k of K) bump(p, k, -Math.round(n * (k === "eye" || k === "ctl" ? .3 : k === "spd" || k === "velo" ? 1.4 : 1) * (.6 + R() * .8))); } if (me) { const d = val(p) - v0; if (d >= 1.5) rep.up.push([p.id, d]); if (d <= -1.5) rep.down.push([p.id, d]); } }
+  for (const id in S.P) { const p = S.P[id], me = clubOf(S, p.id) === 0, v0 = val(p), K = isP(p) ? PK : BK; p.inj = 0; p.age++; if (p.age <= 27 && p.gr > 0) { const n = Math.min(p.gr, Math.max(0, (isP(p) ? 1.15 : 1.4) - hot + nm(R) * 1.4)); p.gr -= n; for (const k of K) bump(p, k, Math.round(n * (.6 + R() * .8))); } else if (p.age >= 31) { const n = Math.max(0, ((p.age - 29.5) * .5 + hot * .5 + nm(R) * 1.1) * (me && lv(S, "run") >= 10 ? .75 : 1)); for (const k of K) bump(p, k, -Math.round(n * (k === "eye" || k === "ctl" ? .3 : k === "spd" || k === "velo" ? 1.4 : 1) * (.6 + R() * .8))); } if (me) { const d = val(p) - v0; if (d >= 1.5) rep.up.push([p.id, d]); if (d <= -1.5) rep.down.push([p.id, d]); } }
   S.club.forEach((c, ci) => { for (const id of c.ids.slice()) { const p = S.P[id]; if (p.age >= 35 && R() < (p.age - 34) * .22 || p.age > 38) { drop(S, ci, id); delete S.P[id]; if (!ci) rep.gone.push(p.name); continue; } if (--p.yrs <= 0) { if (!ci) S.expire.push(id); else if (R() < .7 && (val(p) > 44 || p.gr > 5)) { p.yrs = 1 + Math.floor(R() * 3); p.sal = wage(p); } else { drop(S, ci, id); S.fa.push(id); p.yrs = 0; } } } });
   S.fa = S.fa.filter(id => { const p = S.P[id]; if (p.age > 35 || val(p) < 36 && p.age > 25) { delete S.P[id]; return false; } return true; }); S.found = []; S.trip = null; rep.up.sort((a, b) => b[1] - a[1]); rep.down.sort((a, b) => a[1] - b[1]); S.wrep = rep; S.step = 1; return rep;
 }
-export const askNew = (S, p) => Math.round(wage(p) * (1.06 - (p.mood - 55) * .003 - (rank(S) <= 4 ? .04 : 0)) / 10) * 10;
-export function renew(S, id, yrs) { const p = S.P[id], sal = Math.round(askNew(S, p) * [1.06, 1, .96, .95][yrs - 1] / 10) * 10; if (payroll(S) - p.sal + sal > CAP) return "會超過薪資上限"; p.sal = sal; p.yrs = yrs; p.mood = cl(p.mood + 8, 0, 100); S.expire = S.expire.filter(x => x !== id); return ""; }
+export const askNew = (S, p) => Math.round(wage(p) * (1.06 - (p.mood - 55) * .003 - (rank(S) <= 4 ? .04 : 0)) * up1(S, "deal", -.005) / 10) * 10;
+export function renew(S, id, yrs) { const p = S.P[id], sal = Math.round(askNew(S, p) * [1.06, 1, .96, .95][yrs - 1] / 10) * 10; if (payroll(S) - p.sal + sal > CAP) return "會超過薪資上限"; p.sal = sal; p.yrs = yrs; p.mood = cl(p.mood + 8, 0, 100); S.expire = S.expire.filter(x => x !== id); learn(S, "deal", 1); return ""; }
 export function letGo(S) { for (const id of S.expire) { drop(S, 0, id); S.fa.push(id); S.P[id].yrs = 0; } S.expire = []; S.step = 2; }
 export const BID = [["照行情", 1.04], ["多一成", 1.14], ["志在必得", 1.3]];
 export function bids(S, of) {   // 自由球員暗標。of = { 球員id: { lv, yrs } };球員看錢,也看戰績和年數
-  const R = rnd(S), out = []; for (const id of Object.keys(of).map(Number).sort((a, b) => val(S.P[b]) - val(S.P[a]))) { const p = S.P[id], o = of[id]; if (!p || !S.fa.includes(id)) continue; const sal = Math.round(wage(p) * BID[o.lv][1] / 10) * 10, mine = BID[o.lv][1] + (6 - rank(S)) * .008 + (o.yrs - 1) * .015; let best = 0, who = 0; for (let i = 1; i < 12; i++) if (S.club[i].ids.length < ROSTER) { const v = .84 + R() * .3 + (want(S, i, p, 0) - val(p)) * .008; if (v > best && R() < .15 + Math.max(0, val(p) - 44) * .05) { best = v; who = i; } }
+  const R = rnd(S), out = []; for (const id of Object.keys(of).map(Number).sort((a, b) => val(S.P[b]) - val(S.P[a]))) { const p = S.P[id], o = of[id]; if (!p || !S.fa.includes(id)) continue; const sal = Math.round(wage(p) * BID[o.lv][1] / 10) * 10, mine = BID[o.lv][1] + (6 - rank(S)) * .008 + (o.yrs - 1) * .015 + (lv(S, "deal") - 1) * .005; let best = 0, who = 0; for (let i = 1; i < 12; i++) if (S.club[i].ids.length < ROSTER) { const v = .84 + R() * .3 + (want(S, i, p, 0) - val(p)) * .008; if (v > best && R() < .15 + Math.max(0, val(p) - 44) * .05) { best = v; who = i; } }
     if (mine >= best) { const e = sign(S, id, o.yrs, sal); out.push([id, e ? 0 : 1, e || "簽約成功"]); } else { join(S, who, p); p.sal = Math.round(wage(p) * Math.max(.9, best) / 10) * 10; p.yrs = o.yrs; out.push([id, 0, `被${S.club[who].name}搶走了`]); } } market(S); S.bid = 1; return out;
 }
 function market(S) {   // 自由市場:其他隊先補幾位
