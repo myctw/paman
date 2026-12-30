@@ -16,3 +16,7 @@ if E_('P.png'):out(fin('P.png'),'park.webp',82)
 if E_('U1.png') and E_('U2.png'):
     out(fin('U0.png',.25).resize((684,972)),'img/pull0.webp',74);i=fin('U1.png',.25);out(i,'img/pull1.webp',80)
     m=Image.open('U2.png').convert('L');Image.merge('RGBA',[Image.new('L',m.size,255)]*3+[m]).save(D+'img/pull2.webp',quality=80,method=6)
+
+for a,n in(('Ta','towna'),('Tb','townb'),('T3','town3')):
+    if E_(a+'.png'):out(fin(a+'.png'),f'img/{n}.webp',80)
+if E_('TW.png'):out(fin('TW.png',.3),'img/taiwan.webp',80)

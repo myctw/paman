@@ -1,12 +1,13 @@
 import sys;sys.path.insert(0,'.');from lib import *;from city import citymat;from bpy_extras.object_utils import world_to_camera_view as wv
-stage,spp,pct,out=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),sys.argv[4];reset();M=base_mats();b=B()
+stage,spp,pct,out=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),sys.argv[4];era=int(sys.argv[5]) if len(sys.argv)>5 else 2;reset()   # era 0 剛起步、1 小有規模、2 完整園區、3 大型園區
+M=base_mats();b=B()
 CX,CY=0,70   # 球場中心
 b.M=Matrix.Translation((CX,CY+50,0))@Matrix.Rotation(math.pi,4,'Z')
 diamond(b);W=3
 b.strip('pad',off(0,0),off(0,W));b.strip('pad',off(0,W),off(.5,W));b.strip('trim',off(-.03,W-.2),off(-.03,W))
 home=[i for i in range(360) if CP[i,1]<66];home.sort(key=lambda i:(i-180)%360);out_=[i for i in range(360) if CP[i,1]>=60];out_.sort()
 k=next((j for j in range(len(home)) if (home[j-1]+1)%360!=home[j]),0);home=home[k:]+home[:k];k=next((j for j in range(len(out_)) if (out_[j-1]+1)%360!=out_[j]),0);out_=out_[k:]+out_[:k]
-fill=[.55,.72,.88][stage];r1=[16,20,22][stage]
+fill=[.16,.36,[.55,.72,.88][stage],.99][era];r1=[16,20,22][stage]
 def wall(idx,d,z0,z1,lit=True):   # 外牆:柱子、亮著的走道
     c=len(idx)==360;b.strip('dark',off(d-1.2,z0,idx),off(d-1.2,z1,idx),closed=c);b.strip('concw',off(d,z1-2.2,idx),off(d,z1,idx),closed=c);b.strip('concw',off(d-3,z1,idx),off(d,z1,idx),closed=c);b.strip('concw',off(d-3,z1-2.2,idx),off(d,z1-2.2,idx),closed=c)
     if z1-z0>9:m=(z0+z1)/2;b.strip('concw',off(d,m-1,idx),off(d,m+.2,idx),closed=c);b.strip('concw',off(d-1.2,m+.2,idx),off(d,m+.2,idx),closed=c)
@@ -101,7 +102,7 @@ for i,l in((6,3.5),(12,-3.5),(17,3.5),(31,-3.5),(37,3.5),(43,-3.5)):
     p,q2=Vector(cross[i]),Vector(cross[i+1]);d=(q2-p).normalized();yaw=math.atan2(d.y,d.x);car(p.x+d.y*l,p.y-d.x*l,yaw if l>0 else yaw+math.pi,True)
 # 辦公大樓(左)
 def office(x,y,yaw):
-    b.M=Matrix.Translation((x,y,0))@Matrix.Rotation(yaw,4,'Z')@Matrix.Scale(0.84,4);w,d,f=40,27,13;fh=4
+    b.M=Matrix.Translation((x,y,0))@Matrix.Rotation(yaw,4,'Z')@Matrix.Scale(0.84,4);w,d,f=[(30,20,2),(40,27,5),(40,27,13),(40,27,16)][era];fh=4
     b.box('concw',0,0,0,w-3,d-3,f*fh+5);b.box('dark',0,0,.2,w-2,d-2,4.6)
     for k in range(int((w-2)/3)):b.box('glow',-w/2+3+k*3,-d/2+.9,.4,2.8,.1,4,(.75,.5,.27))
     for k in range(int((d-2)/3)):b.box('glow',w/2-.9,-d/2+3+k*3,.4,.1,2.8,4,(.75,.5,.27));b.box('glow',-w/2+.9,-d/2+3+k*3,.4,.1,2.8,4,(.75,.5,.27))
@@ -146,7 +147,17 @@ def gym(x,y,yaw):
     for xx in(-22,-11,0,11,22):
         for yy in(-12,2,14):b.box('lamp2',xx,yy,e+3,3,1,.15)
     light('AREA',b.M@Vector((0,-4,e+2.5)),b.M@Vector((0,-4,0)),2.2e4,34,(1,.93,.82));b.box('pave',0,-d/2-9,0,w,12,.12);b.M=Matrix()
-gym(46,-186,-0.12)
+def gym0(x,y,yaw):   # 起步時只有露天打擊籠
+    b.M=Matrix.Translation((x,y,0))@Matrix.Rotation(yaw,4,'Z')@Matrix.Scale(0.8,4);b.poly('mud',[(-30,-22),(30,-22),(30,20),(-30,20)],.06)
+    for k in range(3):
+        X=-17+k*17;b.poly('turf2',[(X-5,-15),(X+5,-15),(X+5,15),(X-5,15)],.2);person(b,X,-10,.2,rnd.uniform(-1,1),False);person(b,X+1,9,.2,3.1,False)
+        for y0 in range(-14,16,7):
+            for s in(-5,5):b.box('steel',X+s,y0,0,.22,.22,6)
+            b.beam('steel',(X-5,y0,6),(X+5,y0,6),.16)
+        for s in(-5,5):b.beam('steel',(X+s,-14,6),(X+s,14,6),.16);b.box('net',X+s,0,.2,.04,28,5.8)
+        b.box('net',X,14,.2,10,.04,5.8);b.box('steel',X,18,0,.4,.4,11);b.box('lamp2',X,17.6,10.6,3.2,.4,1.2);light('SPOT',b.M@Vector((X,17,10.6)),b.M@Vector((X,-4,0)),1.5e4,.8,(1,.94,.84),1.5)
+    b.box('concw',-27,16,0,6,6,3.6);b.box('glow',-27,12.9,.6,3.6,.1,2.2,(.7,.45,.22));b.M=Matrix()
+(gym if era else gym0)(46,-186,-0.12)
 # 工地(左下):混凝土骨架、鷹架、塔吊
 def site(x,y,yaw):
     b.M=Matrix.Translation((x,y,0))@Matrix.Rotation(yaw,4,'Z')@Matrix.Scale(0.66,4);b.poly('mud',[(-31,-24),(31,-24),(31,26),(-31,26)],.06)
@@ -183,7 +194,16 @@ def site(x,y,yaw):
         b.beam('steel',(x0,y0,0),(x0,y0,9),.2);b.box('lamp',x0,y0,9,1.6,.4,.8);light('SPOT',b.M@Vector((x0,y0+.6,9)),b.M@Vector((0,2,3)),3.2e4,.6,(1,.93,.82),1.7)
     for i in range(16):b.box('paint',-30+i*4,-24.4,.05,3.8,.08,2,(.62,.63,.62) if i%4 else (.75,.4,.04))
     b.M=Matrix()
-site(-37,-284,0.08)
+def site0(x,y,yaw):   # 起步時是整地中的空地
+    b.M=Matrix.Translation((x,y,0))@Matrix.Rotation(yaw,4,'Z')@Matrix.Scale(0.66,4);b.poly('mud',[(-31,-24),(31,-24),(31,26),(-31,26)],.06)
+    for i in range(16):b.box('paint',-30+i*4,-24.4,.05,3.8,.08,2,(.62,.63,.62) if i%4 else (.75,.4,.04))
+    for X,Y,q in((-14,8,5),(-7,12,4),(-17,14,4)):b.cyl('mud',X,Y,0,q,q*.6,14,r2=.6)
+    for i in range(6):b.box('wood',14,4+i*.1,.3+i*.5,10,3.4,.35)
+    for i in range(4):b.box('concw',14,-6,.1+i*.95,9-i,3.6,.85)
+    b.box('yellow',-2,-4,1.5,6,3.4,2.4);b.box('dark',-1,-4,3.9,2.6,2.8,2.2);b.box('dark',-2,-6,.1,7,1,1.4);b.box('dark',-2,-2,.1,7,1,1.4);b.beam('yellow',(1,-4,3.6),(8,-4,8),.8);b.beam('yellow',(8,-4,8),(11,-4,2),.6);b.box('steel',11,-4,.6,1.8,2.2,1.8)
+    for X in(-26,26):b.box('steel',X,20,0,.4,.4,10);b.box('lamp2',X,19.6,9.6,2.6,.4,1.2);light('SPOT',b.M@Vector((X,19,9.6)),b.M@Vector((0,0,0)),1.4e4,.9,(1,.93,.82),1.5)
+    b.M=Matrix()
+(site if era else site0)(-37,-284,0.08)
 # 榮譽館(右下):石材列柱、大棒球
 def hall(x,y,yaw):
     b.M=Matrix.Translation((x,y,0))@Matrix.Rotation(yaw,4,'Z')@Matrix.Scale(0.7,4);w,d=48,28
@@ -199,16 +219,20 @@ def hall(x,y,yaw):
     b.box('dark',0,-d/2-.32,14,24,.12,1.6);b.box('glow',0,-d/2-.42,14.3,21,.06,1,(.8,.55,.2))
     for s in(-1,1):b.box('stone',s*19,-d/2-9,0,5,5,1.8);b.cyl('stone',s*19,-d/2-9,1.8,1.6,.5,24)
     b.box('pave',0,-d/2-9,0,64,17,.1);m=b.M.copy();b.M=Matrix();return m
-hm=hall(38,-284,-0.08)
+def hall0(x,y,yaw):   # 起步時只有草地上的紀念碑
+    b.M=Matrix.Translation((x,y,0))@Matrix.Rotation(yaw,4,'Z')@Matrix.Scale(0.7,4);b.box('pave',0,-20,0,54,16,.1);b.box('stone',0,-12,0,22,5,.8);b.box('stone',0,-12,.8,17,2,8);b.box('dark',0,-13.1,4.6,12,.14,1.8);b.box('glow',0,-13.2,5,10,.06,1,(.8,.55,.2))
+    for s in(-1,1):b.box('stone',s*19,-23,0,5,5,1.8);b.cyl('stone',s*19,-23,1.8,1.6,.5,24)
+    light('SPOT',b.M@Vector((0,-24,.4)),b.M@Vector((0,-12,5)),6000,.7,(1,.85,.65),1);m=b.M.copy();b.M=Matrix();return m
+hm=(hall if era else hall0)(38,-284,-0.08)
 with bpy.data.libraries.load(PH+'baseball_01/baseball_01.blend') as (f,t):t.objects=[o for o in f.objects]
 bb=[o for o in t.objects if o and o.type=='MESH'][0]
 for s in(-1,1):
     c=bb.copy();k=5/max(bb.dimensions);c.parent=None;c.matrix_world=hm@Matrix.Translation((s*19,-23,4.6))@Matrix.Rotation(.5*s,4,'Z')@Matrix.Rotation(.5,4,'X')@Matrix.Diagonal((k,k,k,1));bpy.context.collection.objects.link(c);light('SPOT',hm@Vector((s*19+3*s,-31,.4)),hm@Vector((s*19,-23,4.6)),2600,.2,(1,.85,.65),1)
 # 廣場人潮(往球場走)
-for i in range(420):
+for i in range([26,170,420,900][era]):
     a=rnd.uniform(-1,1);x=rnd.gauss(0,46);y=rnd.uniform(-126,-92)
     if abs(x)<110:person(b,x,y,0,rnd.uniform(-.6,.6)+math.pi,False)
-for i in range(150):s=rnd.choice((-1,1));person(b,s*rnd.uniform(6,7.6),rnd.uniform(-400,Y0-14),.1,rnd.choice((0,3.14)),False)
+for i in range([14,70,150,260][era]):s=rnd.choice((-1,1));person(b,s*rnd.uniform(6,7.6),rnd.uniform(-400,Y0-14),.1,rnd.choice((0,3.14)),False)
 # 樹
 def clear(x,y):
     for cx,cy,w,d in((-46,-192,25,27),(46,-194,33,31),(-37,-288,27,28),(38,-294,28,32),(0,-300,8.5,200)):
@@ -228,8 +252,20 @@ for _ in range(1500):
         if r<178 or rnd.random()<.45:continue
     if clear(x,y):tree(x,y,rnd.uniform(6,11));n+=1
 print('樹數',n)
-for i in range(420):
-    a=rnd.uniform(-.95,.95);r=rnd.uniform(560,2600);h=rnd.uniform(18,60)+(rnd.random()<.2)*rnd.uniform(30,140);b.box('city',math.sin(a)*r,-300+math.cos(a)*r,-1,rnd.uniform(18,48),rnd.uniform(18,40),h,(rnd.random(),)*3,rnd.uniform(-.3,.3))
+for i in range([90,230,420,560][era]):
+    a=rnd.uniform(-.95,.95);r=rnd.uniform([1250,850,560,560][era],2600);h=rnd.uniform(18,60)+(rnd.random()<.2)*rnd.uniform(30,140);b.box('city',math.sin(a)*r,-300+math.cos(a)*r,-1,rnd.uniform(18,48),rnd.uniform(18,40),h,(rnd.random(),)*3,rnd.uniform(-.3,.3))
+if era>2:   # 大型園區:摩天輪、飯店雙塔
+    cx,cy,cz,R=-84,262,40,34
+    for k in range(28):
+        a0,a1=k*math.tau/28,(k+1)*math.tau/28;P=lambda a,q:(cx+q*math.cos(a),cy,cz+q*math.sin(a));b.beam('neon',P(a0,R),P(a1,R),1.1);b.beam('steel',(cx,cy,cz),P(a0,R),.35);b.beam('neon',P(a0,R*.8),P(a1,R*.8),.5);q=P(a0,R+3);b.box('glow',q[0],q[1],q[2]-1.6,3,3,3.2,(.9,.62,.3))
+    for s in(-1,1):b.beam('concw',(cx+s*30,cy,0),(cx,cy,cz),2.4)
+    for X,H in((72,118),(108,150)):
+        b.box('dark',X,310,0,26,24,H)
+        for z in range(4,H-4,5):
+            for k in range(6):
+                if rnd.random()<.72:c=rnd.uniform(.2,.6);b.box('glow',X-10.5+k*4.2,297.8,z,3.4,.1,3.2,(c,c*.72,c*.42))
+        b.box('neon',X,310,H,26.6,24.6,1)
+    M['neon']=mat('neon',(1,.62,.25),emit=7)
 M.update(trim=mat('trim',(.7,.45,.08),.5),roofm=mat('roofm',tex='box_profile_metal_sheet',scale=4,tint=[(.5,.66,.72),(.30,.42,.6),(.72,.85,1)][stage]),roofw=mat('roofw',(.55,.56,.55),.6),concw=mat('concw',tex='concrete_layers',scale=7,tint=(.95,.95,.95),bump=.4),ground=mat('ground',tex='leafy_grass',scale=9,tint=(.42,.60,.34)),pave=mat('pave',tex='brick_pavement_02',scale=5,tint=(.95,.9,.88)),road=mat('road',tex='asphalt_02',scale=7,tint=(.45,.46,.5)),yell=mat('yell',(.6,.38,.03),.7),car=mat('car',rough=.25,attr=True,coat=1),glass=mat('glass',(.01,.012,.015),.05,coat=1),head=mat('head',(1,.95,.85),emit=45),tail=mat('tail',(1,.03,.01),emit=14),warm=mat('warm',(1,.7,.4),emit=45),lamp2=mat('lamp2',(1,.93,.8),emit=16),pane=mat('pane',(.7,.8,.85),.03,alpha=.22),metal=mat('metal',(.20,.25,.29),.42,.55),brick=mat('brick',tex='brick_wall_006',scale=4),floor=mat('floor',(.25,.2,.16),.5),net=mat('net',(.05,.05,.05),.9,alpha=.25),turf2=mat('turf2',(.03,.12,.03),.9),mud=mat('mud',tex='park_dirt',scale=8,tint=(.8,.65,.5)),wood=mat('wood',(.3,.18,.08),.8),rust=mat('rust',(.2,.08,.04),.8),netg=mat('netg',(.03,.16,.09),.9,alpha=.55),yellow=mat('yellow',(.75,.42,.02),.45),stone=mat('stone',tex='concrete_floor_02',scale=9,tint=(1.0,.93,.82),bump=.3),city=citymat((.035,.04,.075),500,2900))
 b.done(M,('stone',) if 0 else ());night(.30,math.radians(185),tint=(.75,.85,1.3))
 cam=camera((0,-470,205),(0,-134,0),math.radians(41),1080,1720);bpy.context.view_layer.update()
