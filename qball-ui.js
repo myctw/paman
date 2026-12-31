@@ -855,8 +855,10 @@
   const hm = t => { const m = Math.max(1, Math.ceil((t - QT.now()) / 6e4)); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };   // 還有幾小時幾分
   // 任務:主畫面沙漏左邊的任務板,點開看每日和每週任務
   const questN = () => [sv.td.ok.filter(Boolean).length, sv.tw.ok.filter(Boolean).length];
+  // 首頁上方的圖示(任務、成就)縮放到跟沙漏畫出來的範圍一樣大。b:原本畫到的範圍 [左, 上, 右, 下]
+  const HGBOX = [5.4, 2.4, 62.6, 87.8], hudFit = (c, b) => { const [x, y, r, d] = HGBOX, w = (r - x) / (b[2] - b[0]), q = (d - y) / (b[3] - b[1]); c.translate(x - b[0] * w, y - b[1] * q); c.scale(w, q); };
   function questBtn() {
-    const [d, w] = questN(), n = sv.td.ok.length, k = canvas(68, 90, c => ART.quest(c, sv.td.ok));
+    const [d, w] = questN(), n = sv.td.ok.length, k = canvas(68, 90, c => { hudFit(c, [4.5, 2.5, 63.5, 87.5]); ART.quest(c, sv.td.ok); });
     return h("button", { type: "button", cls: "qbtn", "aria-haspopup": "dialog", "aria-label": `任務：每日完成 ${d} 個，共 ${n} 個；每週完成 ${w} 個，共 ${QC.WEEK.length} 個`, onclick: () => { use1(17); QM.snd("tap"); questBox(); } }, k, h("b", {}, "任務"));
   }
   function questBox() {
@@ -870,7 +872,7 @@
     const z = setInterval(() => dt.isConnected ? tk() : clearInterval(z), 5000);
   }
   // ---------- 成就:主畫面沙漏旁邊的獎牌。有還沒領的就亮紅點 ----------
-  function achBtn() { const n = QC.achN(sv); return h("button", { type: "button", cls: "qbtn", "aria-label": n ? `成就，有 ${n} 個獎勵可以領` : "成就", onclick: hit(26, () => { QM.snd("tap"); go("ach"); }) }, canvas(68, 90, c => ART.medal(c)), h("b", {}, "成就"), n ? h("i", { cls: "rdot" }) : null); }
+  function achBtn() { const n = QC.achN(sv); return h("button", { type: "button", cls: "qbtn", "aria-label": n ? `成就，有 ${n} 個獎勵可以領` : "成就", onclick: hit(26, () => { QM.snd("tap"); go("ach"); }) }, canvas(68, 90, c => { hudFit(c, [6.5, 3.5, 61.5, 86.5]); ART.medal(c); }), h("b", {}, "成就"), n ? h("i", { cls: "rdot" }) : null); }
   const ACHG = [["b", "隊徽"], ["g", "積分賽"], ["p", "其他玩法"], ["c", "養成"]];
   SC.ach = () => {
     const all = QC.achs(sv), lg = QC.leagueOf(sv.pts), can = g => all.filter(q => q.can && (!g || q.g === g)).length; if (!st.tab) st.tab = (ACHG.find(([k]) => can(k)) || ACHG[0])[0];   // 先開有獎可以領的那一頁
