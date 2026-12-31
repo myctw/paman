@@ -99,26 +99,25 @@ const QC = (() => {
   // ---------- 七天簽到:每天領一次,09:00 換日。漏掉的天數不會歸零,下次從下一格接著領;領完七格重新開始。s.si:{ n 這一輪領了幾格, d 上次領的那天 } ----------
   const SIGN = [["g", 2], ["g", 3], ["e", 1], ["g", 4], ["e", 1], ["g", 5], ["e", 5]];
   function signOf(s, now) { const o = s.si || { n: 0, d: -1 }, can = dayKey(now) > o.d; return { can, n: can && o.n >= SIGN.length ? 0 : o.n }; }   // n:已經領了幾格;can:今天還沒領
-  function sign(s, now) { const o = signOf(s, now); if (!o.can) return null; const [k, v] = SIGN[o.n]; s.tk[k] += v; s.si = { n: o.n + 1, d: dayKey(now) }; return [k, v]; }
-  // ---------- 隊徽收集:打贏正式球隊就拿到它的隊徽,s.bd[聯盟] = 每一隊贏過幾次。集滿一個聯盟、全部集滿各送一次菁英池 ----------
+  function sign(s, now) { const o = signOf(s, now); if (!o.can) return null; ac(s, "sign"); const [k, v] = SIGN[o.n]; s.tk[k] += v; s.si = { n: o.n + 1, d: dayKey(now) }; return [k, v]; }
+  // ---------- 隊徽收集:打贏正式球隊就拿到它的隊徽,s.bd[聯盟] = 每一隊贏過幾次。集滿一個聯盟、全部集滿各送一次,在成就頁領 ----------
   const BADGE = { 1: 3, 2: 5, 3: 7, 4: 10, all: 20 };
   const badges = (s, lg) => CLUB[lg].n.map((_, t) => !!(CLUB[lg].own && t === s.team || s.bd && s.bd[lg] && s.bd[lg][t]));   // 職棒聯盟跟自己同色的那隊不會遇到,直接算有
   const badgeN = s => Object.keys(CLUB).reduce((a, g) => a + badges(s, g).filter(Boolean).length, 0);
-  // 打完一場後記隊徽;回傳 null(沒有新的)或 { lg, t, n 這個聯盟有幾個, qs 送的抽數 }
+  // 打完一場後記隊徽;回傳 null(沒有新的)或 { lg, t, n 這個聯盟有幾個 }
   function badge(s, m, me) {
     const z = m.sides[1 - me], lg = z.npc, C = CLUB[lg]; if (!C || m.sides[me].score <= z.score) return null; const had = badges(s, lg)[z.team], b = s.bd = s.bd || {}, l = b[lg] = b[lg] || [0, 0, 0, 0, 0, 0]; l[z.team]++; if (had) return null;
-    const n = badges(s, lg).filter(Boolean).length, ok = b.ok = b.ok || {}, qs = [], give = (k, t) => { if (!ok[k]) { ok[k] = 1; s.tk.e += BADGE[k]; qs.push([t, "e", BADGE[k], 1]); } };
-    if (n === 6) give(lg, LEAGUE[lg].n + "隊徽全收"); if (badgeN(s) === 24) give("all", "24 隊隊徽全收"); return { lg: +lg, t: z.team, n, qs };
+    return { lg: +lg, t: z.team, n: badges(s, lg).filter(Boolean).length };
   }
   // ---------- 週末限定賽:週六 09:00 到週一 09:00,規則每週輪流換,兩隊都適用(m.wk)。不算積分;每個週末贏的前三場各送一次 ----------
   const WKR = [{ k: "hr", n: "全壘打夜", t: "打出去的球飛得更遠" }, { k: "fast", n: "火球日", t: "所有的球都快 15 公里" }, { k: "big", n: "大棒日", t: "打擊準心變大，更容易打中" }], WKP = [["g", 5], ["e", 2], ["e", 3]];
   function wkend(now) { const d = dayKey(now), k = weekOf(d); return { k, on: (d + 3) % 7 >= 5, at: (k * 7 + 2) * DAY + HOUR, end: weekEnd(k), r: WKR[k % WKR.length] }; }
   function wkOf(s, now) { const k = weekOf(dayKey(now)); if (!s.wk || s.wk.k !== k) s.wk = { k, w: 0 }; return s.wk; }
-  function wkWin(s) { const i = s.wk.w++, p = WKP[i]; if (!p) return []; s.tk[p[0]] += p[1]; return [["週末賽贏 " + (i + 1) + " 場", p[0], p[1]]]; }
+  function wkWin(s) { ac(s, "wk"); const i = s.wk.w++, p = WKP[i]; if (!p) return []; s.tk[p[0]] += p[1]; return [["週末賽贏 " + (i + 1) + " 場", p[0], p[1]]]; }
   function newSave(name, team, now) {
     const s = { v: 3, rev: 1, name, team, nid: 0, cards: [], line: {}, bat: POS.slice(), day: dayKey(now), tk: { g: DAILY.g, e: DAILY.e }, pity: 0, pulls: 0, pts: 0, season: seasonKey(now), rec: newRec(), hist: [], tut: 0, xp: 0, up: 0, td: newDay(dayKey(now)), tw: newWeek(weekOf(dayKey(now))) };
     PLAYERS.filter(p => p.t === team && p.start === p.r).forEach(p => { const c = addCard(s, p.i); if (p.pos === "P" || p.pos === "C") c.lk = 1; });   // 每隊 10 位打者(兩位捕手)、5 位投手(三位先發輪流、兩位後援),強度六隊一樣。投手、捕手先鎖定,才不會一開始就被合成掉
-    s.p5 = s.c2 = 1; autoLine(s); return s;
+    s.p5 = s.c2 = 1; autoLine(s); acOf(s); return s;
   }
   // 舊存檔:補上等級和經驗,以前的星數從 0 開始,現在從 1 開始
   // 玩家名稱:只拿來顯示,紀錄都掛在帳號的固定 ID 上。24 小時可以改一次,上次改名的時間 nmAt 跟著存檔走
@@ -139,7 +138,7 @@ const QC = (() => {
     return PLAYERS.filter(p => p.t === s.team && p.start === p.r && p.pos === "C" && !have.has(p.who)).sort((a, b) => a.r - b.r).slice(0, Math.max(0, 2 - have.size));
   }
   function catGift(s) { const l = catOf(s); if (!l) return null; s.c2 = 1; s.tk.e += CGIFT; l.forEach(p => { addCard(s, p.i).lk = 1; }); if (!s.line.C) fillC(s); return l; }
-  function upgrade(s) { s.cards.forEach(c => { if (!c.l) c.s = Math.min(MAXSTAR, (c.s || 0) + 1); c.l = lvOf(c); c.x = c.x || 0; c.s = c.s || 1; }); s.xp = s.xp || 0; if (s.up == null) s.up = leagueOf(s.pts); if (!s.td) s.td = newDay(s.day); if (!s.tw) s.tw = newWeek(weekOf(s.day)); if (!Array.isArray(s.tw.ok)) { const o = s.tw.ok ? 1 : 0; s.tw.ok = [o, o, o]; s.tw.all = o; } s.img = s.img ? cleanImg(s.img) : newImg(); fixC(s); return s; }   // 舊版每週任務只記「全部完成」,已經領過的不再送
+  function upgrade(s) { s.cards.forEach(c => { if (!c.l) c.s = Math.min(MAXSTAR, (c.s || 0) + 1); c.l = lvOf(c); c.x = c.x || 0; c.s = c.s || 1; }); s.xp = s.xp || 0; if (s.up == null) s.up = leagueOf(s.pts); if (!s.td) s.td = newDay(s.day); if (!s.tw) s.tw = newWeek(weekOf(s.day)); if (!Array.isArray(s.tw.ok)) { const o = s.tw.ok ? 1 : 0; s.tw.ok = [o, o, o]; s.tw.all = o; } s.img = s.img ? cleanImg(s.img) : newImg(); fixC(s); acOf(s); return s; }   // 舊版每週任務只記「全部完成」,已經領過的不再送
 
   // ---------- 每日任務、每週任務 ----------
   // 每日四個:贏一場、兩個輪流換的(這三個只算積分賽)、跟朋友連線打完一場。每週三個
@@ -149,9 +148,10 @@ const QC = (() => {
   const newDay = d => ({ d, v: {}, ok: [0, 0, 0, 0], all: 0 }), newWeek = k => ({ k, v: {}, ok: [0, 0, 0], all: 0 });
   // 打完一場後累計任務。o 是這場的數字;回傳這場拿到的抽卡次數 [[說明, 池, 次數, 是不是加碼], ...]
   function tally(s, o) {
+    acOf(s);
     const v = s.td.v, w = s.tw.v, out = [], give = (t, k, n, more) => { s.tk[k] += n; out.push([t, k, n, !!more]); }, full = x => !x.all && x.ok.filter(Boolean).length >= QALL && (x.all = 1); Object.entries(o).forEach(([k, n]) => { v[k] = (v[k] || 0) + n; if (k === "g" || k === "w") w[k] = (w[k] || 0) + n; });
-    quests(s.td.d).forEach((q, i) => { if (!s.td.ok[i] && (v[q.k] || 0) >= q.n) { s.td.ok[i] = 1; w.q = (w.q || 0) + 1; s.xp += QXP; give(q.t, "g", DAYTK.one); } }); if (full(s.td)) give(`每日完成 ${QALL} 個`, "e", DAYTK.all, 1);
-    WEEK.forEach((q, i) => { if (!s.tw.ok[i] && (w[q.k] || 0) >= q.n) { s.tw.ok[i] = 1; give("每週：" + q.t, "e", WEEKTK.one); } }); if (full(s.tw)) give("每週全部完成", "e", WEEKTK.all, 1); return out;
+    quests(s.td.d).forEach((q, i) => { if (!s.td.ok[i] && (v[q.k] || 0) >= q.n) { s.td.ok[i] = 1; w.q = (w.q || 0) + 1; ac(s, "day"); s.xp += QXP; give(q.t, "g", DAYTK.one); } }); if (full(s.td)) give(`每日完成 ${QALL} 個`, "e", DAYTK.all, 1);
+    WEEK.forEach((q, i) => { if (!s.tw.ok[i] && (w[q.k] || 0) >= q.n) { s.tw.ok[i] = 1; give("每週：" + q.t, "e", WEEKTK.one); } }); if (full(s.tw)) ac(s, "week"), give("每週全部完成", "e", WEEKTK.all, 1); return out;
   }
   // 跟朋友一起打完一場(對戰、搭檔積分賽都算,輸贏都有)送一般池 PALTK.g 抽;搭檔打贏電腦再送菁英池 PALTK.e 抽。要兩個人都登入 Google,由畫面那邊判斷。
   // 兩種各自一天一次(09:00 重置),記在每日任務 td.pg、td.pe,換日會一起清掉
@@ -195,6 +195,44 @@ const QC = (() => {
     s.tk[pool] -= n; s.pulls += n; return out;
   }
 
+  // ---------- 成就:各個功能的累計紀錄,換季不歸零。達成後要自己到成就頁領 ----------
+  // s.ac = { v 累計的數字, ok[種類] 領到第幾階 }。v 裡的 w、h、hr、pso、sb 只有以前各季的,這一季的從 s.rec 加上去(換季前 acEnd 併進來);
+  // lg、col、star、lv 是最高紀錄,用掉卡片、換季降級都不會變少;好友對戰、指定對戰、抽卡直接用存檔原本就有的紀錄。隊徽領過沒有記在 s.bd.ok(以前收滿自動送,送過的一樣記在那裡)
+  // 每項四階:前三階送菁英池 ACHTK 抽,第四階送 ACHTK[3] 抽,有寫 ur 的改送隨機一位 UR
+  const ACHTK = [1, 2, 3, 5], ACH = [
+    ["w", "g", "積分賽勝場", "場", [10, 50, 200, 500], 1], ["lg", "g", "升上聯盟", "", [1, 2, 3, 4]], ["run", "g", "積分賽連勝", "場", [3, 5, 10, 15]], ["zero", "g", "完封勝", "場", [1, 10, 50, 150]],
+    ["h", "g", "安打", "支", [100, 500, 2000, 5000]], ["hr", "g", "全壘打", "支", [20, 100, 400, 1000], 1], ["pso", "g", "三振對手", "次", [50, 300, 1000, 2000], 1], ["sb", "g", "盜壘成功", "次", [10, 50, 200, 500]],
+    ["vs", "p", "好友對戰", "場", [1, 10, 50, 200], 1], ["co", "p", "搭檔積分賽", "場", [1, 10, 50, 100]], ["wk", "p", "週末限定賽勝場", "場", [1, 10, 30, 100]], ["img", "p", "指定對戰勝場", "場", [1, 10, 50, 200]],
+    ["dyb", "p", "全壘打大賽單次", "支", [5, 10, 15, 20]], ["dyh", "p", "全壘打大賽累計", "支", [30, 200, 800, 2000]], ["bp", "p", "練習戰", "場", [1, 10, 30, 100]], ["ref", "p", "推薦朋友", "位", [1, 3, 10, 20]],
+    ["pull", "c", "選秀會抽卡", "次", [50, 300, 1000, 3000], 1], ["col", "c", "收集不同球員", "位", [50, 150, 300, 400], 1], ["fuse", "c", "合成", "次", [5, 30, 100, 300]], ["star", "c", "最高星數", "星", [2, 3, 4, 5]],
+    ["lv", "c", "滿級球員", "位", [1, 3, 9, 20]], ["sign", "c", "簽到", "天", [7, 30, 60, 100], 1], ["day", "c", "完成每日任務", "個", [10, 50, 150, 400]], ["week", "c", "每週任務全完成", "週", [1, 4, 12, 30]]].map(([k, g, t, u, n, ur]) => ({ k, g, t, u, n, ur: !!ur }));
+  const acRec = ["w", "h", "hr", "pso", "sb"], recSum = (s, k) => k === "w" ? s.rec.w : Object.values(s.rec.p).reduce((a, q) => a + (q[k] || 0), 0), sum3 = o => o ? (o.w || 0) + (o.l || 0) + (o.d || 0) : 0;
+  // 舊存檔第一次用到時補算:歷季成績有記的(勝場、全壘打、盜壘),還有這一輪簽到、這週的週末賽、大賽、任務。要在數字變動之前叫
+  function acOf(s) {
+    if (!s.ac) { const f = k => (s.hist || []).reduce((a, z) => a + (z[k] || 0), 0), w = s.tw || {}, y = s.dy || {}; s.ac = { v: { w: f("w"), h: 0, hr: f("hr"), pso: 0, sb: f("sb"), lg: 0, run: 0, r0: 0, zero: 0, co: 0, wk: s.wk ? s.wk.w : 0, dyb: y.hr || 0, dyh: y.hr || 0, bp: 0, ref: 0, col: 0, fuse: 0, star: 0, lv: 0, sign: s.si ? s.si.n : 0, day: w.v && w.v.q || 0, week: w.all ? 1 : 0 }, ok: {} }; }
+    return s.ac;
+  }
+  const ac = (s, k, n = 1) => { const v = acOf(s).v; v[k] = (v[k] || 0) + n; }, acTop = (s, k, n) => { const v = acOf(s).v; v[k] = Math.max(v[k] || 0, n); };
+  const acRun = (s, win) => { const v = acOf(s).v; v.r0 = win ? (v.r0 || 0) + 1 : 0; acTop(s, "run", v.r0); };   // 連勝:輸球、和局、中途離開都會中斷
+  function acSync(s) { const C = s.cards; acTop(s, "lg", Math.max(leagueOf(s.pts), s.up || 0, ...(s.hist || []).map(z => z.league || 0))); acTop(s, "col", new Set(C.map(c => c.p)).size); acTop(s, "star", C.reduce((a, c) => Math.max(a, starOf(c)), 0)); acTop(s, "lv", C.filter(c => lvOf(c) >= MAXLV).length); }
+  const acEnd = s => { acSync(s); acRec.forEach(k => ac(s, k, recSum(s, k))); };
+  const acV = (s, k) => k === "pull" ? s.pulls : k === "vs" ? sum3(s.vs) : k === "img" ? (s.imgRec ? s.imgRec.w : 0) : (s.ac.v[k] || 0) + (acRec.includes(k) ? recSum(s, k) : 0);
+  // 每一列:v 現在的數字、n 這一階的目標、tk 送幾抽、ur 送不送 UR、i 領到第幾階、can 可以領、done 全部領完。g:b 隊徽、g 積分賽、p 其他玩法、c 養成
+  function achs(s) {
+    acSync(s); const a = s.ac, bo = s.bd && s.bd.ok || {}, bg = (k, v, n) => { const all = k === "all", done = all ? !!a.ok.ball : !!bo[k]; return { id: "b" + k, k, g: "b", v, n, tk: all && bo.all ? 0 : BADGE[k], ur: all, can: v >= n && !done, done }; };
+    return [...Object.keys(CLUB).map(g => bg(g, badges(s, g).filter(Boolean).length, 6)), bg("all", badgeN(s), 24),
+      ...ACH.map(q => { const v = acV(s, q.k), i = a.ok[q.k] || 0, m = q.n.length, done = i >= m, n = q.n[done ? m - 1 : i], ur = q.ur && i === m - 1; return { ...q, id: q.k, v, n, i, last: q.ur, ur, tk: done || ur ? 0 : ACHTK[i], can: !done && v >= n, done }; })];
+  }
+  const achN = (s, g) => achs(s).filter(q => q.can && (!g || q.g === g)).length;
+  // 領一階。回傳 { e 菁英抽, ur 拿到的 UR 卡 },不能領是 null;卡片滿了(MAXCARDS)就先不給領 UR
+  function claim(s, id, rnd) {
+    const q = achs(s).find(x => x.id === id); if (!q || !q.can || (q.ur && s.cards.length >= MAXCARDS)) return null;
+    if (q.g === "b") { s.bd.ok = s.bd.ok || {}; s.bd.ok[q.k] = 1; if (q.k === "all") s.ac.ok.ball = 1; } else s.ac.ok[q.k] = q.i + 1; s.tk.e += q.tk; const out = { e: q.tk, ur: [] };
+    if (q.ur) { const p = pick(URS, rnd), neu = !s.cards.some(c => c.p === p.i), c = addCard(s, p.i, 1); c.neu = neu; out.ur.push(c); } return out;
+  }
+  function claimAll(s, rnd) { const o = { e: 0, ur: [] }; achs(s).forEach(q => { for (let r; (r = claim(s, q.id, rnd)); ) { o.e += r.e; o.ur.push(...r.ur); } }); return o; }   // 一次領完,同一種連過好幾階也一起
+  const achUr = s => s.ac ? (s.ac.ok.ball ? 1 : 0) + ACH.filter(q => q.ur && s.ac.ok[q.k] >= q.n.length).length : 0;   // 成就送過幾位 UR,存檔檢查要扣掉
+
   // ---------- 存檔檢查 ----------
   // 只抓「照正常方式玩絕對不可能出現」的資料,上限都留很寬,寧可漏抓也不能誤鎖。回傳代碼,沒問題是空字串。
   // now 要是伺服器時間。舊版的合成規則不一樣(同一人合成、星數相加),所以星數只檢查到「每顆星至少用掉一張卡」
@@ -214,10 +252,10 @@ const QC = (() => {
     const int = (v, max = 1e9) => Number.isInteger(v) && v >= 0 && v <= max, days = Math.max(0, now - OPENED) / DAY + 1, sum = (l, f) => l.reduce((a, c) => a + f(c), 0), C = s.cards, r = s.rec;
     if (![s.nid, s.pulls, s.pts, s.tk.g, s.tk.e, r.w, r.l, r.d].every(v => int(v)) || !(s.xp >= 0 && s.xp < 1e9)) return "A1";                       // 不是正常的數字
     if (C.length > MAXCARDS + 50 || C.some(c => !int(c.id, s.nid) || !c.id || !int(c.s, MAXSTAR) || !int(c.l, MAXLV) || !(c.x >= 0)) || new Set(C.map(c => c.id)).size !== C.length) return "B1";   // 卡片編號、星數、等級
-    if (s.hist.length < 12 && s.nid > 21 + s.pulls + s.hist.length * 2) return "B2";                      // 卡片比抽過的還多
+    if (s.hist.length < 12 && s.nid > 21 + s.pulls + s.hist.length * 2 + achUr(s)) return "B2";                      // 卡片比抽過的還多
     if (sum(C, starOf) > s.nid) return "B3";                         // 星數比拿過的卡還多
     const ur = C.filter(c => P(c).r === 4); if (ur.length && !URSET.at(now)) return "B4";                  // 還沒開放就有 UR
-    if (sum(ur, c => 3 ** (starOf(c) - 1)) > 8 + s.pulls * .06 || C.filter(c => P(c).r === 3).length > 15 + s.pulls * .25) return "B5";   // UR、SSR 比抽卡次數能抽到的多太多
+    if (sum(ur, c => 3 ** (starOf(c) - 1)) > 8 + s.pulls * .06 + achUr(s) || C.filter(c => P(c).r === 3).length > 15 + s.pulls * .25) return "B5";   // UR、SSR 比抽卡次數能抽到的多太多
     if (s.pulls + s.tk.g + s.tk.e > 1000 + days * 1500) return "C1"; // 抽卡次數
     if (s.xp + sum(C, spent) > 2e4 + days * 15e4) return "C2";       // 經驗
     if (r.w > 60 + Math.max(0, now - Math.max(OPENED, seasonEnd(s.season - 1))) / DAY * GAMEDAY || s.pts > 1200 + r.w * 35 + r.d * 5) return "D1";                      // 勝場、積分
@@ -245,7 +283,7 @@ const QC = (() => {
   // 可以當材料的卡,最捨得用掉的排前面:沒練過的、有重複的、能力低的
   function mats(s, a) { const n = {}; s.cards.forEach(c => { n[c.p] = (n[c.p] || 0) + 1; }); return s.cards.filter(c => isMat(s, a, c)).sort((x, y) => spent(x) - spent(y) || (n[y.p] > 1) - (n[x.p] > 1) || power(x) - power(y) || x.id - y.id); }
   function starUp(s, id, ids) {
-    const a = s.cards.find(c => c.id === id), l = [...new Set(ids)].map(k => s.cards.find(c => c.id === k)); if (!a || starOf(a) >= MAXSTAR || l.length !== STARN - 1 || !l.every(c => c && isMat(s, a, c))) return null;
+    const a = s.cards.find(c => c.id === id), l = [...new Set(ids)].map(k => s.cards.find(c => c.id === k)); if (!a || starOf(a) >= MAXSTAR || l.length !== STARN - 1 || !l.every(c => c && isMat(s, a, c))) return null; acSync(s); ac(s, "fuse");
     a.s = starOf(a) + 1; l.forEach(c => { s.xp += spent(c); }); s.cards = s.cards.filter(c => !l.includes(c)); return a;
   }
 
@@ -391,7 +429,7 @@ const QC = (() => {
   // 賽季結算:超過三個月就把成績存進歷史、發獎勵、降一級重新開始。回傳結算內容或 null
   const PRIZE = [{ g: 5 }, { g: 10 }, { g: 10, r: 2 }, { g: 15, r: 2, n: 2 }, { g: 20, r: 3 }];
   function settle(s, now, rnd) {
-    const k = seasonKey(now); if (k <= s.season) return null;
+    const k = seasonKey(now); if (k <= s.season) return null; acEnd(s);
     const lg = leagueOf(s.pts), z = PRIZE[lg], played = s.rec.w + s.rec.l + s.rec.d, T = teamStat(s.rec), res = { season: s.season, league: lg, pts: s.pts, w: s.rec.w, l: s.rec.l, d: s.rec.d, avg: T.avg, era: T.era, hr: T.hr || 0, sb: T.sb || 0, cards: [], g: 0 };
     if (played) { res.g = z.g; s.tk.g += z.g; if (z.r) for (let i = 0; i < (z.n || 1); i++) { res.cards.push(addCard(s, anyone(z.r, rnd).i, 1)); } s.hist.unshift({ ...res, cards: undefined }); s.hist.length = Math.min(s.hist.length, 12); }
     s.season = k; s.up = Math.max(0, lg - 1); s.pts = LEAGUE[s.up].at; s.rec = newRec(); return played ? res : null;
@@ -419,7 +457,7 @@ const QC = (() => {
   function addResult(s, m, me, own, at) {   // own:搭檔賽時自己派上場的球員編號,個人成績只記自己的人;at:搭檔賽打的聯盟(比較高的那一位),積分照那個聯盟算,兩個人都拿完整一份
                                        // 積分賽打完:加減積分、累計個人成績
     const a = m.sides[me].score, b = m.sides[1 - me].score, lz = at == null ? leagueOf(s.pts) : at, lg = LEAGUE[lz], w = a > b ? "w" : a < b ? "l" : "d", before = s.pts;
-    s.rec[w]++; s.rec.rs += a; s.rec.ra += b; s.pts = Math.max(0, s.pts + (w === "w" ? lg.win + Math.min(5, a - b) : w === "l" ? -lg.lose : 5));
+    acRun(s, w === "w"); if (w === "w" && !b) ac(s, "zero"); if (own) ac(s, "co"); s.rec[w]++; s.rec.rs += a; s.rec.ra += b; s.pts = Math.max(0, s.pts + (w === "w" ? lg.win + Math.min(5, a - b) : w === "l" ? -lg.lose : 5));
     Object.entries(m.box[me]).forEach(([p, o]) => { if (own && !own.includes(+p)) return; const q = s.rec.p[p] = s.rec.p[p] || {}; Object.keys(o).forEach(k => { q[k] = (q[k] || 0) + o[k]; }); });
     // 經驗:上場的球員每人 GAMEXP(後援投手有上場投球才算);贏球、升聯盟、完成每日任務給球隊經驗
     const now = leagueOf(s.pts), xp0 = s.xp, lv = [], add = (t, n) => { s.xp += n; gets.push([t, n]); }, gets = [], tk = { g: PLAYTK[w], e: 0 };
@@ -427,7 +465,7 @@ const QC = (() => {
     lineCards(s).forEach((c, i) => { if (!c || (SLOTS[i] === "RP" && !m.box[me][c.p])) return; const n = gain(s, c, GAMEXP); if (n) lv.push(c); });
     { const d = m.sides[me], r = d.pit === "rp" && d.rp; if (r && (!own || own.includes(r.p)) && m.box[me][r.p] && !lineCards(s).some(c => c && c.p === r.p)) { const c = s.cards.filter(c => c.p === r.p).sort((x, y) => lvOf(y) - lvOf(x) || starOf(y) - starOf(x))[0]; if (c && gain(s, c, GAMEXP)) lv.push(c); } }   // 從名單外換上來投球的投手
     tire(s, m.sides[me].bats ? m.sides[me] : null, own);
-    const bd = badge(s, m, me), o = {}, sum = k => Object.values(m.box[me]).reduce((t, o) => t + (o[k] || 0), 0); [["g", 1], ["w", w === "w" ? 1 : 0], ["r", a], ...["h", "hr", "sb", "pso"].map(k => [k, sum(k)])].forEach(([k, n]) => { o[k] = n; }); const qs = [...(bd ? bd.qs : []), ...tally(s, o)], back = s.cards.filter(c => c.r && (restLeft(c) > 1 ? (c.rg--, false) : home(c))).length;
+    const bd = badge(s, m, me), o = {}, sum = k => Object.values(m.box[me]).reduce((t, o) => t + (o[k] || 0), 0); [["g", 1], ["w", w === "w" ? 1 : 0], ["r", a], ...["h", "hr", "sb", "pso"].map(k => [k, sum(k)])].forEach(([k, n]) => { o[k] = n; }); const qs = tally(s, o), back = s.cards.filter(c => c.r && (restLeft(c) > 1 ? (c.rg--, false) : home(c))).length;
     return { w, d: s.pts - before, up: now - leagueOf(before), tk, gets, lv, qs, bd, back, xp: s.xp - xp0 };
   }
   const div = (a, b) => b ? a / b : 0, fmtAvg = v => v >= 1 ? v.toFixed(3) : v.toFixed(3).slice(1);
@@ -517,7 +555,7 @@ const QC = (() => {
   // 這一週的紀錄(up:已經送上排行榜)。換週就重新開始,上一週有上榜的話記在 dyp,等查完名次、領完前三名的獎再刪
   function derbyOf(s, now) { const k = dyWeek(now); if (s.dy && s.dy.k < k && s.dy.up) s.dyp = s.dy.k; if (!s.dy || s.dy.k !== k) s.dy = { k, hr: 0, far: 0, p: null, ok: DERBY.prize.map(() => 0), n: 0 }; return s.dy; }
   function derbyEnd(s, now, o) {                                     // o:{ hr, far, p }。回傳 { best, gets }
-    const d = derbyOf(s, now), best = o.hr > 0 && (o.hr > d.hr || (o.hr === d.hr && o.far > d.far)), gets = []; d.n++; if (best) Object.assign(d, { hr: o.hr, far: o.far, p: o.p, up: 0 });
+    acOf(s); const d = derbyOf(s, now), best = o.hr > 0 && (o.hr > d.hr || (o.hr === d.hr && o.far > d.far)), gets = []; d.n++; ac(s, "dyh", o.hr); acTop(s, "dyb", o.hr); if (best) Object.assign(d, { hr: o.hr, far: o.far, p: o.p, up: 0 });
     if (!o.hr) return { best: false, gets }; DERBY.prize.forEach(([n, k, v], i) => { if (!d.ok[i] && o.hr >= n) { d.ok[i] = 1; s.tk[k] += v; gets.push([n, k, v]); } }); return { best, gets };
   }
   const AIM = .87, FOUL = [.8, .74];
@@ -886,7 +924,7 @@ const QC = (() => {
   const arms = (m, sd) => [m.sides[sd].rp, ...m.sides[sd].pen], armOf = (m, sd, c) => { const d = m.sides[sd]; return effOf({ all: [...d.bats, d.sp, c] }, c); };
   function subPitcher(m, sd, p) { const s = m.sides[sd]; if (s.pit === "rp") return false; const i = p == null ? -1 : s.pen.findIndex(c => c.p === p); if (i >= 0) { [s.rp, s.pen[i]] = [s.pen[i], s.rp]; s.all = [...s.bats, s.sp, s.rp]; } s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
-  return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
+  return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, ACH, ACHTK, ac, acRun, achs, achN, claim, claimAll, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, squad, RP_EN, arms, armOf, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, IMGWK, imgWeek, imgScore, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
