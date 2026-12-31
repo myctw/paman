@@ -1127,7 +1127,8 @@
     try { await limit(F.runTransaction(x.db, async q => { const a = await q.get(wkG(x, o.k, g.uid)), z = a.exists() ? a.data() : {}, c = { w: z.w | 0, l: z.l | 0, d: z.d | 0 }; c[gk]++; const n = c.w + c.l + c.d;
       q.set(wkG(x, o.k, g.uid), { name: g.name, ...c, n, s: QC.imgScore(c.w, n), dy: o.dy, at: F.serverTimestamp() }); q.update(wkP(x, o.k, g.uid, o.dy), { k }); }), 10000); } catch (_) {}
   }
-  const imgWkTop = async k => { const x = fbx(), F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballImgWk", String(k), "g"), F.orderBy("s", "desc"), F.limit(QC.IMGWK.top.length))), 8000)).forEach(d => { if (d.data().s > 0) l.push({ id: d.id, ...d.data() }); }); return l; };
+  const imgWkAll = async (k, n) => { const x = fbx(), F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballImgWk", String(k), "g"), F.orderBy("s", "desc"), F.limit(n))), 8000)).forEach(d => l.push({ id: d.id, ...d.data() })); return l; };
+  const imgWkTop = async k => (await imgWkAll(k, QC.IMGWK.top.length)).filter(r => r.s > 0);
   async function imgWkRun() {                                        // 打開遊戲時:看上一週戰隊的名次,前五名送菁英抽
     if (!giftOk()) return false; const s = sv, k = QC.imgWeek(QT.now()); if (s.imwk == null) { s.imwk = k; save(); return false; } if (s.imwk >= k) return false;
     const l = await imgWkTop(k - 1); if (sv !== s || s.imwk >= k || QM.live()) return false; const i = l.findIndex(q => q.id === fbx().uid); s.imwk = k; if (i >= 0) s.tk.e += QC.IMGWK.top[i]; save();
@@ -1209,8 +1210,8 @@
 
   // ---------- 排行榜 ----------
   SC.rank = () => {
-    if (st.dy) return dyBoard(); const old = st.old ? 1 : 0, k = sv.season - old, box = h("div", { cls: "panel", style: "height:100%;overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = () => rankLoad(box, k), tab = (o, t) => B(t, () => { if (o === old) return; st = { old: o }; go("rank", true); }, "sm" + (o === old ? " on" : ""), { "aria-pressed": String(o === old) }); if (st.rows) rankDraw(box, k); else re();
-    return [topbar("排行榜", h("span", { cls: "tk" }, QC.seasonName(k) + "賽季"), tab(0, "本季"), tab(1, "上一季"), B("全壘打大賽", dyTab, "sm"), B("重新整理", () => { st.rows = null; box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body" }, box)];
+    if (st.dy) return dyBoard(); if (st.vs) return vsBoard(); const old = st.old ? 1 : 0, k = sv.season - old, box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = () => rankLoad(box, k), tab = (o, t) => B(t, () => { if (o === old) return; st = { old: o }; go("rank", true); }, "sm" + (o === old ? " on" : ""), { "aria-pressed": String(o === old) }); if (st.rows) rankDraw(box, k); else re();
+    return [topbar("排行榜", B("積分賽", () => {}, "sm on", { "aria-pressed": "true" }), B("全壘打大賽", dyTab, "sm"), B("指定對戰", vsTab, "sm"), B("重新整理", () => { st.rows = null; box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, tab(0, "本季"), tab(1, "上一季"), h("p", { cls: "note" }, QC.seasonName(k) + "賽季")), box)];
   };
   const dyTab = () => { st = { dy: 1 }; go("rank", true); };
   function dyBoard() {
@@ -1219,7 +1220,22 @@
         if (!l.length) return box.replaceChildren(h("h2", {}, "這週還沒有人上榜"), h("p", {}, "打出一支全壘打，就會出現在這裡。"));
         box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "全壘打", "最遠", "打者", "名次獎"].map(t => h("th", {}, t))), l.map((r, i) => h("tr", { cls: r.id === me ? "me" : "" }, h("td", {}, i + 1), h("td", {}, String(r.name).slice(0, 8)), h("td", {}, (QC.TEAMS[r.team] || QC.TEAMS[0]).n), h("td", {}, h("b", {}, r.hr | 0)), h("td", {}, (r.far | 0) + " 公尺"), h("td", {}, (QC.PLAYERS.find(p => p.i === r.p) || { name: "–" }).name), h("td", {}, QC.DERBY.top[i] ? `菁英 ${QC.DERBY.top[i]} 抽` : "")))));
       } catch (_) { if (box.isConnected) box.replaceChildren(h("h2", {}, "排行榜連不上"), h("p", {}, "請稍後再重新整理。你的成績有存在這台裝置，之後會自動補上。")); } }; re();
-    return [topbar("排行榜", h("span", { cls: "tk" }, "本週剩 " + left(QC.dyWeekEnd(k))), B("積分賽", () => { st = {}; go("rank", true); }, "sm"), B("全壘打大賽", () => {}, "sm on", { "aria-pressed": "true" }), B("重新整理", () => { box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body" }, box)];
+    return [topbar("排行榜", h("span", { cls: "tk" }, "本週剩 " + left(QC.dyWeekEnd(k))), B("積分賽", () => { st = {}; go("rank", true); }, "sm"), B("全壘打大賽", () => {}, "sm on", { "aria-pressed": "true" }), B("指定對戰", vsTab, "sm"), B("重新整理", () => { box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body" }, box)];
+  }
+  // 指定對戰:戰隊這一週(或上一週)被挑戰的勝率,跟每週發獎用同一份資料、同一個順序。不到 QC.IMGWK.min 場的排在後面,沒有名次
+  const vsTab = () => { st = { vs: 1 }; go("rank", true); };
+  function vsBoard() {
+    const old = st.old ? 1 : 0, now = QC.imgWeek(QT.now()), k = now - old, box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = async () => {
+      for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); try { const l = await imgWkAll(k, 50); if (!box.isConnected) return; st.rows = l; st.uid = fbx().uid; vsDraw(box, k, old); }
+      catch (_) { if (box.isConnected) box.replaceChildren(h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重新整理。")); } }; if (st.rows && st.k === k) vsDraw(box, k, old); else { st.k = k; re(); }
+    const tab = (o, t) => B(t, () => { if (o === old) return; st = { vs: 1, old: o }; go("rank", true); }, "sm" + (o === old ? " on" : ""), { "aria-pressed": String(o === old) });
+    return [topbar("排行榜", h("span", { cls: "tk" }, old ? "已結算" : "本週剩 " + left(QC.weekEnd(k))), B("積分賽", () => { st = {}; go("rank", true); }, "sm"), B("全壘打大賽", dyTab, "sm"), B("指定對戰", () => {}, "sm on", { "aria-pressed": "true" }), B("重新整理", () => { st.rows = null; box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, tab(0, "本週"), tab(1, "上週"), h("p", { cls: "note" }, `戰隊被挑戰時的勝率，滿 ${QC.IMGWK.min} 場才有名次。同一位挑戰者每天只算一場，每週一 09:00 結算。`)), box)];
+  }
+  function vsDraw(box, k, old) {
+    const T = QC.IMGWK.top, min = QC.IMGWK.min, l = st.rows;
+    if (!l.length) return box.replaceChildren(h("h2", {}, old ? "上週沒有戰隊被挑戰" : "這週還沒有戰隊被挑戰"), h("p", {}, old ? "本週的戰績會在下週一 09:00 後移到這裡。" : "到「出戰 → 指定對戰」挑戰其他玩家，對方的戰隊就會出現在這裡。"));
+    box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "戰隊", "勝率", "戰績", "被挑戰", "名次獎", ""].map(t => h("th", {}, t))), l.map((r, i) => { const n = r.n | 0, on = r.s > 0, me = r.id === st.uid, nm = QC.cleanName(r.name) || "玩家";
+      return h("tr", { cls: me ? "me" : "" }, h("td", {}, on ? i + 1 : "–"), h("td", {}, nm), h("td", {}, on ? h("b", {}, (r.w / n * 100).toFixed(1) + "%") : old ? "場數不足" : `還差 ${min - n} 場`), h("td", {}, `${r.w | 0}-${r.l | 0}-${r.d | 0}`), h("td", {}, n + " 場"), h("td", {}, on && T[i] ? `菁英 ${T[i]} 抽` : ""), h("td", {}, me ? B("我的戰隊", () => imgMine(), "sm") : B("挑戰", () => imgAsk(r.id), "sm", { "aria-label": `挑戰 ${nm} 的戰隊` }))); })));
   }
   async function rankLoad(box, k) {
     for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); const x = fbx(); try { if (!x) throw 0; if (k === sv.season) await cloudSave(); const F = x.F, s = await F.getDocs(F.query(F.collection(x.db, "qballSeasons", String(k), "players"), F.orderBy("pts", "desc"), F.limit(50))), l = []; s.forEach(d => l.push({ id: d.id, ...d.data() })); if (!box.isConnected) return; st.rows = l; st.uid = x.uid; rankDraw(box, k); } catch (_) { if (box.isConnected) box.replaceChildren(h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重新整理。你的積分有存在這台裝置，不會不見。")); }
