@@ -12,7 +12,7 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }; let 
       getDocs: async q => { const c = q.c || q, ob = (q.o || []).find(x => x.f), lim = (q.o || []).find(x => x.n); let l = [...D].filter(([k]) => k.startsWith(c + "/") && !k.slice(c.length + 1).includes("/")); if (ob) l.sort((a, b) => (b[1][ob.f] || 0) - (a[1][ob.f] || 0)); if (lim) l = l.slice(0, lim.n); const r = l.map(([k, v]) => snap(k, v)); r.forEach = r.forEach.bind(r); return r; },
       runTransaction: async (_, f) => { const w = []; await f({ get: async k => snap(k, D.get(k)), set: (k, v) => w.push([k, v]), update: (k, v) => w.push([k, { ...D.get(k), ...v }]) }); w.forEach(([k, v]) => D.set(k, v)); } };
     const s = QC.upgrade(QC.newSave("我隊", 0, QT.now())); s.reg = s.p5 = s.c2 = 1; s.rec.w = games; s.cid = "c1"; __qb.set(s); __qb.go("home");
-    const user = { uid: "ME", isAnonymous: !google, getIdToken: async () => "" }; return __qb.acct({ start: async () => {}, onChange: f => f(), raw: () => ({ fb: { fs: F, db: 0 }, user }), state: () => ({ user: google ? { google: true, name: "t" } : null }), signOut: async () => {} });
+    const user = { uid: "ME", isAnonymous: !google, metadata: { creationTime: "Thu, 15 Jan 2026 12:00:00 GMT" }, getIdToken: async () => "" }; return __qb.acct({ start: async () => {}, onChange: f => f(), raw: () => ({ fb: { fs: F, db: 0 }, user }), state: () => ({ user: google ? { google: true, name: "t" } : null }), signOut: async () => {} });
   }, [google, games]);
   await setup(true, 12); await p.waitForTimeout(1500); await p.evaluate(() => { document.getElementById("modal").hidden = true; });
   const wk = await p.evaluate(() => QC.imgWeek(QT.now()));
@@ -34,5 +34,11 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }; let 
   // 3. 沒綁 Google、積分賽不夠
   await setup(false, 12); o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(/Google/.test(o), "沒綁 Google 不算", o); o = await p.evaluate(g => __qb.imgWk.go(g), g); ok(o === null, "沒綁 Google 不佔位子");
   await setup(true, 3); o = await p.evaluate(g => __qb.imgWk.can(g), g); ok(/10 場/.test(o), "積分賽不到 10 場不算", o);
+  // 4. 排行榜看玩家資料:加入時間
+  await p.evaluate(() => { const s = __qb.sv(), c = `qballSeasons/${s.season}/players/`, row = (n, line) => ({ name: n, team: 0, pts: 5, w: 1, l: 0, d: 0, avg: .3, err: 0, era: 1, hr: 0, sb: 0, line: JSON.stringify(line) }); __D.set(c + "NEW", row("新資料", { ...QC.side(s), born: new Date(2026, 2, 5, 12).getTime() })); __D.set(c + "OLD", row("舊資料", QC.side(s))); __D.set(c + "BAD", row("怪資料", { ...QC.side(s), born: "<b>x" })); document.getElementById("modal").hidden = true; __qb.go("rank"); });
+  await p.waitForSelector("td .lk"); const see = async n => { await p.evaluate(n => [...document.querySelectorAll("td .lk")].find(e => e.textContent === n).click(), n); return p.evaluate(() => (/加入時間：.*/.exec(document.getElementById("modal").innerText) || [""])[0]); };
+  o = [await see("舊資料"), await see("怪資料"), await see("我隊"), await see("新資料")]; ok(o[0] === "加入時間：尚無資料" && o[1] === o[0] && o[2] === "加入時間：2026/1/15" && o[3] === "加入時間：2026/3/5", "玩家資料顯示加入時間", o);
+  o = await p.evaluate(() => { const l = __D.get(`qballSeasons/${__qb.sv().season}/players/ME`).line; return [JSON.parse(l).born === Date.parse("Thu, 15 Jan 2026 12:00:00 GMT"), l.length]; }); ok(o[0] && o[1] < 2000, "自己的加入時間有送上排行榜,長度在規則限制內", o);
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   ok(!errs.length, "沒有錯誤", errs); await b.close(); srv.close(); console.log(bad ? bad + " 項失敗" : "全部通過"); process.exit(bad ? 1 : 0);
 })();
