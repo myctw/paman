@@ -804,11 +804,11 @@
     } else { side = [h("p", {}, h("b", {}, "一鍵合成，系統自動選卡")), h("div", { cls: "aubs" }, [0, 1].map(r => { const p = QC.autoN(sv, r); return B([h("span", { style: `--c:${FR[r][2]}` }, QC.RAR[r]), h("small", {}, p ? `合成 ${p.to} 星` : "還不夠")], () => autoBox(re, r), "gold aub", { disabled: !p, "aria-label": p ? `一鍵合成 ${p.to} 星 ${QC.RAR[r]} 卡` : `${QC.RAR[r]} 卡還不夠合成` }); })), h("p", {}, h("b", {}, "或自己選一張要升星的卡")), h("p", {}, "只會升星，不會改變稀有度。每升一星，全部能力："), h("div", { cls: "mixs" }, QC.RAR.map((n, i) => h("div", { style: `--c:${FR[i][2]}` }, h("span", {}, n), h("b", {}, "+" + QC.STARUP[i])))), h("div", { cls: "row", style: "margin-top:auto" }, B("鎖定卡片", mode(true)))]; }
     return leftSide(ordBar(a ? ordM : ord, a ? ORDK.filter(q => q[0] !== "r" && q[0] !== "s") : ORDK, re, a ? "建議" : ""), side, box);
   }
-  // 休假:點卡片多選,左下角一次送去休假
+  // 休假:一進來先選好狀態「差」的,點卡片增減,左下角一次送去休假。st.ms 還沒有才預選,清除或送出後是空陣列,不會又被選回來
   function rest() {
-    const re = () => go("team", true), ms = st.ms = (st.ms || []).filter(id => { const c = cardOf(id); return c && !c.r; });
+    const re = () => go("team", true), bad = c => !c.r && QC.condOf(c) === 0, ms = st.ms = (st.ms || sv.cards.filter(bad).map(c => c.id)).filter(id => { const c = cardOf(id); return c && !c.r; });
     const box = cardList(inOrd(sv.cards.slice(), ordR), (c, w) => cardEl(c, w, () => { QM.snd("tap"); if (c.r) return toast(resting(c)); const i = ms.indexOf(c.id); if (i < 0) ms.push(c.id); else ms.splice(i, 1); re(); }, { lazy: true, sel: ms.includes(c.id), cond: true, en: true, cls: c.r ? "dim" : "", tag: c.r ? restTag(c) : slotOf(c.id) ? SHORT[slotOf(c.id)].slice(0, 2) : "" }));
-    return leftSide(ordBar(ordR, ORDR, re), [h("p", {}, h("b", {}, "點選要休假的球員")), h("p", { cls: "mixr" }, `休 ${QC.RESTG} 場積分賽，`, h("br"), "回來時狀態一定是", h("b", {}, "「好」"), "，", h("br"), `打者每場體力 +${QC.BATEN.rest}。`), h("p", {}, ms.length ? ["已選 ", h("b", {}, ms.length), " 位"] : "可以一次選很多位。"),
+    return leftSide(ordBar(ordR, ORDR, re), [h("p", {}, h("b", {}, "點選要休假的球員")), h("p", { cls: "mixr" }, `休 ${QC.RESTG} 場積分賽，`, h("br"), "回來時狀態一定是", h("b", {}, "「好」"), "，", h("br"), `打者每場體力 +${QC.BATEN.rest}。`), h("p", {}, ms.length ? ["已選 ", h("b", {}, ms.length), " 位"] : "可以一次選很多位。", h("br"), sv.cards.some(bad) ? "狀態「差」的會先幫你選好。" : "現在沒有狀態「差」的球員。"),
       h("div", { cls: "row", style: "margin-top:auto" }, ms.length ? B("清除", () => { st.ms = []; re(); }) : null, B(ms.length ? `休假（${ms.length}）` : "休假", () => askRest(ms.map(cardOf), () => { st.ms = []; close(); re(); }), "go", { disabled: !ms.length }))], box);
   }
 
