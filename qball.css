@@ -174,6 +174,8 @@ td { padding: 5px 8px; border-top: 2px solid var(--line); white-space: nowrap; }
 tr.me td { background: #fff0b8; }
 td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; }
 
+.vsr { display: flex; flex-direction: column; gap: 8px; } .vsr .panel { flex: 1; min-height: 0; } .vsh { display: flex; align-items: center; gap: 8px; } .vsh .b { flex: none; } .vsh .note { margin: 0 0 0 6px; }
+
 /* 彈出視窗 */
 .modal { position: absolute; inset: 0; box-sizing: border-box; padding: 0 var(--r, 0px) 0 var(--l, 0px); z-index: 20; background: rgba(43,34,48,.72); display: flex; align-items: center; justify-content: center; }
 .box { background: var(--paper); border: 4px solid var(--ink); border-radius: 24px; padding: 20px 24px; max-width: 92%; max-height: 500px; overflow: auto; touch-action: none; overscroll-behavior: contain; }
