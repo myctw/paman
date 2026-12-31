@@ -272,6 +272,12 @@ const N = +process.env.N || 250; for (const [nm, sk] of [["完美", { aim: .001,
   const m = mk(), d = QC.def(m); d.en = 5; ok(QC.subPitcher(m, 1 - m.half) && d.en === 55 && !QC.subPitcher(m, 1 - m.half), "後援上場體力 55,只能換一次");
   const mid = v => { const m = mk(); QC.pitcher(m).lv = null; set(m, "ctl", v); let n = 0; for (let i = 0; i < 4000; i++) { const p = QC.makePitch(m, "FB", .9, .9, R); if (Math.abs(p.x) < .4 && Math.abs(p.y) < .4) n++; } undo(); return n / 4000; }, lo = mid(25), hi = mid(95); ok(lo > .1 && hi < .02, "準確度低才會失投到正中間", lo + " " + hi);
 }
+// 換投手可以選人:名單不含先發、後援、休假的人;換上後跟後援對調;連線、存檔、還原都帶得過去;板凳投手上場投球有經驗
+{ const s = QC.newSave("a", 0, T0), id = k => s.cards.find(c => c.id === s.line[k]), z = QC.squad(s, 1), who = c => QC.P(c).who; ok(z.pen.length === 3 && !z.pen.some(c => [id("SP"), id("RP")].some(x => who(x) === who(c))) && !("pen" in QC.side(s)), "開局三位板凳投手可以選,排行榜資料不帶");
+  const go = () => QC.newMatch(QC.cleanSide(JSON.parse(JSON.stringify(z))), QC.npcSide(1, 2, R)), m = go(), k = z.pen[1].p, rp = z.rp.p, sn = QC.snap(m); m.half = 1; ok(QC.arms(m, 0).length === 4 && QC.arms(m, 1).length === 1, "可選四位,電腦只有後援"); ok(QC.subPitcher(m, 0, k) && QC.pitcher(m).p === k && m.sides[0].en === 55 && m.sides[0].pen.some(c => c.p === rp) && m.sides[0].all.length === 11 && !QC.subPitcher(m, 0, rp), "換上選的人,只能換一次");
+  const l = QC.loadMatch(JSON.parse(JSON.stringify(QC.packMatch(m)))); ok(QC.pitcher(l).p === k && l.sides[0].pen.length === 3, "接著打還是同一位"); QC.usePitch(m); const c = s.cards.find(c => c.p === k), x = [QC.lvOf(c), c.x || 0]; m.sides[0].score = 1; QC.addResult(s, m, 0); ok(QC.lvOf(c) > x[0] || c.x > x[1], "板凳投手上場投球有經驗"); QC.back(m, sn); ok(m.sides[0].pit === "sp" && m.sides[0].rp.p === rp && m.sides[0].all[10].p === rp, "還原");
+  const m2 = go(); QC.subPitcher(m2, 0, 99999); ok(m2.sides[0].rp.p === rp, "名單外的人不能上場"); const bad2 = QC.cleanSide({ ...z, pen: [z.sp, z.bats[0], z.pen[0], z.pen[0], null] }); ok(bad2.pen.length === 1, "名單先檢查");
+  const co = QC.cleanCo(JSON.parse(JSON.stringify(QC.coTeam(QC.cleanSide(z), QC.cleanSide(QC.squad(QC.newSave("b", 1, T0), 1)), R)))), on = [co.sp, co.rp, ...co.pen].map(who); ok(co.pen.length === 4 && new Set(on).size === 6 && co.pen.every(c => c.o === 0 || c.o === 1), "搭檔賽兩個人的投手都能選"); }
 // 存檔檢查:老實玩家怎麼勤勞都不能被鎖;不可能的資料要抓到
 { const D = 864e5, T = Date.UTC(2026, 11, 23, 2), old = QC.URSET.on; let far = [0, 0, 0];
   const play = (seed, days, per, winp) => {                          // 每天打 per 場,抽到沒有次數,能合成就合成,簽到、週末賽、推薦獎都拿

@@ -320,6 +320,13 @@ const QC = (() => {
   function lineError(s) { const l = lineCards(s); const k = SLOTS.find((_, i) => !l[i]); return k ? "「" + (k === "SP" ? "先發投手" : k === "RP" ? "後援投手" : POSN[k]) + "」還沒有人" : l.some(c => c.r) ? "先發名單裡有人在休假" : ""; }
   // 出賽用的隊伍資料(也用來傳給連線對手、放到排行榜)
   const side = (s, rank) => { const sp = s.cards.find(x => x.id === s.line.SP), g = k => { const c = s.cards.find(x => x.id === s.line[k]); return { p: c.p, l: lvOf(c), s: starOf(c), c: rank ? condOf(c) : c.c, ...(rank && tierOf(c) ? { t: tierOf(c) } : {}), ...(rank && batEn(c) <= 30 ? { x: 1 } : {}) }; }; return { name: s.name, team: s.team, bats: s.bat.map(k => ({ pos: k, ...g(k) })), sp: { ...g("SP"), ...(rank && tiredOf(sp) ? { f: tiredOf(sp) } : {}) }, rp: g("RP") }; };   // rank:積分賽才帶疲勞;x:累到狀態固定是「差」
+  // 比賽中換投手可以選的人(pen):先發、後援以外,沒休假的投手裡能力最好的 PENN 位,同一位球員只算一次。只有開打時才帶,排行榜和戰隊的 line 不放(Firestore 有限制長度)
+  const PENN = 4, relief = c => { const o = eff(c, 0); return o.vel + o.ctl + o.sta * .17; };
+  function penOf(s, rank) {
+    const on = new Set(["SP", "RP"].map(k => s.cards.find(c => c.id === s.line[k])).filter(Boolean).map(c => P(c).who));
+    return s.cards.filter(c => !c.r && P(c).pos === "P").sort((a, b) => slotScore(b, "RP") - slotScore(a, "RP")).filter(c => !on.has(P(c).who) && on.add(P(c).who)).slice(0, PENN).map(c => ({ p: c.p, l: lvOf(c), s: starOf(c), c: rank ? condOf(c) : c.c }));
+  }
+  const squad = (s, rank) => ({ ...side(s, rank), pen: penOf(s, rank) });
   // 比賽開始前:隊上有「安靜」就隨機挑兩位狀態不是「好」的球員變成最佳狀態(b:1,只有這場有效)。連線時由自己這邊挑好再傳給對方,兩邊才會一樣
   function ready(d, rnd) { const all = [...d.bats, d.sp, d.rp]; if (all.some(c => P(c).sk === "quiet")) { const l = all.filter(c => c.c !== 2 && !c.x); for (let n = 0; n < 2 && l.length; n++) Object.assign(l.splice(Math.floor(rnd() * l.length), 1)[0], { c: 2, b: 1 }); } return d; }
   function cleanSide(d) {                                            // 對手傳來的資料先檢查
@@ -327,7 +334,8 @@ const QC = (() => {
     if (!d || !Array.isArray(d.bats) || d.bats.length !== 9) return null;
     const bats = d.bats.map(b => { const c = card(b); return c && POS.includes(b.pos) && P(c).pos !== "P" ? { pos: b.pos, ...c } : null; }), sp = card(d.sp), rp = card(d.rp); if (sp && tiredOf(d.sp)) sp.f = tiredOf(d.sp);
     if (bats.includes(null) || new Set(bats.map(b => b.pos)).size !== 9 || !sp || !rp || P(sp).pos !== "P" || P(rp).pos !== "P") return null;
-    return { name: String(d.name || "對手").slice(0, 10), team: clamp(d.team | 0, 0, 5), bats, sp, rp };
+    const on = new Set([P(sp).who, P(rp).who]), pen = (Array.isArray(d.pen) ? d.pen : []).slice(0, PENN).map(x => { const c = card(x); return c && x.o != null ? { ...c, o: x.o ? 1 : 0 } : c; }).filter(c => c && P(c).pos === "P" && !on.has(P(c).who) && on.add(P(c).who));
+    return { name: String(d.name || "對手").slice(0, 10), team: clamp(d.team | 0, 0, 5), bats, sp, rp, pen };
   }
 
   // ---------- 搭檔賽:兩個人各派五人組成一隊,對電腦 ----------
@@ -343,7 +351,8 @@ const QC = (() => {
       for (let m = 0; m < 511; m++) { let i = 0; for (let x = m; x; x &= x - 1) i++; for (let j = 0; j < 9; j++) if (!(m >> j & 1)) { const v = D[m] + cost[i][j], k = m | 1 << j; if (v < D[k]) { D[k] = v; F[k] = j; } } }
       const v = Math.floor(D[511] / 50) + dup * 100; if (!best || v < best.v) { for (let m = 511, i = 8; i >= 0; i--) { bats[i].pos = POS[F[m]]; m ^= 1 << F[m]; } best = { v, dup, bats, sp, rp }; } if (!v) break;
     }
-    return { name: (a.name + "＆" + b.name).slice(0, 17), team: a.team, bats: best.bats, sp: best.sp, rp: best.rp };
+    const on = new Set([best.sp, best.rp].map(c => P(c).who)), pen = S.flatMap((d, o) => [d.sp, d.rp, ...(d.pen || [])].map(({ f, ...c }) => ({ ...c, o }))).sort((x, y) => relief(y) - relief(x)).filter(c => !on.has(P(c).who) && on.add(P(c).who)).slice(0, PENN);   // 換投手可以選兩個人的投手
+    return { name: (a.name + "＆" + b.name).slice(0, 17), team: a.team, bats: best.bats, sp: best.sp, rp: best.rp, pen };
   }
   // 房主把組好的兩隊傳給隊友,收到的人先檢查。npc 的卡用 lv 指定水準
   function cleanCo(d) {
@@ -416,6 +425,7 @@ const QC = (() => {
     const now = leagueOf(s.pts), xp0 = s.xp, lv = [], add = (t, n) => { s.xp += n; gets.push([t, n]); }, gets = [], tk = { g: PLAYTK[w], e: 0 };
     if (w === "w") add("贏球", WINXP[lz]); for (; s.up < now; s.up++) add("升上" + LEAGUE[s.up + 1].n, UPXP[s.up + 1]), tk.e += UPTK; s.tk.g += tk.g; s.tk.e += tk.e;
     lineCards(s).forEach((c, i) => { if (!c || (SLOTS[i] === "RP" && !m.box[me][c.p])) return; const n = gain(s, c, GAMEXP); if (n) lv.push(c); });
+    { const d = m.sides[me], r = d.pit === "rp" && d.rp; if (r && (!own || own.includes(r.p)) && m.box[me][r.p] && !lineCards(s).some(c => c && c.p === r.p)) { const c = s.cards.filter(c => c.p === r.p).sort((x, y) => lvOf(y) - lvOf(x) || starOf(y) - starOf(x))[0]; if (c && gain(s, c, GAMEXP)) lv.push(c); } }   // 從名單外換上來投球的投手
     tire(s, m.sides[me].bats ? m.sides[me] : null, own);
     const bd = badge(s, m, me), o = {}, sum = k => Object.values(m.box[me]).reduce((t, o) => t + (o[k] || 0), 0); [["g", 1], ["w", w === "w" ? 1 : 0], ["r", a], ...["h", "hr", "sb", "pso"].map(k => [k, sum(k)])].forEach(([k, n]) => { o[k] = n; }); const qs = [...(bd ? bd.qs : []), ...tally(s, o)], back = s.cards.filter(c => c.r && (restLeft(c) > 1 ? (c.rg--, false) : home(c))).length;
     return { w, d: s.pts - before, up: now - leagueOf(before), tk, gets, lv, qs, bd, back, xp: s.xp - xp0 };
@@ -428,14 +438,14 @@ const QC = (() => {
   const INN = 3, MERCY = 10, FP = { P: [0, 18], C: [0, -1.2], "1B": [20, 27.5], "2B": [10.5, 42.5], "3B": [-20.5, 28], SS: [-10.5, 43], LF: [-36, 82], CF: [0, 96], RF: [36, 81] };
   const BP = [[0, 0], [19.4, 19.4], [0, 38.8], [-19.4, 19.4], [0, 0]], fence = d => 98 + 22 * Math.cos(2 * d * Math.PI / 180);
   function newMatch(away, home) {
-    const S = d => ({ ...d, score: 0, line: [], idx: 0, pit: "sp", en: spEn(d.sp), pn: 0, ip: 0, li: 1, pa: 0, abs: ABS, all: [...d.bats, d.sp, d.rp] });
+    const S = d => ({ ...d, score: 0, line: [], idx: 0, pit: "sp", en: spEn(d.sp), pn: 0, ip: 0, li: 1, pa: 0, abs: ABS, pen: d.pen || [], all: [...d.bats, d.sp, d.rp] });
     return { sides: [S(away), S(home)], inn: 1, half: 0, o: 0, b: 0, s: 0, bases: [null, null, null], over: false, box: [{}, {}], own: {}, eo: 0, led: 0 };   // led:這半局第一個打席打完了沒;own:每位跑者是誰的責任;eo:因為失誤少掉的出局數
   }
   // 比賽進度存成文字、讀回來(積分賽打到一半關掉遊戲,下次接著打)。all 跟 bats、sp、rp 要是同一批物件,讀回來時重接
   const packMatch = m => ({ ...m, sides: m.sides.map(d => ({ ...d, all: undefined })) });
   function loadMatch(d) {
     if (!d || !Array.isArray(d.sides) || d.sides.length !== 2 || !Array.isArray(d.bases) || !Array.isArray(d.box) || !(d.inn >= 1)) return null; const card = c => c && BY[c.p];
-    if (!d.sides.every(x => Array.isArray(x.bats) && x.bats.length === 9 && x.bats.every(card) && card(x.sp) && card(x.rp) && x.bats[x.idx] && (x.pit === "sp" || x.pit === "rp"))) return null; d.sides.forEach(x => { x.all = [...x.bats, x.sp, x.rp]; }); return d;
+    if (!d.sides.every(x => Array.isArray(x.bats) && x.bats.length === 9 && x.bats.every(card) && card(x.sp) && card(x.rp) && x.bats[x.idx] && (x.pit === "sp" || x.pit === "rp"))) return null; d.sides.forEach(x => { x.pen = Array.isArray(x.pen) ? x.pen.filter(card) : []; x.all = [...x.bats, x.sp, x.rp]; }); return d;
   }
   const off = m => m.sides[m.half], def = m => m.sides[1 - m.half];
   const batter = m => off(m).bats[off(m).idx], pitcher = m => def(m)[def(m).pit];
@@ -449,17 +459,17 @@ const QC = (() => {
   // 體力剩 75 以下開始慢慢掉球速和控球,見底時球速大約少 9 公里、準確度剩不到一半,也容易失投
   // 抗壓:落後、三壞球、壘上有人(得點圈更多)的時候才有影響,越緊張影響越大,抗壓最高、最低差 ±10% × PIT_MEN(打者是 10%)
   // 準確度:PIT_FAT 失投(低於 ref 才會有:球飄到正中間、變慢、好打),PIT_EDGE 電腦投手故意投壞球時離邊線多近
-  // 體力:剩不到 PIT_STA.from 才開始掉(畫面上的體力條變黃),每一球消耗 mid,能力每差 99 點差 k。低體力大約第二局開始掉,中等的第三局,高體力撐完三局
+  // 體力:剩不到 PIT_STA.from 才開始掉(畫面上的體力條變黃),每一球消耗 mid,能力每差 99 點差 k,最後全部乘 fast。低體力大約第一局末開始掉,第二局見底;中等的第二局開始掉;高體力撐完三局
   // 後援投手上場時的體力是 RP_EN,先發撐得久才划算
-  const PIT_STA = { from: 50, at: .6, mid: 2.4, k: 3.1, min: .9 }, PIT_MEN = 5, PIT_FAT = { ref: 75, p: .5, vel: 6, ez: .4 }, PIT_EDGE = 1, RP_EN = 55;
+  const PIT_STA = { from: 50, at: .6, mid: 2.4, k: 3.1, min: .9, fast: 1.15 }, PIT_MEN = 5, PIT_FAT = { ref: 75, p: .5, vel: 6, ez: .4 }, PIT_EDGE = 1, RP_EN = 55;
   function pitStat(m) { const d = def(m), o = effOf(d, pitcher(m), Math.min(1, (d.score < off(m).score ? .5 : 0) + (m.b === 3 ? .5 : 0) + (m.bases[1] != null || m.bases[2] != null ? .7 : m.bases[0] != null ? .4 : 0)) * PIT_MEN), f = clamp((PIT_STA.from - d.en) / PIT_STA.from, 0, 1); o.vel = Math.max(Math.min(o.vel, 4), o.vel - 26 * Math.pow(f, 1.15)); o.ctl *= 1 - .65 * Math.pow(f, 1.05); if (fansOn(m)) o.ctl *= .9; o.tired = .55 * Math.pow(f, 1.25); return o; }
   function fielder(m, k) { const d = def(m); if (k === "P") { const o = effOf(d, pitcher(m)); return { p: pitcher(m).p, fld: 40 + o.ctl * .3, spd: 45 }; } const c = d.bats.find(b => b.pos === k), o = effOf(d, c); return { p: c.p, fld: o.fld * posFit(P(c), k), spd: o.spd, kr: P(c).sk === "kam" ? 1.15 : 1, of: k === "LF" || k === "CF" || k === "RF" }; }
   const runV = f => ((f.of ? 4.95 : 3.85) + 2.9 * (f.spd * .5 + f.fld * .5) / 99) * (f.kr || 1);                 // 守備員的平均移動速度(公尺/秒),外野手有距離可以加速
-  // 投一球用掉的體力。比賽只有三局,一局當真實的三局算:體力普通的先發投 28 球左右(真實約 85 球)就快見底,體力好的能撐到第三局。
+  // 投一球用掉的體力。比賽只有三局,一局當真實的三局算:體力普通的先發投 25 球左右(真實約 75 球)就快見底,體力好的能撐到第三局。
   // 壘上有人(固定式投球、壓力大)比較累,同一局投超過 15 球更累;局間休息會恢復一點
   function usePitch(m) {
     const d = def(m), o = effOf(d, pitcher(m)), on = m.bases; if (d.li !== m.inn) { if (d.ip) d.en = Math.min(100, d.en + 4); d.li = m.inn; d.ip = 0; } d.ip++;
-    d.en = Math.max(0, d.en - Math.max(PIT_STA.min, PIT_STA.mid - PIT_STA.k * (o.sta / 99 - PIT_STA.at)) * (on[1] != null || on[2] != null ? 1.16 : on[0] != null ? 1.08 : 1) * (d.ip > 15 ? 1.25 : 1)); d.pn++; inc(bx(m, 1 - m.half, pitcher(m).p), "np");
+    d.en = Math.max(0, d.en - Math.max(PIT_STA.min, PIT_STA.mid - PIT_STA.k * (o.sta / 99 - PIT_STA.at)) * PIT_STA.fast * (on[1] != null || on[2] != null ? 1.16 : on[0] != null ? 1.08 : 1) * (d.ip > 15 ? 1.25 : 1)); d.pn++; inc(bx(m, 1 - m.half, pitcher(m).p), "np");
   }
   const soft = v => v > 99 ? 99 + (v - 99) * .25 : v;                // 球速顯示和跑速:超過 99 之後只慢慢增加,不會超過真人的極限
   const kmh = (vel, type) => Math.round((118 + 42 * soft(vel) / 99) / PIT[type].mul);
@@ -482,8 +492,8 @@ const QC = (() => {
   // 球會不會打到人:球和身體重疊幾點,0 以下是沒碰到。L 左打(站在右邊)
   const bodyHit = (x, y, L) => { let o = -99; for (let d = -BALL; d <= BALL; d += 2) o = Math.max(o, (L ? x : -x) * ZX + Math.sqrt(BALL * BALL - d * d) - (BATX - edge(350 + y * ZY + d))); return o; };
   // 記下整個比賽狀態、還原(挑戰次數不還原)
-  const SNAP = ["inn", "half", "o", "b", "s", "bases", "over", "box", "own", "eo", "inf", "hb", "led"], SIDE = ["score", "line", "idx", "pit", "en", "pn", "ip", "li", "pa"], copy = v => v === undefined ? v : JSON.parse(JSON.stringify(v)), pickK = (o, l) => Object.fromEntries(l.map(k => [k, copy(o[k])]));
-  const snap = m => ({ m: pickK(m, SNAP), s: m.sides.map(d => pickK(d, SIDE)) }), back = (m, z) => { Object.assign(m, pickK(z.m, SNAP)); m.sides.forEach((d, i) => Object.assign(d, pickK(z.s[i], SIDE))); };
+  const SNAP = ["inn", "half", "o", "b", "s", "bases", "over", "box", "own", "eo", "inf", "hb", "led"], SIDE = ["score", "line", "idx", "pit", "en", "pn", "ip", "li", "pa", "rp", "pen"], copy = v => v === undefined ? v : JSON.parse(JSON.stringify(v)), pickK = (o, l) => Object.fromEntries(l.map(k => [k, copy(o[k])]));
+  const snap = m => ({ m: pickK(m, SNAP), s: m.sides.map(d => pickK(d, SIDE)) }), back = (m, z) => { Object.assign(m, pickK(z.m, SNAP)); m.sides.forEach((d, i) => { Object.assign(d, pickK(z.s[i], SIDE)); d.all = [...d.bats, d.sp, d.rp]; }); };
   const cursorR = (con, big, ez) => (.5 + .5 * con / 99) * (big ? .68 : 1) * (ez || 1);
 
   // 揮棒:dt 揮棒時間差(毫秒,負 = 太早),cx,cy 準心,bx,by 球的位置。回傳 null(揮空)或 { ev, la, dir }
@@ -872,9 +882,11 @@ const QC = (() => {
     }
     return r;
   }
-  function subPitcher(m, sd) { const s = m.sides[sd]; if (s.pit === "rp") return false; s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
+  // 換投手:p 是換誰(球員編號,從 arms 裡選),沒給就是名單上的後援。一場只能換一次;選別人的話跟後援對調
+  const arms = (m, sd) => [m.sides[sd].rp, ...m.sides[sd].pen], armOf = (m, sd, c) => { const d = m.sides[sd]; return effOf({ all: [...d.bats, d.sp, c] }, c); };
+  function subPitcher(m, sd, p) { const s = m.sides[sd]; if (s.pit === "rp") return false; const i = p == null ? -1 : s.pen.findIndex(c => c.p === p); if (i >= 0) { [s.rp, s.pen[i]] = [s.pen[i], s.rp]; s.all = [...s.bats, s.sp, s.rp]; } s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, squad, RP_EN, arms, armOf, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, IMGWK, imgWeek, imgScore, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
