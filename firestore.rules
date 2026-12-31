@@ -402,6 +402,20 @@ service cloud.firestore {
         && d.hr is int && d.hr >= 1 && d.hr <= 90 && d.far is int && d.far >= 60 && d.far <= 250
         && d.s == d.hr * 1000 + d.far && d.p is int && d.at == request.time;
     }
+    // Q 版棒球的成就點數榜:每人一筆,大家都看得到,只能寫自己的。點數是 5 的倍數,上限留得比現在全部的成就多(qball-core.js 的 ACHMAX),之後加成就不用再改
+    match /qballAch/{u} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u && qballOk() && validAch(request.resource.data);
+    }
+    function validAch(d) {
+      return d.keys().hasOnly(['name', 'team', 'pts', 'n', 'at'])
+        && validName(d.name, 8)
+        && d.team is int && d.team >= 0 && d.team <= 5
+        && d.pts is int && d.pts >= 5 && d.pts <= 5000 && d.pts % 5 == 0
+        && d.n is int && d.n >= 1 && d.n <= 300 && d.pts <= d.n * 100
+        && d.at == request.time;
+    }
     function validQball(d) {
       return d.keys().hasOnly(['name', 'team', 'pts', 'w', 'l', 'd', 'avg', 'err', 'era', 'hr', 'sb', 'line', 'at'])
         && validName(d.name, 8)
