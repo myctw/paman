@@ -573,7 +573,7 @@ const QC = (() => {
     return { bunt: 1, q: .5, ev: 10.4 + rnd() * 3 + d * 3.4, la: -12, dir: clamp((Math.abs(x) < .1 ? (rnd() < .5 ? -24 : 24) : x * 60) + gauss(rnd) * 9, -43, 43) };
   }
   // 電腦要不要短打:一個打席決定一次。無人出局、壘上有人、比數接近,輪到力量小的打者時比較常用;腳程快的偶爾突襲
-  const squeeze = m => m.bases[0] == null && m.bases[1] != null && m.bases[2] != null;
+  const squeeze = m => m.bases[2] != null;
   function npcBunt(m, rnd) {
     const key = [m.inn, m.half, off(m).idx, off(m).score].join(); if (!m.bk || m.bk.key !== key) { const b = batStat(m), df = off(m).score - def(m).score, on = m.bases[0] != null || (m.bases[1] != null && m.bases[2] == null), i = off(m).idx; m.bk = { key, on: rnd() < (m.o === 0 && on && Math.abs(df) <= 2 && b.pow < b.con + 12 ? (i > 5 || i === 1 ? .34 : i > 1 && i < 5 ? .03 : .14) : m.o < 2 && m.bases.every(x => x == null) && b.spd > b.pow + 10 ? .06 : m.o < 2 && squeeze(m) && Math.abs(df) <= 2 && b.pow < b.con + 12 ? .18 : 0) }; }
     return m.bk.on && m.s < 2;
@@ -669,9 +669,9 @@ const QC = (() => {
         // 看守備技巧:接球的人守備好,出手快(relD);轉傳的人守備好,接、踩、傳一氣呵成(turn),守備差的還可能卡一下
         const pv = ["1B", "2B", "P"].includes(k) ? "SS" : "2B", self2 = forced1 && (k === "SS" || k === "2B") && near(2) < 99 && near(2) < rel + .25, pf2 = F[self2 ? k : pv], relD = rel - (bunt ? 0 : .1 * clamp(f.fld, 0, 99) / 99);
         const x2 = self2 ? near(2) : Math.max(relD + dist(p, BP[2]) / v2, .34 + dist(AT[pv], BP[2]) / clamp(runV(F[pv]) * 1.25, 5.6, 8.4)), turn = .61 - .22 * clamp(pf2.fld, 0, 99) / 99 + (forced1 && rnd() < .02 + .22 * bad(pf2) ? .35 : 0), x1 = Math.max(cov1 + .1, x2 + turn + 27.4 / Math.min(34, thr(pf2))), dbl = forced1 && x2 < run2(0);
-        const full = on3 && m.bases[0] != null && m.bases[1] != null, r3 = full ? leg(rs(2)) - .4 : 0, own4 = t + .4 + dist(p, BP[0]) / 6, a4 = k === "C" ? own4 : rel + dist(p, BP[0]) / v2;
+        const full = on3 && m.bases[0] != null && m.bases[1] != null, sq = bunt && go(2) > 0, r3 = full ? leg(rs(2)) - (sq ? .25 : .4) - go(2) : 0, own4 = t + .4 + dist(p, BP[0]) / 6, a4 = k === "C" ? own4 : (sq ? rel4 : rel) + dist(p, BP[0]) / v2;   // sq:滿壘強迫取分,守備一接到就準備傳本壘
         if (full && m.o < 2 && (IN || (p[1] < 23 && k !== "SS" && k !== "2B")) && a4 + .1 < r3) {   // 滿壘:先傳本壘封殺,來得及再傳一壘
-          throwTo(4, rel, p); mv(m.bases[2], 3, 4, 0, r3, 1); push([1, 2], t1, [0, 1]); if (a4 + .55 + 27.4 / 31 < t1 - .1) { throwTo(1, a4 + .45, BP[0]); mv(bi, 0, 1, 0, t1, 1); out.kind = "dp"; } else { mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; } return fin(t1);
+          throwTo(4, sq ? rel4 : rel, p); mv(m.bases[2], 3, 4, 0, r3, 1); push([1, 2], t1, [0, 1]); if (a4 + .55 + 27.4 / 31 < t1 - .1) { throwTo(1, a4 + .45, BP[0]); mv(bi, 0, 1, 0, t1, 1); out.kind = "dp"; } else { mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; } return fin(t1);
         }
         // 三壘有人(沒有被迫進壘):跑者看球的方向決定衝不衝,內野手有機會就傳本壘抓他
         let dash = false; if (on3 && !full) {
@@ -873,10 +873,13 @@ const QC = (() => {
   function stealP(m, i, type) { const O = off(m), s = effOf(O, O.bats[m.bases[i]]).spd; if (i === 2) return clamp(.13 + (s - 58) * .004, .04, .3); const c = fielder(m, "C").fld, v = pitStat(m).vel; return clamp(.6 + (s - 58) * .0068 - (c - 58) * .0055 - (v - 58) * .0014 + (type && type !== "FB" ? .05 : 0) - (i === 1 ? .08 : 0), .08, .95); }
   // 牽制出局的機率:跑者離壘很遠(準備盜壘或裝的)才比較抓得到
   function pickP(m, i, big) { const O = off(m), s = effOf(O, O.bats[m.bases[i]]).spd, k = pitStat(m).ctl; return clamp(((big ? .3 : .04) + (k - 58) * .003 - (s - 58) * .002) * (i ? .7 : 1), .01, .5); }
-// 現在按「盜壘」誰會跑:一壘或二壘有人就是那個人跑;一、二壘有人是雙盜壘;一、三壘有人只有一壘的跑;二、三壘有人是強迫取分(兩個都跑,打者短打)。l 從前面的跑者排起
-  const stealPlan = m => { const [a, b, d] = m.bases.map(x => x != null); return b && d && !a ? { k: "sq", l: [2, 1] } : a && b && !d ? { k: "ds", l: [1, 0] } : b && !d ? { k: "st", l: [1] } : a && !b ? { k: "st", l: [0] } : null; };
+// 現在按「盜壘」誰會跑:一壘或二壘有人就是那個人跑;一、二壘有人是雙盜壘;一、三壘有人只有一壘的跑。l 從前面的跑者排起
+  const stealPlan = m => { const [a, b, d] = m.bases.map(x => x != null); return a && b && !d ? { k: "ds", l: [1, 0] } : b && !d ? { k: "st", l: [1] } : a && !b ? { k: "st", l: [0] } : null; };
+  // 強迫取分:三壘有人就可以,壘上的人全部一起跑,打者短打
+  const squeezePlan = m => m.bases[2] == null ? null : { k: "sq", l: [2, 1, 0].filter(i => m.bases[i] != null) };
+  const toSecond = s => !!s && s.l[0] !== 2 && s.l.includes(0) && s.out < 1;   // 捕手會傳二壘(強迫取分時捕手只顧本壘)
   // 跑者起跑了,球沒有打出去的話會怎樣。捕手一次只能傳一個壘包:雙盜壘多半傳三壘;強迫取分沒碰到球,捕手拿著球等在本壘。out:被抓到的那個人,-1 是都安全
-  function runSteal(m, l, type, less, rnd) { const g = l.filter(i => m.bases[i] != null); if (!g.length) return null; const i = g.length > 1 && g[0] === 1 && rnd() > .7 ? g[1] : g[0], o = { l: g, out: rnd() < stealP(m, i, type) - (less || 0) ? -1 : i }; if (!g.includes(0) || o.out > 0) return o;
+  function runSteal(m, l, type, less, rnd) { const g = l.filter(i => m.bases[i] != null); if (!g.length) return null; const i = g.length > 1 && g[0] === 1 && rnd() > .7 ? g[1] : g[0], o = { l: g, out: rnd() < stealP(m, i, type) - (less || 0) ? -1 : i }; if (!toSecond(o)) return o;
     // 捕手傳二壘:g 是真正的時間差(秒),正的 = 手套先碰到(出局)。差不到 0.06 秒時壘審有時候會看錯,越接近越容易,全部加起來大約 8%
     const near = rnd() < .4, a = near ? .012 + rnd() * .048 : .08 + rnd() * .17; o.g = +(o.out ? -a : a).toFixed(3); if (near && rnd() < .42 * (1 - a / .07)) o.out = o.out ? 0 : -1; return o;
   }
@@ -901,11 +904,11 @@ const QC = (() => {
     if (O.line[m.inn - 1] == null) O.line[m.inn - 1] = 0;
     const outs = n => { m.o += n; r.outs += n; inc(PB, "out", n); }, next = () => { r.done = true; m.led = 1; m.hb = 0; O.pa = (O.pa || 0) + 1; O.idx = (O.idx + 1) % 9; m.b = m.s = 0; };
     // 有人被抓到的話,一起跑的另一個人不算盜壘成功。free:捕手漏接,都安全
-    const steal = free => { const s = ev.steal; if (!s || m.o > 2) return; const out = free ? -1 : s.out; r.steal = { l: s.l, out }; s.l.forEach(i => { const w = m.bases[i]; if (w == null) return; const q = bx(m, oi, O.bats[w].p); m.bases[i] = null; if (i === out) { inc(q, "cs"); outs(1); return; } if (m.o < 3) { if (i === 2) add([w]); else m.bases[i + 1] = w; if (out < 0 && !free) inc(q, "sb"); } }); };
+    const steal = (free, only) => { const s = ev.steal; if (!s || m.o > 2) return; const out = free ? -1 : s.out, l = only || s.l; r.steal = { l, out }; l.forEach(i => { const w = m.bases[i]; if (w == null) return; const q = bx(m, oi, O.bats[w].p); m.bases[i] = null; if (i === out) { inc(q, "cs"); outs(1); return; } if (m.o < 3) { if (i === 2) add([w]); else m.bases[i + 1] = w; if (out < 0 && !free) inc(q, "sb"); } }); };
     const first = (u, rbi) => { if (m.bases[0] != null) { if (m.bases[1] != null) { if (m.bases[2] != null) { add([m.bases[2]], u); if (rbi) inc(B, "rbi"); } m.bases[2] = m.bases[1]; } m.bases[1] = m.bases[0]; } m.bases[0] = me; m.own[me] = { p: pc, u }; };   // 打者上一壘,有人就往前推
     const loose = () => { if (!ev.wp || ev.steal) return; const pb = ev.wp === 2, b3 = m.bases[2]; r.wp = ev.wp; if (b3 != null) add([b3], pb); m.bases = [null, m.bases[0], m.bases[1]]; inc(PB, pb ? "pb" : "wp"); };
     const strike3 = () => { r.kind = "k"; inc(B, "ab"); inc(B, "so"); inc(PB, "pso"); if (ev.d3 > 0) { r.d3 = ev.d3; if (m.bases[0] == null) steal(true); first(ev.d3 === 2); } else { if (ev.d3) r.d3 = ev.d3; outs(1); if (m.o < 3 && !r.fb) steal(); } next(); };
-    if (ev.k === "ball") { m.b++; if (m.b >= 4) { r.kind = "walk"; inc(B, "bb"); inc(PB, "pbb"); if (m.bases[0] == null) steal(); first(false, true); next(); } else { steal(); loose(); } }
+    if (ev.k === "ball") { m.b++; if (m.b >= 4) { r.kind = "walk"; inc(B, "bb"); inc(PB, "pbb"); if (m.bases[0] == null) steal(); else if (m.bases[1] == null && ev.steal && ev.steal.l[0] === 2) steal(false, [2]); first(false, true); next(); } else { steal(); loose(); } }
     else if (ev.k === "ibb") { r.kind = "walk"; r.ibb = 1; inc(B, "bb"); inc(PB, "pbb"); first(false, true); next(); }   // 故意四壞:不用投球,打者直接上一壘
     else if (ev.k === "hbp") { inc(B, "hbp"); inc(PB, "phb"); const n = (m.hb || 0) + 1; first(false, true); next(); r.hb = n; m.hb = n > 2 ? 0 : n; }   // hb:連續幾位打者被觸身球;第三位會引發雙方衝突,之後重新算
     else if (ev.k === "strike") { m.s++; if (m.s >= 3) strike3(); else { steal(); loose(); } }
@@ -939,5 +942,5 @@ const QC = (() => {
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, ACH, ACHTK, ac, acRun, ACHMAX, ACHALL, achs, achN, achPt, claim, claimAll, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
     seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, squad, RP_EN, arms, armOf, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
-    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, IMGWK, imgWeek, imgScore, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
+    newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, IMGWK, imgWeek, imgScore, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, squeezePlan, toSecond, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
