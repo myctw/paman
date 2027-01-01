@@ -16,6 +16,7 @@ var QUICK_CONNECT_MS = 12000;       // 隨機配對時等對方連上的時間�
 var BEAT_MS = 20000;                // 公開房間每 20 秒回報「我還在」
 var ALIVE_MS = 50000;               // 超過 50 秒沒回報的公開房間視為已離開
 var SCAN_MS = 4000;                 // 隨機配對每 4 秒重新找一次
+var WAIT_MS = 15000;                // 連上伺服器、讀寫房間最多等這麼久。沒網路或連線卡住時 Firebase 會一直等下去,不會自己報錯
 var LOST_MS = 8000;                 // 連上後 8 秒沒收到任何訊息就算斷線
 
 // 房間代碼是 3 碼數字(000~999)
@@ -27,55 +28,59 @@ function ms(t) { return t && t.toMillis ? t.toMillis() : 0; }
 // ---------- 交換連線資訊的地方 ----------
 var fbP = null;
 function firestoreSignal() {
-  if (!fbP) fbP = (async function () {
+  if (!fbP) fbP = timed((async function () {
     var V = "https://www.gstatic.com/firebasejs/13.4.0/";
     var [appM, authM, fsM] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
     var app = appM.initializeApp(firebaseConfig, "duel");
     await guard(app);
     var auth = authM.getAuth(app);
     await authM.signInAnonymously(auth);
-    var db = fsM.getFirestore(app), rooms = fsM.collection(db, "duelRooms");
-    function ref(code) { return fsM.doc(db, "duelRooms", code); }
-    return {
-      publish: function (code, offer, pub, game) {
-        return fsM.setDoc(ref(code), {
-          host: auth.currentUser.uid, offer: offer, answer: null, guest: null, pub: !!pub, game: game,
-          createdAt: fsM.serverTimestamp(), alive: fsM.serverTimestamp(),
-          expireAt: fsM.Timestamp.fromMillis(Date.now() + ROOM_MS)
-        });
-      },
-      beat: function (code) { return fsM.updateDoc(ref(code), { alive: fsM.serverTimestamp() }); },
-      onAnswer: function (code, cb) {
-        return fsM.onSnapshot(ref(code), function (snap) { var d = snap.data(); if (d && d.answer) cb(d.answer); }, function () {});
-      },
-      getOffer: async function (code, game) {
-        var snap = await fsM.getDoc(ref(code)), d = snap.data();
-        if (!d || (d.game || "duel") !== game) throw err("gone");
-        if (d.answer) throw err("full");
-        if (d.expireAt && ms(d.expireAt) < Date.now()) throw err("gone");
-        return d.offer;
-      },
-      // 正在等人的公開房間(最舊的在前面);過期的順手刪掉
-      listOpen: async function (game) {
-        var q = fsM.query(rooms, fsM.where("pub", "==", true), fsM.where("game", "==", game), fsM.where("answer", "==", null), fsM.limit(20));
-        var snap = await fsM.getDocs(q), now = Date.now(), out = [];
-        snap.forEach(function (s) {
-          var d = s.data(), exp = ms(d.expireAt);
-          if (exp && exp < now) { fsM.deleteDoc(s.ref).catch(function () {}); return; }
-          if (now - ms(d.alive) > ALIVE_MS) return;
-          out.push({ code: s.id, offer: d.offer, createdAt: ms(d.createdAt) });
-        });
-        return out;
-      },
-      answer: function (code, sdp) {
-        return fsM.updateDoc(ref(code), { answer: sdp, guest: auth.currentUser.uid }).catch(function (e) {
-          throw err(e && e.code === "permission-denied" ? "full" : "err");
-        });
-      },
-      remove: function (code) { return fsM.deleteDoc(ref(code)).catch(function () {}); }
-    };
-  })().catch(function (e) { fbP = null; throw e.key ? e : err("nofb"); });
+    return roomStore(fsM, fsM.getFirestore(app), function () { return auth.currentUser.uid; });
+  })()).catch(function (e) { fbP = null; throw e.key ? e : err("nofb"); });
   return fbP;
+}
+// 讀寫房間文件。fsM:Firestore 模組,uid():目前登入的帳號
+function roomStore(fsM, db, uid) {
+  var rooms = fsM.collection(db, "duelRooms");
+  function ref(code) { return fsM.doc(db, "duelRooms", code); }
+  return {
+    publish: function (code, offer, pub, game) {
+      return fsM.setDoc(ref(code), {
+        host: uid(), offer: offer, answer: null, guest: null, pub: !!pub, game: game,
+        createdAt: fsM.serverTimestamp(), alive: fsM.serverTimestamp(),
+        expireAt: fsM.Timestamp.fromMillis(Date.now() + ROOM_MS)
+      });
+    },
+    beat: function (code) { return fsM.updateDoc(ref(code), { alive: fsM.serverTimestamp() }); },
+    onAnswer: function (code, cb) {
+      return fsM.onSnapshot(ref(code), function (snap) { var d = snap.data(); if (d && d.answer) cb(d.answer); }, function () {});
+    },
+    getOffer: async function (code, game) {
+      var snap = await fsM.getDoc(ref(code)), d = snap.data();
+      if (!d || (d.game || "duel") !== game) throw err("gone");
+      if (d.answer) throw err("full");
+      if (d.expireAt && ms(d.expireAt) < Date.now()) throw err("gone");
+      return d.offer;
+    },
+    // 正在等人的公開房間(最舊的在前面);過期的順手刪掉
+    listOpen: async function (game) {
+      var q = fsM.query(rooms, fsM.where("pub", "==", true), fsM.where("game", "==", game), fsM.where("answer", "==", null), fsM.limit(20));
+      var snap = await fsM.getDocs(q), now = Date.now(), out = [];
+      snap.forEach(function (s) {
+        var d = s.data(), exp = ms(d.expireAt);
+        if (exp && exp < now) { fsM.deleteDoc(s.ref).catch(function () {}); return; }
+        if (now - ms(d.alive) > ALIVE_MS) return;
+        out.push({ code: s.id, offer: d.offer, createdAt: ms(d.createdAt) });
+      });
+      return out;
+    },
+    answer: function (code, sdp) {
+      return fsM.updateDoc(ref(code), { answer: sdp, guest: uid() }).catch(function (e) {
+        throw err(e && e.code === "permission-denied" ? "full" : "err");
+      });
+    },
+    remove: function (code) { return fsM.deleteDoc(ref(code)).catch(function () {}); }
+  };
 }
 
 function localSignal() {
@@ -119,8 +124,10 @@ function localSignal() {
   });
 }
 
-function signal() {
-  return new URLSearchParams(location.search).get("sig") === "local" ? localSignal() : firestoreSignal();
+// via:頁面已經登入好的 Firestore { fs, db, uid },有的話直接用,不必再開第二條連線
+function signal(via) {
+  if (new URLSearchParams(location.search).get("sig") === "local") return localSignal();
+  return via ? Promise.resolve(roomStore(via.fs, via.db, function () { return via.uid; })) : firestoreSignal();
 }
 
 // ---------- WebRTC ----------
@@ -135,6 +142,8 @@ function gathered(pc) {
   });
 }
 function sleep(t) { return new Promise(function (r) { setTimeout(r, t); }); }
+// 伺服器太久沒回應就放棄,讓畫面顯示連不上、可以再試
+function timed(p) { return Promise.race([p, sleep(WAIT_MS).then(function () { throw err("nofb"); })]); }
 function within(p, t) { return Promise.race([p, sleep(t).then(function () { throw err("fail"); })]); }
 
 // 包成簡單的連線物件:send(物件)、onmessage、onclose、close()
@@ -186,10 +195,12 @@ async function openRoom(sig, pub, game) {
   var code;
   for (var tries = 0; ; tries++) {
     code = newCode();
-    try { await sig.publish(code, pc.localDescription.sdp, pub, game); break; }
+    try { await timed(sig.publish(code, pc.localDescription.sdp, pub, game)); break; }
     catch (e) {
       // 代碼被用過:過期沒刪掉的房間先清掉(規則只准刪過期的),下一輪換新代碼
+      // 沒回應的話不再試;已經送出的房間可能晚點才寫進去,所以一樣要刪
       sig.remove(code);
+      if (e && e.key) { pc.close(); throw e; }
       if (tries >= 7) { pc.close(); throw err(e && e.code === "permission-denied" ? "perm" : "err"); }
     }
   }
@@ -233,7 +244,7 @@ async function answerRoom(sig, code, offer, t) {
     await pc.setRemoteDescription({ type: "offer", sdp: offer });
     await pc.setLocalDescription(await pc.createAnswer());
     await gathered(pc);
-    await sig.answer(code, pc.localDescription.sdp);
+    await timed(sig.answer(code, pc.localDescription.sdp));
     var ch = await within(chP, t);
     var c = await opened(pc, ch, t);
     c.role = "guest";
@@ -242,11 +253,11 @@ async function answerRoom(sig, code, offer, t) {
 }
 
 // 建立房間(用連結或 QR Code 邀請)。h:{ ready(code), joined(), open(conn), fail(key) };回傳的函式可取消
-export function host(h, game) {
+export function host(h, game, via) {
   game = game || "duel";
   var dead = false, room = null;
   (async function () {
-    var sig = await signal();
+    var sig = await signal(via);
     room = await openRoom(sig, false, game);
     if (dead) return room.close();
     h.ready(room.code);
@@ -258,12 +269,12 @@ export function host(h, game) {
 }
 
 // 用代碼加入房間。h:{ open(conn), fail(key) }
-export function join(code, h, game) {
+export function join(code, h, game, via) {
   game = game || "duel";
   var dead = false;
   (async function () {
-    var sig = await signal();
-    var offer = await sig.getOffer(code, game);
+    var sig = await signal(via);
+    var offer = await timed(sig.getOffer(code, game));
     if (dead) return;
     var c = await answerRoom(sig, code, offer, CONNECT_MS);
     if (dead) return c.close();
