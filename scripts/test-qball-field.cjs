@@ -24,6 +24,8 @@ for (let i = 0; i < N; i++) {
   if (D(ball(p.T), lerp(p.f[ks.reduce((a, k) => D(lerp(p.f[k], p.T), ball(p.T)) < D(lerp(p.f[a], p.T), ball(p.T)) ? k : a)], p.T)) > 1.2) fail("最後球沒有人拿著");
   // 出局:球要比跑者早到;安全:球要比跑者晚到
   const got = b => [...p.thr.filter(q => q.b === b).map(q => q.te), ...(p.step && p.step.b === b ? [p.step.te] : [])]; p.moves.forEach(q => { const t = got(q.b), wild = p.kind === "error"; if (q.x && !(t.length && Math.min(...t) < q.t1)) fail("跑者出局但球沒有先到", q.b + "壘 " + t + " 跑者 " + q.t1.toFixed(2)); if (!q.x && !wild && t.some(z => z < q.t1)) fail("球先到卻安全", q.b + "壘 " + t + " 跑者 " + q.t1.toFixed(2)); });
+  // 傳球選擇:不到兩出局,二壘明顯抓得到(用最慢的傳球和補位估,還早 .2 秒以上)就不能放掉二壘去傳一壘
+  if (p.kind === "go" && m.o < 2 && !h.bunt && !["1B", "C"].includes(p.by) && p.thr.length) { const r = p.moves.find(q => q.a === 1 && q.b === 2), c = QC.FP[["2B", "P"].includes(p.by) ? "SS" : "2B"]; if (r && Math.max(p.thr[0].t0 + D(p.f[p.by][p.f[p.by].length - 1].slice(1), QC.BP[2]) / 29, .34 + D(c, QC.BP[2]) / 5.6) + .2 < r.t1) fail("放掉二壘封殺去傳一壘"); }
   // 站位:不能兩個人疊在一起,四個壘包都要有人補(或接球的人就在附近)
   for (const t of [p.tf, p.T, ...p.thr.map(q => q.te)]) for (let a = 0; a < 9; a++) for (let b = a + 1; b < 9; b++) if (D(lerp(p.f[ks[a]], t), lerp(p.f[ks[b]], t)) < 1.3) fail("兩個守備員疊在一起", ks[a] + "+" + ks[b] + " " + t.toFixed(1) + (process.env.DBG ? JSON.stringify([p.tf, p.T, p.thr, p.f[ks[a]], p.f[ks[b]], p.f[p.by]]) : ""));
   if (p.T - .5 > 2.4) [1, 2, 3, 4].forEach(b => { if (!ks.some(k => D(lerp(p.f[k], p.T), QC.BP[b]) < 5)) { const s = b + " 壘最後沒有人補"; info[s] = (info[s] || 0) + 1; if (p.moves.some(q => q.b === b) && p.kind !== "error") fail("有跑者的壘包沒有人補", b + "壘" + (process.env.DBG ? JSON.stringify([p.T, p.thr, p.f, p.moves]) : "")); } });

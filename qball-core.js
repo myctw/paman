@@ -685,6 +685,13 @@ const QC = (() => {
         // 做得成就雙殺;差一點點的也會試,二壘先抓一個,轉傳一壘慢了一步(out.near)
         const two = () => { out.self2 = self2; out.thr.push({ b: 2, t0: relD }, { b: 1, t0: x2 + turn, turn }); }; if (dbl && x1 < t1 - .05) { two(); mv(m.bases[0], 1, 2, 0, run2(0), 1); mv(bi, 0, 1, 0, t1, 1); out.kind = "dp"; if (m.o === 0) push([1, 2], t1); return fin(t1); }
         if (dbl && x1 < t1 + .3 && x2 < run2(0) - .05 && !(k === "1B" && own)) { two(); out.near = 1; mv(m.bases[0], 1, 2, 0, run2(0), 1); mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; push([1, 2], t1); return fin(t1); }
+        // 雙殺來不及,但二壘穩穩抓得到:還是傳二壘封殺前面的跑者,不讓他進到得點圈。短打、一壘手自己踩得到一壘的時候,要更有把握才傳
+        if (dbl && run2(0) - x2 > (bunt || own ? .25 : .1)) { out.self2 = self2; throwTo(2, relD, p); mv(m.bases[0], 1, 2, 0, run2(0), 1); mv(bi, 0, 1, 0, t1, 0); out.kind = "fc"; push([1, 2], t1, full || dash ? [1, 2] : [1]); return fin(t1); }
+        // 兩出局:抓哪一個都結束這半局,傳比較有把握的那一邊;一壘來不及、二壘來得及就傳二壘
+        if (m.o === 2 && m.bases[0] != null && k !== "C" && !own) {
+          const e2 = (k === "SS" || k === "2B") && near(2) < 99 ? near(2) : Math.max(a2, .34 + dist(AT[pv], BP[2]) / clamp(runV(F[pv]) * 1.25, 5.6, 8.4)), g2 = run2(0) - e2;
+          if (g2 > .1 && g2 > t1 - a1) { throwTo(2, rel, p); mv(m.bases[0], 1, 2, 0, run2(0), 1); out.kind = "fc"; return fin(Math.max(e2, run2(0))); }
+        }
         if (a1 < t1) {
           if (!own && rnd() < .006 + .07 * bad(f)) { out.e = k; out.kind = "error"; throwTo(1, rel, p, 1); return adv1(a1 + 1); }
           throwTo(1, rel, p); mv(bi, 0, 1, 0, t1, 1); out.kind = "go"; if (m.o < 2) { const forced = [m.bases[0] != null, m.bases[0] != null && m.bases[1] != null, m.bases.every(x => x != null)], soft = ["2B", "1B", "SS"].includes(k); [2, 1, 0].forEach(i => { if (m.bases[i] != null && (forced[i] || (i === 2 ? dash : (soft || bunt || go(i)) && (i < 2 ? m.bases[i + 1] == null || out.moves.some(q => q.a === i + 2 && q.b > i + 2) : true)))) mv(m.bases[i], i + 1, i + 2, 0, leg(rs(i)) - .4 - go(i), 0); }); if (bunt && out.moves.some(q => q.a > 0 && !q.x)) out.sac = 1; } return fin(t1);
