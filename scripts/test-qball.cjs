@@ -4,6 +4,8 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("✗ " + m); } 
 { const o = QC.URSET.open; ok(new Date(o).toISOString() === "2026-12-27T00:00:00.000Z" && !QC.URSET.at(o - 1) && QC.URSET.at(o), "UR 在台灣 12/27 早上 8:00 開放"); ok(QC.URSET.on === (Date.now() >= o), "沒有指定時看時間"); const g = { tk: { g: 0, e: 3 } }; ok(!QC.urGift(g, o - 1) && g.tk.e === 3 && QC.urGift(g, o) === 10 && g.tk.e === 13 && !QC.urGift(g, o + 1) && g.tk.e === 13 && !QC.urGift({ tk: { e: 0 } }, o + 7 * 864e5), "慶祝 UR 開放送 10 抽,一人一次"); QC.URSET.on = false; }   // 其他檢查先固定成還沒開放
 // 同一個檔案裡最外層的函式不能重名:後面的會默默蓋掉前面的
 fs.readdirSync(path.join(__dirname, "..")).filter(f => /^qball-.*\.js$/.test(f)).forEach(f => { const l = [...rd(f).matchAll(/^  (?:async )?function (\w+)/gm)].map(m => m[1]); ok(new Set(l).size === l.length, f + " 函式重名 " + l.filter((x, i) => l.indexOf(x) !== i)); });
+// 公告:一天只有一則,同一天的改動加進當天那一則
+{ const q = new Function(rd("qball-news.js") + ";return QN;")(), d = q.map(x => x.date), t = d.map(x => Date.parse(x)); d.forEach((x, i) => ok(d.indexOf(x) === i, x + " 有兩則公告,要併成一則")); ok(new Set(q.map(x => x.id)).size === q.length, "公告 id 重複"); ok(t.every((x, i) => x && (!i || x < t[i - 1])), "公告要新的在上面"); ok(q.every(x => x.title && x.list.length), "公告要有標題和內容"); }
 // 時間
 const tp = (y, mo, d, h, mi) => Date.UTC(y, mo - 1, d, h - 8, mi || 0);
 ok(QC.dayKey(tp(2026, 12, 23, 8, 59)) + 1 === QC.dayKey(tp(2026, 12, 23, 9)), "09:00 換日"); ok(QC.nextReset(tp(2026, 12, 23, 8, 59)) === tp(2026, 12, 23, 9), "下次重置時間");
