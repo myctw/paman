@@ -18,7 +18,7 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }; let 
     await p.evaluate(() => QM.pace(3)); await enter(p, me, x); const l = []; for (const v of [0, 1, 2, 3, 4]) { await slide(p, v); l.push(await wait(p, k)); } ok(near(l, w), n + "五段等待(毫秒)", l);
   }
   ok(await p.evaluate(() => { const D = QM.dbg, S = D.S(); QM.pace(0); D.fresh(); D.step(1500, true); document.getElementById("pz").click(); QM.pace(4); document.querySelector("#modal .go").click(); D.step(1, true); return S.cur.st; }) === "ready", "調快之後按繼續,不會馬上投出來");
-  for (const [n, x] of [["好友對戰", { net: 1 }], ["搭檔賽", { co: 1 }]]) { await p.evaluate(() => QM.pace(0)); await enter(p, 1, x); const ms = await wait(p, "auto"); ok(Math.abs(ms - 1200) <= 60 && await p.evaluate(() => document.getElementById("pz").hidden), n + "不受影響,也沒有暫停", ms); }
+  for (const [n, x] of [["好友對戰", { net: 1 }], ["搭檔賽", { co: 1 }]]) { await p.evaluate(() => QM.pace(0)); await enter(p, 1, x); const ms = await wait(p, "auto"); ok(Math.abs(ms - 1200) <= 60 && await p.evaluate(() => { document.getElementById("pz").click(); const r = !document.querySelector(".pace") && !QM.dbg.S().pause && document.querySelector("#modal h2").textContent === "選單"; document.querySelector("#modal .go").click(); return r; }), n + "不受影響,選單不會停住比賽", ms); }
   await p.evaluate(() => QM.pace(1)); await boot(p); ok(await p.evaluate(() => QM.pace()) === 1, "重新打開會記住"); await p.evaluate(() => localStorage.setItem("qbPace", "9")); await boot(p); ok(await p.evaluate(() => QM.pace()) === 3, "沒設定或資料壞掉就是「快」");
   await p.context().close();
 

@@ -949,7 +949,8 @@
   const PARK = "qbPark", PARKN = ["輪流", "大巨蛋", "戶外"], parkGet = () => { try { const p = JSON.parse(localStorage.getItem(PARK)); return { m: [0, 1, 2].includes(p.m) ? p.m : 0, last: p.last ? 1 : 0, n: p.n ? 1 : 0, r: p.r ? 1 : 0 }; } catch (_) { return { m: 0, last: 0 }; } }, parkPut = p => { try { localStorage.setItem(PARK, JSON.stringify(p)); } catch (_) {} };
   const parkNext = keep => { const p = parkGet(); p.last = p.m ? +(p.m === 1) : keep ? p.last : 1 - p.last; if (!keep) { p.n = +(Math.random() < .45); p.r = +(Math.random() < .28); } parkPut(p); return { dome: !!p.last, night: !!p.n, rain: !!p.r }; };
   const use1 = n => { if (window.used) used("qball", n); };   // 使用次數統計(usage.js),編號對應的名稱也在那裡
-  function enter(o) { if (locked()) return go("lock"); use1(o.img ? 13 : o.derby ? 4 : o.bp ? 3 : o.co ? 6 : o.net ? 7 : o.match && o.match.wk ? 5 : o.onSave ? 1 : 2); cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; $("pz").hidden = !!(o.net || o.co); guard.start(); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...parkNext(!!o.pk), ...o }); }
+  let noStop = false;   // 連線中的比賽停不下來
+  function enter(o) { if (locked()) return go("lock"); use1(o.img ? 13 : o.derby ? 4 : o.bp ? 3 : o.co ? 6 : o.net ? 7 : o.match && o.match.wk ? 5 : o.onSave ? 1 : 2); cancelAnimationFrame(homeRaf); clearInterval(tmr); $("screen").hidden = true; $("match").hidden = false; noStop = !!(o.net || o.co); $("pz").textContent = noStop ? "選單" : "暫停"; guard.start(); QM.start({ canvas: $("field"), box: $("mctl"), w: W, ...parkNext(!!o.pk), ...o }); }
   function leave(k) { shut(); tick(); go(k); }
   function shut() { QM.stop(); guard.stop(); QS.music("home"); $("match").hidden = true; $("screen").hidden = false; }
   function halt() { if (!QM.live()) return; if (ctx && ctx.net) { ctx.net.onclose = null; ctx.net.close(); } close(); shut(); }   // 換成別的存檔、被別的裝置接手:比賽直接停,不算成績
@@ -1057,8 +1058,17 @@
   // 鍵盤對照表。Esc 暫停,再按一次繼續
   const KEYT = [["打擊", [["空白鍵", "巧打"], ["F", "強打"], ["D", "短打"], ["S", "盜壘"], ["C", "強迫取分"]]], ["投球", [["空白鍵", "投球"], ["1–6", "選球種"], ["F", "自動投球"], ["D", "趨前防守"], ["A", "外吊球"], ["Q W E", "牽制一、二、三壘"], ["Z", "故意四壞"], ["X", "換投手，再按數字鍵選人"]]], ["都能用", [["方向鍵", "瞄準"], ["R", "ABS 挑戰"], ["Esc", "暫停、繼續"]]]];
   const keyBox = bp => h("div", { cls: "keys" }, (bp ? [["打擊", [...KEYT[0][1].slice(0, 3), ["1–7", "選球種"]]], ["都能用", [KEYT[2][1][0], KEYT[2][1][2]]]] : KEYT).map(([t, l]) => h("section", {}, h("strong", {}, t), h("dl", {}, l.map(([k, d]) => h("div", {}, h("dt", {}, k.split(" ").map(x => h("kbd", {}, x))), h("dd", {}, d)))))));
-  let pzBox = null; $("pz").addEventListener("click", () => { if (ctx.net) return; QM.hold(true); pzBox = say("暫停中", [QM.kb() && !ctx.dy ? keyBox(ctx.bp) : null, h("div", { cls: "vols" }, paceRow(), volBox())].filter(Boolean), B(ctx.bp ? "繼續練習" : "繼續比賽", () => { close(); QM.hold(false); }, "go")); });
-  $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); if (ctx.dy) return say(ctx.dare ? "離開挑戰？" : "離開大賽？", ["現在離開，這次不算成績。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.dare) dareOut(); else leave("play"); })]); const net = ctx.net, free = ctx.rank && sv.l0; say("離開比賽？", [free ? "還沒投出第一球，離開不算輸，不扣體力積分。" + (ctx.co ? "這場會由隊友自己打。" : "") : ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "按離開會算輸。想先休息的話，直接關掉遊戲就好，下次進來可以接著打。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (free && !sv.l0) return $("quit").click(); if (free) { callOff(); toast("還沒開打，這場不算"); } else if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); })]); });
+  // 右上角的「暫停」:離開也在裡面。好友對戰、搭檔賽停不下來,按鈕改叫「選單」,打開時比賽照樣進行
+  let pzBox = null; const goOn = () => B(ctx.bp ? "繼續練習" : "繼續比賽", () => { close(); QM.hold(false); }, "go");
+  $("pz").addEventListener("click", () => { const n = noStop; QM.hold(true); pzBox = say(n ? "選單" : "暫停中", [n ? "連線比賽不能暫停，比賽還在進行。" : null, QM.kb() && !ctx.dy && !n ? keyBox(ctx.bp) : null, h("div", { cls: "vols" }, n ? null : paceRow(), volBox())].filter(Boolean), [BK("離開", askQuit, "", { id: "quit" }), goOn()]); });
+  // 離開前再問一次,說明會怎麼算;打擊練習沒有成績,直接離開
+  function askQuit() {
+    if (ctx.bp) return leave("play");
+    if (ctx.dy) { pzBox = say(ctx.dare ? "離開挑戰？" : "離開大賽？", "現在離開，這次不算成績。", [BK("離開", () => { close(); if (ctx.dare) dareOut(); else leave("play"); }), goOn()]); return; }
+    const net = ctx.net, free = ctx.rank && sv.l0;
+    pzBox = say("離開比賽？", free ? "還沒投出第一球，離開不算輸，不扣體力積分。" + (ctx.co ? "這場會由隊友自己打。" : "") : ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "按離開會算輸。想先休息的話，直接關掉遊戲就好，下次進來可以接著打。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。",
+      [BK("離開", () => { close(); if (free && !sv.l0) return askQuit(); if (free) { callOff(); toast("還沒開打，這場不算"); } else if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); }), goOn()]);
+  }
   function forfeit() { const d = liveGet(); if (d) QC.tire(sv, d.m.sides[d.i.me], d.i.own); const lz = sv.live > 1 ? Math.min(4, sv.live - 2) : QC.leagueOf(sv.pts); liveEnd(); const l = QC.LEAGUE[lz].lose; sv.pts = Math.max(0, sv.pts - l); sv.rec.l++; QC.acRun(sv, false); save(); toast(`中途離開算輸，積分 -${l}`); }
 
   // ---------- 分享 ----------
@@ -1323,7 +1333,7 @@
   // ---------- 開始 ----------
   // 手機鍵盤彈出來也會觸發 resize:打字時先不要重排畫面,打完再排
   const typing = () => document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && matchMedia("(pointer: coarse)").matches; addEventListener("resize", () => { if (!typing()) fit(); }); addEventListener("focusout", () => setTimeout(() => { if (!typing()) fit(); }, 250)); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); }); setInterval(tick, 15000); addEventListener("online", () => { if (sv && cloudReady) push(); }); addEventListener("pagehide", leaveNet);
-  addEventListener("keydown", e => { if (e.key !== "Escape" || !QM.live() || e.repeat) return; if (pzBox && pzBox.isConnected) pzBox.querySelector(".go").click(); else if ($("modal").hidden && !$("pz").hidden) $("pz").click(); });
+  addEventListener("keydown", e => { if (e.key !== "Escape" || !QM.live() || e.repeat) return; if (pzBox && pzBox.isConnected) pzBox.querySelector(".go").click(); else if ($("modal").hidden) $("pz").click(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
   fit(); QS.music("home"); sv = load(); if (sv) { theme(); if (sv.l0 && (!sv.ld || sv.ld === DEV)) callOff(); go("home"); const hold = liveGet(); if (sv.live && !hold && (!sv.ld || sv.ld === DEV)) forfeit(); tick(); if (hold && $("modal").hidden && !locked()) resume(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit().then(finishAuth).then(() => setTimeout(imgNews, 4000), () => {}); if (!ret) { if (dare) dareWait(); else turnTip(); } else dareWait(); imWait();
   window.__qb = { begin, drop, retain, ready: () => cloudReady && QT.ok, rkClear: () => { rkM = {}; }, rkM: () => rkM, ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); }, imgWk: { go: imgWkGo, end: imgWkEnd, run: imgWkRun, can: imgWkCan } };
