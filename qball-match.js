@@ -167,6 +167,11 @@ const QM = (() => {
     const l = QC.P(QC.pitcher(M)).types; if (!l.includes(S.type)) S.type = "FB"; if (S.auto && !meBat()) autoAim(); tune(); if (S.co) { coTx({ t: "rd", inf: M.inf, l: S.cur.lead }); if (act() && mine0 !== S.turn) S.cur.res = { a: meBat() ? "換你打擊" : "換你投球", c: "#ffd84d", b: "", my: 1 }; } ui(); }
   function autoAim() { const a = QC.aimPitch(M, S.net ? 2 : S.lg, R); S.type = a.type; S.ax = clamp(a.x, -1.55, 1.55); S.ay = clamp(a.y, -1.55, 1.55); }   // 自動:每一球都重新選球種和落點,接著自己投出去(在 step 裡)
   const farLead = q => !meBat() && q.st === "ready" && !!q.lead && q.lon && q.lead.some(i => M.bases[i] != null);   // 對手的跑者離壘很遠
+  // 投球速度:只改投手出手前等多久(毫秒),球速和揮棒時機都不變。五段,預設第四段「快」。記在這台裝置;連線和搭檔賽不套用,兩邊要一樣
+  const PACE = "qbPace", PACES = [["最慢", 2700], ["慢", 1700], ["普通", 750], ["快", 0], ["最快", -750]];
+  let pc5 = (() => { try { const v = localStorage.getItem(PACE); return /^[0-4]$/.test(v || "") ? +v : 3; } catch (_) { return 3; } })();
+  const paced = ms => S.net || S.co || S.gone ? ms : Math.max(100, ms + PACES[pc5][1]);
+  function pace(v) { if (v == null) return pc5; v = clamp(Math.round(+v) || 0, 0, 4); if (v === pc5) return v; pc5 = v; try { localStorage.setItem(PACE, String(v)); } catch (_) {} if (S && S.cur) S.cur.pw = now(); return v; }   // pw:改完重新等,才不會一按繼續球就飛過來
   function start(o) {
     stop(); S = { dome: !!o.dome, night: !o.dome && !!o.night, rain: !o.dome && !!o.rain, bp: o.bp ? { type: "RND", team: o.match.sides[1 - o.me].team, n: 0, h: 0, hr: 0, fb: null, dy: o.derby ? 1 : 0, out: 0, far: 0, goal: o.goal || 0 } : null, co: o.co || null, px: 0, py: 0, me: o.me, lg: o.lg == null ? 1 : o.lg, net: o.net || null, onEnd: o.onEnd, onSave: o.onSave || null, pk: o.pk || null, title: o.title || "", off: 0, pause: 0, cx: 0, cy: 0, ax: 0, ay: 0, type: "FB", box: o.box, inbox: [], ac: 0, n: 0, last: null, cur: null, shake: 0, kb: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches, mouse: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches }; S.rec = !o.net && !o.co && !o.bp && o.rec || null; S.img = !o.net && !o.co && !o.bp && o.img || null; M = o.match; cv = o.canvas; c = cv.getContext("2d"); o.box.replaceChildren(); buildUi(o.box); resize(o.w);
     S.cur = { st: "intro", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); bind(); keep(); tune(); if (S.bp) newPitch(); raf = requestAnimationFrame(loop); if (S.net || S.co) (S.net || S.co.net).onmessage = m => { S.inbox.push(m); };
@@ -365,9 +370,9 @@ const QM = (() => {
     else if (q.st === "ready" && !act()) { /* 等隊友 */ }
     else if (q.st === "ready" && q.ibk && t - q.ibk > 2500) { q.ibk = 0; ui(); }   // 「確定保送？」沒按就收回
     else if (q.st === "ready" && S.co && !meBat() && !S.auto && t - Math.max(q.t0, q.mt || 0) > 15000) { if (!S.ax && !S.ay) autoAim(); doPitch(); }   // 搭檔賽不讓隊友一直等
-    else if (q.st === "ready" && !meBat() && S.auto) { if (!S.ask && t - Math.max(q.t0, q.mt || 0) > (canAbs(S.me) ? 1800 : farLead(q) && S.pk.n < MAXPICK ? 2200 : 1200)) doPitch(); }   // 自動投球:留一點時間讓玩家牽制、換投手或改落點;跑者離壘遠時多等一下
-    else if (q.st === "ready" && S.bp) { if (d > (S.bp.fb ? 450 : 1100)) throwPitch(bpPitch()); }
-    else if (q.st === "ready") { if (!S.net && meBat()) { if (d > 1250) { const D = QC.def(M); if (D.en < 22 && D.pit === "sp" && !q.sub) { coTx({ t: "ns" }); npcSub(q); return; } if (S.img ? ghostTac(q) : QC.npcIbb(M, R) && (coTx({ t: "ib" }), walkIt(), 1)) return; q.res = null; throwPitch(S.img ? QC.imgPitch(S.img, M, S.lg, R) : QC.npcPitch(M, S.lg, R)); } } }
+    else if (q.st === "ready" && !meBat() && S.auto) { if (!S.ask && t - Math.max(q.t0, q.mt || 0, q.pw || 0) > paced(canAbs(S.me) ? 1800 : farLead(q) && S.pk.n < MAXPICK ? 2200 : 1200)) doPitch(); }   // 自動投球:留一點時間讓玩家牽制、換投手或改落點;跑者離壘遠時多等一下
+    else if (q.st === "ready" && S.bp) { if (t - Math.max(q.t0, q.pw || 0) > paced(S.bp.fb ? 450 : 1100)) throwPitch(bpPitch()); }
+    else if (q.st === "ready") { if (!S.net && meBat()) { if (t - Math.max(q.t0, q.pw || 0) > (q.sub ? Math.max(1250, paced(1250)) : paced(1250))) { const D = QC.def(M); if (D.en < 22 && D.pit === "sp" && !q.sub) { coTx({ t: "ns" }); npcSub(q); return; } if (S.img ? ghostTac(q) : QC.npcIbb(M, R) && (coTx({ t: "ib" }), walkIt(), 1)) return; q.res = null; throwPitch(S.img ? QC.imgPitch(S.img, M, S.lg, R) : QC.npcPitch(M, S.lg, R)); } } }
     else if (q.st === "pick") { if (d > 700 && q.pk.out != null) settlePick(); }
     else if (q.st === "wind") { if (d > 850) { q.st = "fly"; q.t0 = t; if (q.going && S.net && meBat()) tx({ t: "go", sq: q.sq ? 1 : 0 }); } }
     else if (q.st === "fly") {
@@ -766,6 +771,6 @@ const QM = (() => {
   function pause(on) { if (!S || S.net || S.co || S.gone) return; if (on && !S.pause) S.pause = now(); else if (!on && S.pause) { S.off = performance.now() - S.pause; S.pause = 0; } }
   function hold(on) { const a = document.activeElement; if (!on && a && a.tagName === "BUTTON") a.blur();   /* 焦點留在「暫停」的話,空白鍵會變成再按一次暫停 */ if (S) { S.held = on; pause(on || document.hidden); } }
 
-  return { lost, start, stop, resize, hold, snd, live: () => !!S, kb: () => !!(S && S.kb), W: () => W,
+  return { lost, start, stop, resize, hold, snd, pace, PACES: PACES.map(p => p[0]), live: () => !!S, kb: () => !!(S && S.kb), W: () => W,
     dbg: { act, song, bpSet, bpClear, bpTime, bpAim, fresh: () => newPitch(), S: () => S, M: () => M, step: (ms, quiet) => { S.off -= ms; step(); if (S && !quiet) paint(); }, swing, bunt, steal, squeeze, drawIn, doPitch, doOut, doPick, sub, challenge, ibb, canAbs, crowd, wide, setCtx(x, w) { c = x; W = w; }, bgNear, bgWide, ballAt, trace } };
 })();

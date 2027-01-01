@@ -545,6 +545,7 @@
     ["打者上場會累，記得輪流", [`每場積分賽體力 -${B.on}，捕手 -${B.C}，指定打擊 -${B.DH}。`, `沒上場 +${B.off}，休假 +${B.rest}，每週四早上 9:00 全部回滿。`, "體力 69 以下，每 10 點打擊、跑速、守備少 5%，最多 20%。", "體力 30 以下，狀態一定是差。", "練習戰、週末賽、好友對戰不會累。"]],
     ["先發投手投完要休息", [`休一場回到 ${E[2]}，兩場 ${E[1]}，三場全滿；沒休息只有 ${E[3]}。`, "養三位以上先發輪流最好，後援不受影響。", "先發沒恢復，開打前會建議換誰，按一下就換好。"]],
     ["投手在比賽中會越投越累", ["體力條剩一半，球速和控球開始掉。", "體力低的投手大約第二局就累，高的能撐完三局。", "投球前隨時可以按「換投手」，從後援和板凳投手選一位，一場只能換一次。", "抗壓高的投手，壘上有人、三壞球或落後時更穩。"]],
+    ["投球太快或太慢，可以自己調", ["跟電腦比賽或練習時按「暫停」，拖曳「投球速度」，從最慢到最快共五段。", "只改投手出手前等多久，球速和揮棒時機都不變。", "自己投球時，按「自動」才會照這個速度。", "好友對戰和搭檔積分賽不能調。"]],
     ["狀態不好，可以讓他休假", ["狀態有好、普、差，會影響全部能力，每天早上 9:00 更新。", `休假要休 ${QC.RESTG} 場積分賽，回來一定是「好」。`]],
     ["用電腦玩，可以用鍵盤", ["按鍵都在鍵盤左邊，左手不用移動，右手用滑鼠或方向鍵瞄準。", "打擊：空白鍵巧打、F 強打、D 短打、S 盜壘、C 強迫取分。", "投球：空白鍵投球、1~6 選球種、F 自動、D 趨前防守。", "戰術：Q、W、E 牽制一、二、三壘，A 外吊球，Z 故意四壞，X 換投手，R 挑戰判決。", "比賽中按 Esc 暫停，可以看全部按鍵。"]],
     ["指定對戰：挑戰玩家的戰隊", ["打積分賽、練習戰時，電腦會記下你的打擊、投球和戰術習慣。打滿 5 場，你的戰隊就成軍，別人可以來挑戰。", "「出戰 → 指定對戰」可以挑選對手，在排行榜點別人的名字也可以。「我的戰隊」可以看被挑戰的戰績、分享挑戰連結。", "指定對戰只算挑戰戰績，不影響積分和球員體力。", "每週一 09:00 結算：這週被挑戰 5 場以上的戰隊比勝率，第 1 名送菁英 5 抽，第 2～5 名送菁英 3 抽。", "為了公平：同一位挑戰者對同一支戰隊每天只算一場；要綁定 Google、這一季打滿 10 場積分賽，而且比賽要打完整場，才會算進排名。"]], ["強迫取分：三壘有人就能用", ["投球前按「強迫取分」，打者會擺短打，壘上的跑者全部一起跑。準心要對到球，沒碰到的話，三壘跑者幾乎會出局。", "投球時看到打者擺短打，可以按「趨前防守」。"]],
@@ -566,6 +567,12 @@
     const rows = [volRow("m"), volRow("s")], cv = canvas(34, 34, () => {}), sw = h("button", { type: "button", role: "switch", cls: "mute", onclick: () => { QS.mute(!QS.muted()); sync(); QM.snd("good"); } }, cv, h("span", {}, "靜音"), h("i", {}));
     function sync() { const on = QS.muted(), c = cv.getContext("2d"); sw.setAttribute("aria-checked", String(on)); rows.forEach(e => e.lock(on)); c.save(); c.clearRect(0, 0, 40, 40); c.scale(.85, .85); c.beginPath(); c.arc(20, 20, 20, 0, 7); c.clip(); ART.mute(c, 40, 40); c.restore(); }
     sync(); return [sw, ...rows];
+  }
+  // 投球速度:暫停時才能調,五段拉桿。只改投手出手前等多久
+  function paceRow() {
+    const N = QM.PACES, l = N.map(t => h("span", {}, t)), bar = h("input", { type: "range", min: 0, max: N.length - 1, step: 1, "aria-label": "投球速度", oninput: () => { const v = QM.pace(); if (QM.pace(bar.value) !== v) QM.snd("tap"); sync(); } });
+    function sync() { const v = QM.pace(); bar.value = v; bar.style.setProperty("--v", v / (N.length - 1) * 100 + "%"); bar.setAttribute("aria-valuetext", N[v]); l.forEach((e, i) => e.classList.toggle("on", i === v)); }
+    sync(); return h("div", { cls: "vol pace" }, h("span", {}, "投球速度"), h("div", {}, bar, h("div", { cls: "pcl", "aria-hidden": "true" }, l)));
   }
   // 點沙漏:告訴玩家抽卡次數還要多久存滿,再點一次或點別的地方就收起來
   function sandTip() {
@@ -1047,7 +1054,7 @@
   // 鍵盤對照表。Esc 暫停,再按一次繼續
   const KEYT = [["打擊", [["空白鍵", "巧打"], ["F", "強打"], ["D", "短打"], ["S", "盜壘"], ["C", "強迫取分"]]], ["投球", [["空白鍵", "投球"], ["1–6", "選球種"], ["F", "自動投球"], ["D", "趨前防守"], ["A", "外吊球"], ["Q W E", "牽制一、二、三壘"], ["Z", "故意四壞"], ["X", "換投手，再按數字鍵選人"]]], ["都能用", [["方向鍵", "瞄準"], ["R", "ABS 挑戰"], ["Esc", "暫停、繼續"]]]];
   const keyBox = bp => h("div", { cls: "keys" }, (bp ? [["打擊", [...KEYT[0][1].slice(0, 3), ["1–7", "選球種"]]], ["都能用", [KEYT[2][1][0], KEYT[2][1][2]]]] : KEYT).map(([t, l]) => h("section", {}, h("strong", {}, t), h("dl", {}, l.map(([k, d]) => h("div", {}, h("dt", {}, k.split(" ").map(x => h("kbd", {}, x))), h("dd", {}, d)))))));
-  let pzBox = null; $("pz").addEventListener("click", () => { if (ctx.net) return; QM.hold(true); pzBox = say("暫停中", [QM.kb() && !ctx.dy ? keyBox(ctx.bp) : null, h("div", { cls: "vols" }, volBox())].filter(Boolean), B(ctx.bp ? "繼續練習" : "繼續比賽", () => { close(); QM.hold(false); }, "go")); });
+  let pzBox = null; $("pz").addEventListener("click", () => { if (ctx.net) return; QM.hold(true); pzBox = say("暫停中", [QM.kb() && !ctx.dy ? keyBox(ctx.bp) : null, h("div", { cls: "vols" }, paceRow(), volBox())].filter(Boolean), B(ctx.bp ? "繼續練習" : "繼續比賽", () => { close(); QM.hold(false); }, "go")); });
   $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); if (ctx.dy) return say(ctx.dare ? "離開挑戰？" : "離開大賽？", ["現在離開，這次不算成績。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.dare) dareOut(); else leave("play"); })]); const net = ctx.net; say("離開比賽？", [ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "按離開會算輸。想先休息的話，直接關掉遊戲就好，下次進來可以接著打。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); })]); });
   function forfeit() { const d = liveGet(); if (d) QC.tire(sv, d.m.sides[d.i.me], d.i.own); const lz = sv.live > 1 ? Math.min(4, sv.live - 2) : QC.leagueOf(sv.pts); liveEnd(); const l = QC.LEAGUE[lz].lose; sv.pts = Math.max(0, sv.pts - l); sv.rec.l++; QC.acRun(sv, false); save(); toast(`中途離開算輸，積分 -${l}`); }
 
