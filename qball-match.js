@@ -161,6 +161,7 @@ const QM = (() => {
   const meBat = () => M.half === S.me, act = () => !S.co || S.turn === S.co.seat, coTx = o => { if (S.co && act()) S.co.net.send(o); }, ez = () => S.bp && S.bp.dy ? QC.DERBY.ez : S.net || !meBat() ? 1 : QC.LEAGUE[S.lg].ez;   // 低聯盟的擊球判定放寬,只給玩家;畫出來的準心圈不變
   // 積分賽的進度交給外面存。ev:球剛有結果、動畫還沒演完,先在另一份上算好再存,免得看到壞結果就關掉重來
   const keep = ev => { if (!S || !S.onSave) return; let m = M; if (ev) { m = QC.loadMatch(JSON.parse(JSON.stringify(QC.packMatch(M)))); QC.apply(m, JSON.parse(JSON.stringify(ev))); } S.onSave(m, S.pk); };
+  const first = () => { const f = S && S.onFirst; if (f) { S.onFirst = null; f(); } };   // 第一球出手(或直接故意四壞)才算正式開打
   function newPitch() { if (S.bp) bpReset(); const mine0 = S.turn; if (S.co) S.turn = ((M.sides[M.half].pa || 0) + (meBat() ? 0 : 1)) % 2; const o = S.cur, dg0 = o && o.st === "res" && o.r && !o.r.done && o.dg || 0; S.cur = { dg0, st: "ready", sd: M.half, bc: QC.batter(M), pc: QC.pitcher(M), L: QC.batL(M), pL: QC.pitL(M), bunt: false, bt: 0, t0: now(), pt: null, sw: null, ev: null, going: null, want: false, res: null, play: null, moves: [], cut: null, press: 0, lead: null, lt: 0, lon: true, pk: null }; const key = [M.inn, M.half, QC.off(M).idx].join(); if (!S.pk || S.pk.key !== key) S.pk = { key, n: 0 }; keep();
     if (!QC.canIn(M)) M.inf = 0; else if (!S.net && meBat()) M.inf = act() ? S.img ? +(R() < QC.imgRate(S.img, "di", .3)) : QC.npcIn(M, R) : 0;
     if (!S.net && !meBat() && act()) { const p = QC.stealPlan(M), q = S.cur, G = S.img; q.bunt = G ? buntSpot() && R() < QC.imgRate(G, "bt", .05) : QC.npcBunt(M, R); const z = QC.squeezePlan(M); if (z && q.bunt && M.o < 2) q.plan = z.l; else if (p) { if (G ? R() < QC.imgRate(G, "st", .03) : QC.stealP(M, p.l[0]) > .68 && R() < (S.pk.n ? .06 : .14)) q.plan = p.l; if (q.plan || R() < .06) { q.lead = p.l; q.lt = now() + 150; } } }   /* 對手跑者想盜壘時會離壘很遠,偶爾是裝的 */
@@ -173,7 +174,7 @@ const QM = (() => {
   const paced = ms => S.net || S.co || S.gone ? ms : Math.max(100, ms + PACES[pc5][1]);
   function pace(v) { if (v == null) return pc5; v = clamp(Math.round(+v) || 0, 0, 4); if (v === pc5) return v; pc5 = v; try { localStorage.setItem(PACE, String(v)); } catch (_) {} if (S && S.cur) S.cur.pw = now(); return v; }   // pw:改完重新等,才不會一按繼續球就飛過來
   function start(o) {
-    stop(); S = { dome: !!o.dome, night: !o.dome && !!o.night, rain: !o.dome && !!o.rain, bp: o.bp ? { type: "RND", team: o.match.sides[1 - o.me].team, n: 0, h: 0, hr: 0, fb: null, dy: o.derby ? 1 : 0, out: 0, far: 0, goal: o.goal || 0 } : null, co: o.co || null, px: 0, py: 0, me: o.me, lg: o.lg == null ? 1 : o.lg, net: o.net || null, onEnd: o.onEnd, onSave: o.onSave || null, pk: o.pk || null, title: o.title || "", off: 0, pause: 0, cx: 0, cy: 0, ax: 0, ay: 0, type: "FB", box: o.box, inbox: [], ac: 0, n: 0, last: null, cur: null, shake: 0, kb: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches, mouse: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches }; S.rec = !o.net && !o.co && !o.bp && o.rec || null; S.img = !o.net && !o.co && !o.bp && o.img || null; M = o.match; cv = o.canvas; c = cv.getContext("2d"); o.box.replaceChildren(); buildUi(o.box); resize(o.w);
+    stop(); S = { dome: !!o.dome, night: !o.dome && !!o.night, rain: !o.dome && !!o.rain, bp: o.bp ? { type: "RND", team: o.match.sides[1 - o.me].team, n: 0, h: 0, hr: 0, fb: null, dy: o.derby ? 1 : 0, out: 0, far: 0, goal: o.goal || 0 } : null, co: o.co || null, px: 0, py: 0, me: o.me, lg: o.lg == null ? 1 : o.lg, net: o.net || null, onEnd: o.onEnd, onSave: o.onSave || null, onFirst: o.onFirst || null, pk: o.pk || null, title: o.title || "", off: 0, pause: 0, cx: 0, cy: 0, ax: 0, ay: 0, type: "FB", box: o.box, inbox: [], ac: 0, n: 0, last: null, cur: null, shake: 0, kb: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches, mouse: !!window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches }; S.rec = !o.net && !o.co && !o.bp && o.rec || null; S.img = !o.net && !o.co && !o.bp && o.img || null; M = o.match; cv = o.canvas; c = cv.getContext("2d"); o.box.replaceChildren(); buildUi(o.box); resize(o.w);
     S.cur = { st: "intro", sd: M.half, pc: QC.pitcher(M), bc: QC.batter(M), t0: now(), moves: [] }; ui(); bind(); keep(); tune(); if (S.bp) newPitch(); raf = requestAnimationFrame(loop); if (S.net || S.co) (S.net || S.co.net).onmessage = m => { S.inbox.push(m); };
   }
   function stop() { cancelAnimationFrame(raf); if (S && S.unbind) S.unbind(); if (S) S.box.replaceChildren(); S = null; }
@@ -235,7 +236,7 @@ const QM = (() => {
   }
   const wantPlan = q => q.want ? (q.sq ? QC.squeezePlan(M) : QC.stealPlan(M)) : null;   // 玩家按了盜壘或強迫取分:誰會跑
   function throwPitch(pt) {                                          // 開始投一球(抬腿 → 出手)
-    const q = S.cur; if (q.st !== "ready") return; q.pt = pt; q.st = "wind"; q.t0 = now(); q.fly = QC.travel(pt.km); seal(); QC.usePitch(M); if (!act()) return ui();
+    const q = S.cur; if (q.st !== "ready") return; q.pt = pt; q.st = "wind"; q.t0 = now(); q.fly = QC.travel(pt.km); seal(); QC.usePitch(M); first(); if (!act()) return ui();
     const p = QC.stealPlan(M); if (meBat()) { if (wantPlan(q)) q.going = wantPlan(q).l; } else if (!S.net && q.plan) q.going = q.plan;
     if (!meBat() && !S.net) { q.sw = S.img ? QC.imgSwing(S.img, M, pt, S.lg, R, q.bunt) : QC.npcSwing(M, pt, S.lg, R); } recPitch(q, pt, p); coTx({ t: "p", p: pt, go: q.going, sw: q.sw, bt: q.bunt ? 1 : 0 }); ui();
   }
@@ -253,7 +254,7 @@ const QM = (() => {
   function squeeze() { const q = S.cur; if (!act() || !meBat() || q.st !== "ready" || S.bp || !QC.squeezePlan(M)) return; if (q.want && !q.sq) leadOff(q, q.lead, false); q.want = q.sq = !q.sq; if (q.bunt !== q.sq) return bunt(); snd("tap"); ui(); }
   // 故意四壞:按兩次才算(第一次問「確定？」),打者直接上一壘,不用投球
   function ibb() { const q = S.cur; if (!act() || meBat() || q.st !== "ready" || S.bp) return; if (!q.ibk || now() - q.ibk > 2500) { q.ibk = q.mt = now(); snd("tap"); ui(); return; } if (S.rec && QC.threat(M).open) QC.imgHit(S.rec, "ib", true); if (S.net) tx({ t: "ib" }); coTx({ t: "ib" }); walkIt(); }
-  const walkIt = () => { seal(); settle({ k: "ibb" }); };
+  const walkIt = () => { seal(); first(); settle({ k: "ibb" }); };
   // 換投手:按鈕(X)先打開名單(S.ask),選了人才真的換。名單開著時「自動」先不投
   const canSub = () => act() && S.cur.st === "ready" && !meBat() && !S.bp && M.sides[S.me].pit === "sp";
   function sub(p) { if (!canSub()) return; seal(); QC.subPitcher(M, S.me, p); p = M.sides[S.me].rp.p; if (S.net) tx({ t: "sub", p }); coTx({ t: "sub", p }); snd("tap"); newPitch(); }

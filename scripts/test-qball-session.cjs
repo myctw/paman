@@ -27,7 +27,7 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" };
   const A = await open(ca, "A"); await fresh(A, "甲隊"); await login(A); await till(() => db.has("qballSave/U1"), "A 要存到雲端"); ok(cl().dev, "雲端要記是誰在玩");
   await A.evaluate(() => { __qb.sv().tk.e = 77; __qb.set(__qb.sv()); }); await till(() => cl().tk.e === 77, "A 的進度要存上去"); ok((await st(A)).s !== "away", "自己存檔不能把自己踢掉");
   // A 開積分賽,B 登入 → A 停止,B 拿到最新進度
-  await A.evaluate(() => { __qb.go("play"); __qb.solo(true, undefined, 1); }); ok((await st(A)).live, "A 要在比賽中"); await till(() => cl().live === 1, "開賽要存到雲端"); await zz(500);
+  await A.evaluate(() => { __qb.go("play"); __qb.solo(true, undefined, 1); const D = QM.dbg; for (let i = 0; i < 400 && __qb.sv().l0; i++) { if (D.S().cur.st === "ready" && D.S().me === 1 - D.M().half) D.doPitch(); D.step(50, true); } }); ok((await st(A)).live, "A 要在比賽中"); await till(() => cl().live === 1, "開賽要存到雲端"); await zz(500);
   const B = await open(cb, "B"); await login(B); await till(async () => (await st(A)).s === "away", "B 登入後 A 要被踢掉"); let a = await st(A), q = await st(B); ok(!a.live && !a.name, "A 的比賽要停", a); ok(q.name === "甲隊" && q.e === 77 && q.s === "home", "B 要拿到最新進度", q);
   if (process.env.SHOT) await A.screenshot({ path: process.env.SHOT });
   await A.evaluate(() => { __qb.go("play"); }); ok((await st(A)).s === "away", "A 不能再進出戰"); await A.setViewportSize({ width: 900, height: 600 }); await zz(100); ok((await st(A)).s === "away", "轉畫面後還是停止");
