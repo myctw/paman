@@ -10,6 +10,12 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }, SHOT
   let q0; const S = f => p.evaluate(f), st = () => S(() => { const s = QM.dbg.S(), q = s.cur, m = QM.dbg.M(); return { st: q.st, bunt: !!q.bunt, want: !!q.want, sw: q.sw && (q.sw.big ? 2 : 1), type: s.type, auto: !!s.auto, inf: m.inf, pit: m.sides[1].pit, ax: s.ax, ay: s.ay, cx: s.cx, pk: q.pk && q.pk.i, po: !!(q.pt && q.pt.po), walk: !!(q.r && q.r.ibb), pause: !!s.pause }; });
   await at(1, [1, 0, 0]); ok((await st()).st === "ready", "打擊準備"); await wait(100); await shot("bat");
   await p.keyboard.press("d"); ok((await st()).bunt, "D 短打"); await p.keyboard.press("d"); ok(!(await st()).bunt, "D 收回"); await p.keyboard.press("s"); ok((await st()).want, "S 盜壘"); await p.keyboard.press("s");
+  // 強迫取分:三壘有人就有按鈕,C 開關;跟盜壘只能選一個;二、三壘有人時 S 也當強迫取分
+  { const see = () => S(() => { const s = QM.dbg.S().cur, v = t => { const e = [...document.querySelectorAll("#mctl .mb")].find(e => e.textContent.startsWith(t)); return !!e && !e.hidden; }; return [v("強迫取分"), v("盜壘") || v("雙盜壘"), !!s.sq, !!s.want, !!s.bunt, !!s.lead && !!s.lon].map(Number).join(""); }), is = async (w, t) => { const v = await see(); ok(v === w, "強迫取分 " + t, v); };
+    for (const [b, w] of [[[1, 1, 0], "010000"], [[0, 0, 1], "100000"], [[0, 1, 1], "100000"], [[1, 0, 1], "110000"], [[1, 1, 1], "100000"]]) { await at(1, b); await is(w, "按鈕 " + b); if (b[2]) { await p.keyboard.press("c"); await is(w[0] + w[1] + "1110", "C 開 " + b); await wait(150); await shot("sq" + b.join("")); await p.keyboard.press("c"); await is(w, "C 關 " + b); } }
+    await at(1, [0, 1, 1]); await p.keyboard.press("s"); await is("101110", "二三壘按 S"); await p.keyboard.press("d"); await is("100000", "收短打就取消");
+    await at(1, [1, 0, 1]); await p.keyboard.press("s"); await is("110101", "一三壘盜壘"); await p.keyboard.press("c"); await is("111110", "盜壘換成強迫取分"); await p.keyboard.press("s"); await is("110101", "強迫取分換成盜壘");
+    await at(1, [1, 0, 1]); await p.keyboard.press("c"); await p.waitForFunction(() => QM.dbg.S().cur.going, null, { timeout: 9000 }); ok(await S(() => QM.dbg.S().cur.going.join("")) === "20", "一三壘一起跑"); }
   await p.keyboard.down("ArrowRight"); await wait(250); await p.keyboard.up("ArrowRight"); const x1 = (await st()).cx; await wait(150); ok(x1 > .4 && x1 < 1.56 && (await st()).cx === x1, "方向鍵按住移動、放開停", x1);
   for (const [k, w] of [["Space", 1], ["f", 2]]) { await at(1, [0, 0, 0]); await p.waitForFunction(() => QM.dbg.S().cur.st === "fly", null, { timeout: 9000 }); await p.keyboard.press(k); ok((await st()).sw === w, k + " 揮棒", await st()); }
   // 故意四壞:Z 按兩次
@@ -25,7 +31,7 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }, SHOT
   // 打擊練習:數字鍵選電腦投什麼
   await S(() => { QM.stop(); __qb.go("play"); }); await S(() => [...document.querySelectorAll("button")].find(b => /^練習/.test(b.textContent)).click()); await S(() => [...document.querySelectorAll("#modal button")].find(b => /打擊練習/.test(b.textContent)).click()); await S(() => [...document.querySelectorAll("#modal button")].find(b => /開始練習/.test(b.textContent)).click()); await p.keyboard.press("3"); ok(await S(() => QM.dbg.S().bp.type === Object.keys(QC.PIT)[1]), "練習時數字鍵選球種"); await wait(100); await shot("bp"); await p.keyboard.press("Escape"); await wait(100); await shot("bpp"); await p.keyboard.press("Escape");
   // 每個鍵都要在左手這一區;標示的字要跟真的按鍵一樣
-  ok(await S(() => [...document.querySelectorAll("#mctl [data-k]")].every(b => /^(空白鍵|[1-7QWERASDFXZ])$/.test(b.dataset.k))), "按鍵要在左邊同一區");
+  ok(await S(() => [...document.querySelectorAll("#mctl [data-k]")].every(b => /^(空白鍵|[1-7QWERASDFXZC])$/.test(b.dataset.k))), "按鍵要在左邊同一區");
   const t = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); await t.evaluate(() => { __qb.enter({ match: QC.newMatch(QC.side(__qb.sv()), QC.npcSide(0, 1, Math.random)), me: 0, lg: 0, title: "t", onEnd() {} }); QM.dbg.fresh(); }); ok(await t.evaluate(() => !document.getElementById("mctl").classList.contains("kb")), "手機不顯示按鍵標示");
   ok(!errs.length, "頁面錯誤", errs); await b.close(); srv.close(); console.log(bad ? bad + " 項有問題" : "✓ 鍵盤快捷鍵檢查通過"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log("✗ " + e.stack); process.exit(1); });
