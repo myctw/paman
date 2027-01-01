@@ -379,7 +379,7 @@
   function scene(w, hh, paint, sat, veil) { const k = canvas(w, hh, c => { paint(c, w, hh); c.globalCompositeOperation = "saturation"; c.globalAlpha = sat; c.fillStyle = "#808080"; c.fillRect(0, 0, w, hh); c.globalCompositeOperation = "source-over"; c.globalAlpha = veil; c.fillStyle = "#fffaf0"; c.fillRect(0, 0, w, hh); }); k.className = "art"; k.setAttribute("aria-hidden", "true"); return k; }
   // 積分賽的對手:沒打完的那一場,不然就是下一場;隨機的聯盟(城市聯盟)回傳 null。圖上的對手也畫這一隊
   function foeNow() {
-    const d = liveGet(), o = d && !d.m.over && d.m.sides[1 - d.i.me]; if (o) return { t: o.team, lg: d.i.lg, name: o.name, live: true };
+    const d = liveGet(), o = d && !d.m.over && d.m.sides[1 - d.i.me]; if (o) return { t: o.team, lg: d.i.lg, name: o.name, live: !sv.l0 };
     const lg = QC.leagueOf(sv.pts), k = JSON.stringify([sv.foe, sv.foel]), t = QC.nextFoe(sv, lg, R, null, true); if (t == null) return null; if (k !== JSON.stringify([sv.foe, sv.foel])) save(); return { t, lg, name: QC.CLUB[lg].n[t] };
   }
   const kitOf = (lg, t) => kk(t) + (QC.CLUB[lg] ? QC.CLUB[lg].k : ""), foeArt = () => { const f = foeNow(), t = f ? f.t : (sv.team + 3) % 6; return [t, f ? kitOf(f.lg, t) : kk(t)]; };
@@ -948,16 +948,19 @@
   function halt() { if (!QM.live()) return; if (ctx && ctx.net) { ctx.net.onclose = null; ctx.net.close(); } close(); shut(); }   // 換成別的存檔、被別的裝置接手:比賽直接停,不算成績
   // ---------- 積分賽打到一半離開:進度存在這台裝置(LIVE),下次打開遊戲問要不要接著打 ----------
   // 存檔裡只記 sv.live(1 是單人,搭檔賽是打的聯盟 + 2)和 sv.lid(這一場的編號),編號對得上才能接。i:{ me, lg, co, own }
+  // sv.l0:這一場還沒投出第一球,[聯盟, 對手](搭檔賽的客人是 []);第一球出手就刪掉。還在的時候離開、關掉遊戲都當作沒打過(callOff)
   const LIVE = "qballLive"; const liveGet = () => { try { const d = JSON.parse(localStorage.getItem(LIVE)); return d && sv && sv.live && d.id === sv.lid && QC.loadMatch(d.m) && d.i && (d.i.me === 0 || d.i.me === 1) && QC.LEAGUE[d.i.lg] ? d : null; } catch (_) { return null; } };
   const liveSet = i => (m, pk) => { try { localStorage.setItem(LIVE, JSON.stringify({ id: sv.lid, i, m: QC.packMatch(m), pk })); } catch (_) {} };
-  function liveEnd() { delete sv.live; delete sv.lid; delete sv.ld; try { localStorage.removeItem(LIVE); } catch (_) {} }
-  const liveNew = v => { sv.live = v; sv.lid = R().toString(36).slice(2, 10); sv.ld = DEV; save(); }, rname = i => (i.co ? "搭檔積分賽・" : "積分賽・") + QC.LEAGUE[i.lg].n;
+  function liveEnd() { delete sv.live; delete sv.lid; delete sv.ld; delete sv.l0; try { localStorage.removeItem(LIVE); } catch (_) {} }
+  function callOff() { const [lg, t] = sv.l0; if (t != null) QC.unFoe(sv, lg, t); liveEnd(); save(); }
+  const liveNew = (v, foe) => { sv.live = v; sv.l0 = foe || []; sv.lid = R().toString(36).slice(2, 10); sv.ld = DEV; save(); }, rname = i => (i.co ? "搭檔積分賽・" : "積分賽・") + QC.LEAGUE[i.lg].n;
   function ranked(M, i, o) {                                          // 開打一場積分賽(新的、接著打的都走這裡)。o:搭檔賽的連線、打完之後的按鈕
-    const { again, bye, pk, ...x } = o; enter({ match: M, me: i.me, lg: i.lg, pk, title: rname(i), onSave: liveSet(i), rec: i.co ? null : imgOf(), ...x, onEnd: M => done(M, i, again, bye) });
+    const { again, bye, pk, ...x } = o; enter({ match: M, me: i.me, lg: i.lg, pk, title: rname(i), onSave: liveSet(i), onFirst: () => { if (sv.l0) { delete sv.l0; save(); } }, rec: i.co ? null : imgOf(), ...x, onEnd: M => done(M, i, again, bye) });
   }
   function done(M, i, again, bye) { liveEnd(); use1(9); if (!i.co) imgOf().g++; const r = QC.addResult(sv, M, i.me, i.own, i.co ? i.lg : null); if (i.co) palGift(r, i.pal, r.w === "w"); save(); clearTimeout(dirty); cloudSave(); leave("play"); result(M, i.me, r, again, bye); }
   // 有還沒打完的積分賽就跳出來問,回傳 true;進度不在這台裝置上回傳 false
   function resume() {
+    if (sv.l0) { callOff(); return false; }
     const d = liveGet(); if (!d && sv.live && sv.ld && sv.ld !== DEV) { say("別的裝置有一場還沒打完", ["要接著打，請回到那台裝置。", "在這裡開新的一場，那一場就算輸。"], [BK("先不打", close, "go"), B("那場算輸", () => { close(); forfeit(); if (screen === "home" || screen === "play") go(screen, true); })]); return true; }
     if (!d) return false; const m = d.m, i = d.i, a = m.sides[i.me], b = m.sides[1 - i.me], id = d.id, ok = f => () => { close(); if (sv.lid !== id || QM.live()) return toast("這場比賽已經結束了"); f(); };
     if (m.over) { done(m, i, i.co ? null : () => solo(true)); return true; }
@@ -974,7 +977,7 @@
   }
   function solo(rank, lv, ok) {
     if (rank && resume()) return; if (rank && !ok) return askTired(() => solo(rank, lv, 1)); const lg = rank ? QC.leagueOf(sv.pts) : lv, t = rank ? QC.nextFoe(sv, lg, R) : anyFoe(lg); const my = QC.ready(QC.squad(sv, rank), R), npc = QC.npcSide(lg, t, R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); ctx = { rank, lv };
-    if (rank) { liveNew(1); return ranked(m, { me, lg }, { again: () => solo(true) }); }
+    if (rank) { liveNew(1, [lg, t]); return ranked(m, { me, lg }, { again: () => solo(true) }); }
     enter({ match: m, me, lg, rec: imgOf(), title: "練習戰・" + QC.LEAGUE[lg].n, onEnd: (M, me) => { imgOf().g++; QC.ac(sv, "bp"); const b = lg < QC.leagueOf(sv.pts) ? QC.badge(sv, M, me) : null; save(); leave("play"); result(M, me, b ? { bd: b, qs: [], xp: 0 } : null, () => solo(false, lv)); } });
   }
   // 練習:打擊練習和練習戰放同一個視窗,上面切換,記得上次開的是哪一個。
@@ -1048,7 +1051,7 @@
   const KEYT = [["打擊", [["空白鍵", "巧打"], ["F", "強打"], ["D", "短打"], ["S", "盜壘"], ["C", "強迫取分"]]], ["投球", [["空白鍵", "投球"], ["1–6", "選球種"], ["F", "自動投球"], ["D", "趨前防守"], ["A", "外吊球"], ["Q W E", "牽制一、二、三壘"], ["Z", "故意四壞"], ["X", "換投手，再按數字鍵選人"]]], ["都能用", [["方向鍵", "瞄準"], ["R", "ABS 挑戰"], ["Esc", "暫停、繼續"]]]];
   const keyBox = bp => h("div", { cls: "keys" }, (bp ? [["打擊", [...KEYT[0][1].slice(0, 3), ["1–7", "選球種"]]], ["都能用", [KEYT[2][1][0], KEYT[2][1][2]]]] : KEYT).map(([t, l]) => h("section", {}, h("strong", {}, t), h("dl", {}, l.map(([k, d]) => h("div", {}, h("dt", {}, k.split(" ").map(x => h("kbd", {}, x))), h("dd", {}, d)))))));
   let pzBox = null; $("pz").addEventListener("click", () => { if (ctx.net) return; QM.hold(true); pzBox = say("暫停中", [QM.kb() && !ctx.dy ? keyBox(ctx.bp) : null, h("div", { cls: "vols" }, volBox())].filter(Boolean), B(ctx.bp ? "繼續練習" : "繼續比賽", () => { close(); QM.hold(false); }, "go")); });
-  $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); if (ctx.dy) return say(ctx.dare ? "離開挑戰？" : "離開大賽？", ["現在離開，這次不算成績。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.dare) dareOut(); else leave("play"); })]); const net = ctx.net; say("離開比賽？", [ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "按離開會算輸。想先休息的話，直接關掉遊戲就好，下次進來可以接著打。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); })]); });
+  $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); if (ctx.dy) return say(ctx.dare ? "離開挑戰？" : "離開大賽？", ["現在離開，這次不算成績。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.dare) dareOut(); else leave("play"); })]); const net = ctx.net, free = ctx.rank && sv.l0; say("離開比賽？", [free ? "還沒投出第一球，離開不算輸，不扣體力積分。" + (ctx.co ? "這場會由隊友自己打。" : "") : ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "按離開會算輸。想先休息的話，直接關掉遊戲就好，下次進來可以接著打。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (free && !sv.l0) return $("quit").click(); if (free) { callOff(); toast("還沒開打，這場不算"); } else if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); })]); });
   function forfeit() { const d = liveGet(); if (d) QC.tire(sv, d.m.sides[d.i.me], d.i.own); const lz = sv.live > 1 ? Math.min(4, sv.live - 2) : QC.leagueOf(sv.pts); liveEnd(); const l = QC.LEAGUE[lz].lose; sv.pts = Math.max(0, sv.pts - l); sv.rec.l++; QC.acRun(sv, false); save(); toast(`中途離開算輸，積分 -${l}`); }
 
   // ---------- 分享 ----------
@@ -1203,7 +1206,7 @@
     conn.onclose = () => { if (QM.live() && ctx.net === conn) return QM.lost(); if (on) return; netCancel = null; close(); vsSet({ room: null, busy: false, msg: "" }); say("連線中斷", "隊友離線了，這場還沒開始，不影響積分。"); };
     const open = d => {
       const team = QC.cleanCo(d.team), npc = QC.cleanCo(d.npc), lg = Math.max(0, Math.min(4, d.lg | 0)), me = d.me ? 1 : 0, seat = host ? 0 : 1; if (!team || !npc) return bad("資料對不起來，請兩邊都重新整理");
-      on = true; netCancel = null; const M = me ? QC.newMatch(npc, team) : QC.newMatch(team, npc), all = [...team.bats, { ...team.sp, pos: "SP" }, { ...team.rp, pos: "RP" }], own = [...all, ...team.pen].filter(c => c.o === seat).map(c => c.p); close(); st = {}; liveNew(lg + 2); ctx = { rank: true, net: conn, co: 1 };
+      on = true; netCancel = null; const M = me ? QC.newMatch(npc, team) : QC.newMatch(team, npc), all = [...team.bats, { ...team.sp, pos: "SP" }, { ...team.rp, pos: "RP" }], own = [...all, ...team.pen].filter(c => c.o === seat).map(c => c.p); close(); st = {}; liveNew(lg + 2, host ? [lg, npc.team] : null); ctx = { rank: true, net: conn, co: 1 };
       ranked(M, { me, lg, co: 1, own, pal: both }, { co: { net: pipe, seat, name: pal.name }, again: () => { const e = QC.lineError(sv); if (conn.closed || e) { conn.onclose = null; conn.close(); return toast(e || pal.name + " 已經離開了"); } st = {}; go("co"); vsSet({ who: "host", busy: true, msg: `等${pal.name}也按「再打一場」…` }); coHello(conn, next, true); }, bye: () => { conn.onclose = null; conn.close(); } });
       while (buf.length) pipe.onmessage(buf.shift());
       // 開場的名單:誰的第幾棒
@@ -1315,6 +1318,6 @@
   const typing = () => document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && matchMedia("(pointer: coarse)").matches; addEventListener("resize", () => { if (!typing()) fit(); }); addEventListener("focusout", () => setTimeout(() => { if (!typing()) fit(); }, 250)); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); }); setInterval(tick, 15000); addEventListener("online", () => { if (sv && cloudReady) push(); }); addEventListener("pagehide", leaveNet);
   addEventListener("keydown", e => { if (e.key !== "Escape" || !QM.live() || e.repeat) return; if (pzBox && pzBox.isConnected) pzBox.querySelector(".go").click(); else if ($("modal").hidden && !$("pz").hidden) $("pz").click(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
-  fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); const hold = liveGet(); if (sv.live && !hold && (!sv.ld || sv.ld === DEV)) forfeit(); tick(); if (hold && $("modal").hidden && !locked()) resume(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit().then(finishAuth).then(() => setTimeout(imgNews, 4000), () => {}); if (!ret) { if (dare) dareWait(); else turnTip(); } else dareWait(); imWait();
+  fit(); QS.music("home"); sv = load(); if (sv) { theme(); if (sv.l0 && (!sv.ld || sv.ld === DEV)) callOff(); go("home"); const hold = liveGet(); if (sv.live && !hold && (!sv.ld || sv.ld === DEV)) forfeit(); tick(); if (hold && $("modal").hidden && !locked()) resume(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit().then(finishAuth).then(() => setTimeout(imgNews, 4000), () => {}); if (!ret) { if (dare) dareWait(); else turnTip(); } else dareWait(); imWait();
   window.__qb = { begin, drop, retain, ready: () => cloudReady && QT.ok, rkClear: () => { rkM = {}; }, rkM: () => rkM, ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); }, imgWk: { go: imgWkGo, end: imgWkEnd, run: imgWkRun, can: imgWkCan } };
 })();
