@@ -19,6 +19,9 @@
       "首頁・出戰", "首頁・好友對戰", "首頁・選秀會", "首頁・任務", "首頁・抽數沙漏", "首頁・公告", "首頁・簽到", "首頁・玩法", "首頁・推薦", "首頁・設定", "首頁・換背景", "首頁・換球員", "首頁・成就"],
     feedback: ["送出意見"]
   };
+  // 職棒背號王的新玩家留存:qball_80 建立第一支球隊,qball_81 到 87 第 1 到 7 天回來玩(qball-ui.js 的 retain)。
+  // 一樣只加總次數,存在「回來的那一天」,往前推幾天就是哪一天加入的。借用功能編號,現在的資料庫規則就認得,所以功能編號不能用到 80
+  var RET = 80, RETN = 7;
   // 點到這些地方就算用了一次;打字換算的一次瀏覽只算一次
   var CLICK = {
     index: { "#share": 2 }, units: { "#share": 2 }, unitprice: { "#saveBtn": 1, "#t-records": 2, "#t-browse": 3, "#exampleBtn": 4 },
@@ -29,7 +32,7 @@
   }, INPUT = { index: { "#amt": 1 }, units: { "input[inputmode=decimal]": 1 }, hourglass: { "#when": 1 }, fitness: { "#q": 2 } }, FORM = { split: { "#createForm": 1, "#joinForm": 2, "#jf": 2, "#itemForm": 3 }, baseball: { "#joinForm": 4 }, duel: { "#joinForm": 4 } };
 
   function dayNo(t) { return Math.floor((t + 288e5) / 864e5); }   // 台灣時間的第幾天,規則裡算法一樣
-  window.USAGE = { DB: DB, PAGES: PAGES, EV: EV, dayNo: dayNo };
+  window.USAGE = { DB: DB, PAGES: PAGES, EV: EV, RET: RET, RETN: RETN, dayNo: dayNo };
   var file = location.pathname.split("/").pop().replace(/\.html$/, "") || "index", page = file === "qball-guide" ? "guide" : file, bag = {}, once = {};
   window.used = function () {};
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -41,8 +44,8 @@
     var o = {}, any = false; Object.keys(bag).forEach(function (k) { any = true; o[k] = { ".sv": { increment: bag[k] } }; }); bag = {}; if (!any) return;
     try { fetch(DB + "/use/d" + dayNo(Date.now()) + ".json?print=silent&x-http-method-override=PATCH", { method: "POST", body: JSON.stringify(o), keepalive: true, credentials: "omit" }).catch(function () {}); } catch (e) {}
   }
-  function used(p, n) { if (EV[p] && EV[p][n - 1]) add("e/" + p + "_" + (n < 10 ? "0" : "") + n, 1); }
-  window.used = used;
+  function used(p, n) { if ((EV[p] && EV[p][n - 1]) || (p === "qball" && n >= RET && n <= RET + RETN)) add("e/" + p + "_" + (n < 10 ? "0" : "") + n, 1); }
+  window.used = used; window.USAGE.flush = send;   // 有 flush 代表這台裝置有在統計
 
   // 這次瀏覽
   var now = Date.now(), d = dayNo(now), tw = new Date(now + 288e5), m = tw.getUTCFullYear() * 12 + tw.getUTCMonth(), seen = null;

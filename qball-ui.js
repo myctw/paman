@@ -30,7 +30,15 @@
   function load() { try { const s = JSON.parse(localStorage.getItem(LS)); return okSave(s) ? QC.upgrade(s) : null; } catch (_) { return null; } }
   const okSave = s => !!(s && s.v === 3 && Array.isArray(s.cards) && s.cards.every(c => P(c)) && s.tk && s.rec && s.line);
   function tick() {                                                  // 換日、換季都在這裡處理
-    if (!sv || QM.live() || !QT.ok) return; const n = QT.now(); let ch = QC.fixClock(sv, n); if (QC.daily(sv, n, R)) { ch = true; toast("09:00 重置了，抽卡次數補充完成"); } const r = QC.settle(sv, n, R); if (r) { ch = true; seasonBox(r); } if (ch || sv.season !== QC.seasonKey(n)) { save(); if (screen && !r) go(screen, true); }
+    if (!sv || QM.live() || !QT.ok) return; const n = QT.now(); let ch = QC.fixClock(sv, n); if (QC.daily(sv, n, R)) { ch = true; toast("09:00 重置了，抽卡次數補充完成"); } const r = QC.settle(sv, n, R); if (r) { ch = true; seasonBox(r); } if (ch || sv.season !== QC.seasonKey(n)) { save(); if (screen && !r) go(screen, true); } retain();
+  }
+  // 新玩家留存:sv.rt = { d 建立第一支球隊的那天, n 最後一次算到第幾天(-1 是第 0 天還沒算) },台灣時間 0:00 換日。
+  // 等雲端存檔讀完才算,同一個帳號在兩台裝置上玩不會重複;刪除重玩的人接著算原來那天,不當成新玩家。上線前就有球隊的人沒有 rt,不算
+  const RT = "qbRet", rtGet = () => { try { return JSON.parse(localStorage.getItem(RT)); } catch (_) { return null; } }, rtPut = v => { try { localStorage.setItem(RT, JSON.stringify(v)); } catch (_) {} };
+  function rtNew() { const o = rtGet(); if (o && o.d) sv.rt = o; else if (o == null && !was.length) sv.rt = { d: USAGE.dayNo(QT.now()), n: -1 }; }
+  function retain() {
+    const U = window.USAGE; if (!sv || !U || !U.flush || !QT.ok || !cloudReady || clash || away || QM.live()) return; const r = sv.rt, d = U.dayNo(Date.now()); if (!r) { if (rtGet() == null) rtPut(0); return; }
+    const n = d - r.d; if (d !== U.dayNo(QT.now()) || n <= r.n || n > U.RETN || (r.n < 0 && n > 0)) return; r.n = n; rtPut(r); save(); used("qball", U.RET + n); U.flush();
   }
   const left = t => { const s = Math.max(0, Math.floor((t - QT.now()) / 1000)); return s >= 86400 ? Math.floor(s / 86400) + " 天" : Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
 
@@ -63,7 +71,7 @@
   async function cloudInit(test) {
     if (window.PA_BACK) return;                                      // 正要轉回別的頁面,不要接手存檔                                   // test:檢查用的假帳號
     try { A = test || (await import("./account.js?v=20261230")).default; await A.start(); } catch (_) { return; }
-    let last = ""; A.onChange(() => { const x = fbx(); if (x && x.uid !== last) { last = x.uid; banLoad(); cloudLoad().then(() => gifts()).then(collect); } nag(); });
+    let last = ""; A.onChange(() => { const x = fbx(); if (x && x.uid !== last) { last = x.uid; banLoad(); cloudLoad().then(() => { retain(); return gifts(); }).then(collect); } nag(); });
   }
   // 主畫面的註冊提醒:還沒用 Google 登入才出現,按 ✕ 後三天內不再顯示,只在「帳號」按鈕留紅點
   const guest = () => { const r = A && A.raw(); return !!(r && r.fb && r.user && r.user.isAnonymous); };
@@ -352,7 +360,7 @@
     const el = h("div", { cls: "pick" }, h("div", { cls: "hd" }, h("div", {}, h("div", { cls: "tt" }, h("h1", {}, "職棒背號王"), h("strong", {}, "長時間養成的棒球遊戲，沒有課金機制"), who, newsBtn(false)), h("p", {}, "選球隊", h("b", {}, "只影響一開始手上的球員"), "。之後抽卡", h("b", {}, "六隊球員都抽得到"), "，出賽也", h("b", {}, "可以混合不同隊"), "。"))), h("div", { cls: "teams" }, teams), h("div", { cls: "pf" }, adv, next));
     el.sync = () => { const g = gUser(), t = QC.TEAMS[st.t]; adv.hidden = !!g; who.hidden = !g; who.textContent = g ? "已登入：" + g.name : ""; next.disabled = !t; next.textContent = t ? `選${t.n}，下一步` : "先點一支球隊"; next.style.cssText = t ? `--c:${QB.TEAM[t.k].main};--i:${QB.TEAM[t.k].ink}` : ""; }; el.sync(); return el;
   };
-  function begin(i, name, reg) { if (sv) return; use1(12); const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, QT.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (was.length) sv.was = was; if (reg) sv.due = 1; save(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
+  function begin(i, name, reg) { if (sv) return; use1(12); const n = QC.cleanName(name); close(); sv = QC.newSave(n || "新球隊", i, QT.now()); sv.cid = R().toString(36).slice(2, 10); sv.wd = 0; sv.vs = { w: 0, l: 0, d: 0 }; if (was.length) sv.was = was; if (reg) sv.due = 1; rtNew(); save(); retain(); theme(); go("home"); if (reg) gifts(help).then(ok => { if (!ok && $("modal").hidden && !QM.live()) help(); }); else help(); }
   function nameBox(i) {
     const t = QC.TEAMS[i], T = QB.TEAM[t.k], g = gUser(), nm = h("input", { maxlength: 8, value: st.name || (st.name = nick()), "aria-label": "暱稱", autocomplete: "off", enterkeyhint: "done", oninput: () => { st.name = nm.value; } });
     const start = reg => begin(i, st.name, reg);
@@ -1308,5 +1316,5 @@
   addEventListener("keydown", e => { if (e.key !== "Escape" || !QM.live() || e.repeat) return; if (pzBox && pzBox.isConnected) pzBox.querySelector(".go").click(); else if ($("modal").hidden && !$("pz").hidden) $("pz").click(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
   fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); const hold = liveGet(); if (sv.live && !hold && (!sv.ld || sv.ld === DEV)) forfeit(); tick(); if (hold && $("modal").hidden && !locked()) resume(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit().then(finishAuth).then(() => setTimeout(imgNews, 4000), () => {}); if (!ret) { if (dare) dareWait(); else turnTip(); } else dareWait(); imWait();
-  window.__qb = { rkClear: () => { rkM = {}; }, rkM: () => rkM, ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); }, imgWk: { go: imgWkGo, end: imgWkEnd, run: imgWkRun, can: imgWkCan } };
+  window.__qb = { begin, drop, retain, ready: () => cloudReady && QT.ok, rkClear: () => { rkM = {}; }, rkM: () => rkM, ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); }, imgWk: { go: imgWkGo, end: imgWkEnd, run: imgWkRun, can: imgWkCan } };
 })();
