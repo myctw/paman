@@ -833,7 +833,8 @@
     modal(h("div", { cls: "box drbox", "aria-label": "選秀會說明" }, h("h2", {}, "抽卡次數怎麼拿"), h("table", {}, t("", "一般池", "菁英池"), t("每天 09:00", `${D.g} 次`, `${D.e} 次`), t("最多累積到", `${D.gMax} 次`, `${D.eMax} 次`), t("積分賽", `贏 ${QC.PLAYTK.w} 次，輸 ${QC.PLAYTK.l} 次`, `升聯盟 ${QC.UPTK} 次`), t("任務", `每日任務每個 ${QC.DAYTK.one} 次`, "每日全部完成、每週任務"), t("其他", "七天簽到、週末限定賽", "簽到、週末賽、成就"), t("保底", "一次抽 10 次，至少一張 R", `最多 ${QC.PITY} 次，一定有 SSR` + (QC.URSET.on ? `；${QC.URSET.pity} 次一定有 UR` : ""))), h("div", { cls: "row" }, B("關閉", close, "go"))));
   }
   // 卡池裡有哪些球員:點卡池就會展開
-  const KIND = { all: ["全部", () => true], P: ["投手", p => p.pos === "P"], C: ["捕手", p => p.poss && p.poss.includes("C")], IF: ["內野", p => p.poss && p.poss.some(k => /B$|SS/.test(k))], OF: ["外野", p => p.poss && p.poss.some(k => /F$/.test(k))] };
+  // 位置篩選:只看主要位置(卡片上寫的那個)。能兼守內外野的人不會兩邊都出現,兼守的位置在卡片詳細裡看
+  const KIND = { all: ["全部", () => true], P: ["投手", p => p.pos === "P"], C: ["捕手", p => p.pos === "C"], IF: ["內野", p => /B$|SS/.test(p.pos)], OF: ["外野", p => /F$/.test(p.pos)] };
   SC.roster = () => {
     const x = QC.POOL[st.pool], rt = QC.rateOf(st.pool), UX = st.r > 3, re = o => { Object.assign(st, { pg: 0 }, o); go("roster", true); }, on = (t, v, k, cls) => B(t, () => re({ [k]: v }), "sm" + (st[k] === v ? " on" : "") + (cls || ""), { "aria-pressed": String(st[k] === v) }); st.kd = st.kd || "all"; st.by = st.by || "pw";
     const have = new Set(sv.cards.map(c => c.p)), size = UX ? QC.URS.length : QC.WHO.filter(w => w.t === st.t && w.top >= st.r).length, cols = Math.floor((U() - 24) / 112), pw = p => QC.power({ p: p.i });
