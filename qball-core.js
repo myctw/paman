@@ -50,7 +50,7 @@ const QC = (() => {
   };
   // open:開放抽 UR 的時間(台灣 2026/12/27 早上 8:00),時間到了 on 自動變成 true,沒到之前機率、保底都照舊。on 可以直接指定 true/false(測試用),設成 null 就回到看時間
   let urOn = null; const URSET = { open: Date.UTC(2026, 11, 27, 0), at: t => t >= URSET.open, get on() { return urOn == null ? URSET.at(typeof QT === "undefined" ? Date.now() : QT.now()) : urOn; }, set on(v) { urOn = v; }, rate: [0, .69, .25, .05, .01], pity: 100 };
-  const URS = [[2, "98", "阿晨", "kam"], [5, "24", "阿憲", "quiet"], [0, "9", "一棒宸", "fans"], [3, "46", "阿國", "wall"]].map(([t, num, nick, sk]) => {
+  const URS = [[2, "98", "阿晨", "kam"], [5, "24", "阿憲", "quiet"], [0, "9", "一棒晨", "fans"], [3, "46", "阿國", "wall"]].map(([t, num, nick, sk]) => {
     const b = PLAYERS.find(p => p.t === t && p.num === num && p.r === 3), p = { ...b, i: 5000 + b.who, r: 4, nick, sk, tag: nick, name: TEAMS[t].s + " " + nick, look: sk === "wall" ? { ...b.look, like: { ...b.look.like, mane: "curl" } } : b.look };
     [...KEYS.bat, "men"].forEach(k => { p[k] = clamp(p[k] + BASE[4] - BASE[3], 15, 99); }); return BY[p.i] = p;
   });
@@ -274,7 +274,7 @@ const QC = (() => {
   // 所以每多一星要三倍的卡:二星 3 張、三星 9 張、四星 27 張、五星 81 張。材料練過的經驗退回球隊經驗
   const STARN = 3, starOf = c => c.s || 1, isMat = (s, a, c) => c !== a && P(c).r === P(a).r && starOf(c) === starOf(a) && !inLine(s, c.id) && !c.lk;   // lk:玩家鎖定的卡不能當材料(當主卡可以,主卡不會消失)
   function lock(s, id) { const c = s.cards.find(x => x.id === id); if (!c) return null; if (c.lk) delete c.lk; else c.lk = 1; return !!c.lk; }
-  // 一鍵合成(rar 0~4:N、R、SR、SSR、UR):湊得到三星就做三星,不然做二星,都不行是 null。主卡先挑玩家選的球隊、有先發的、星數高的;材料先用別隊的,SR、SSR、UR 再挑有重複的,盡量不用掉唯一一張。只算不動存檔,steps 照順序交給 starUp
+  // N、R、SR、SSR(rar 0~3)一鍵合成:湊得到三星就做三星,不然做二星,都不行是 null。主卡先挑玩家選的球隊、有先發的、星數高的;材料先用別隊的,SR、SSR 再挑有重複的,盡量不用掉唯一一張。只算不動存檔,steps 照順序交給 starUp
   function autoN(s, rar = 0) {
     const own = c => P(c).t === s.team ? 1 : 0, on = new Set(Object.values(s.line)), n = s.cards.filter(c => P(c).r === rar), pw = new Map(n.map(c => [c, power(c)])), cnt = {}, dup = c => rar > 1 && cnt[c.p] > 1 ? 1 : 0; n.forEach(c => { cnt[c.p] = (cnt[c.p] || 0) + 1; }); const w = [1, 2].map(k => n.filter(c => starOf(c) === k && !on.has(c.id) && !c.lk).sort((x, y) => own(x) - own(y) || spent(x) - spent(y) || dup(y) - dup(x) || pw.get(x) - pw.get(y) || x.id - y.id));
     const main = n.sort((x, y) => own(y) - own(x) || on.has(y.id) - on.has(x.id) || starOf(y) - starOf(x) || pw.get(y) - pw.get(x) || x.id - y.id);
