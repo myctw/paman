@@ -786,13 +786,13 @@
     } else side = [h("p", {}, h("b", {}, "選一位球員來升級")), h("p", {}, `積分賽有上場就 +${QC.GAMEXP} 經驗，輸球也有。`), h("p", {}, "球隊經驗來自贏球、升聯盟和每日任務，想給誰都可以。"), h("p", { cls: "note" }, "N 練得最快，SSR 最慢。")];
     return leftSide(ordBar(ord, ORDK, re), side, box);
   }
-  // N、R、SR、SSR 一鍵合成:先給玩家看主卡和會用掉的卡,確定了才合成。SR、SSR 難抽,多一段警告,小紅點也不催
+  // 一鍵合成:先給玩家看主卡和會用掉的卡,確定了才合成。SR、SSR、UR 難抽,多一段警告,小紅點也不催
   const redDot = t => h("i", { cls: "rdot", role: "img", "aria-label": t });
   const canAuto = () => [0, 1].some(r => QC.autoN(sv, r));
   function autoBox(re, r) {
     const p = QC.autoN(sv, r), RN = QC.RAR[r], hi = r > 1; if (!p) return; const a = p.a, up = { ...a, s: p.to }, back = p.used.reduce((n, c) => n + QC.spent(c), 0);
     const no = B("取消", close); modal(h("div", { cls: "box aup", "aria-label": RN + " 卡一鍵合成" }, h("div", {}, cardEl(up, 170), h("p", {}, "能力 ", h("b", {}, `${QC.power(a)} → ${QC.power(up)}`))), h("div", {}, h("h2", {}, `合成 ${p.to} 星 ${P(a).name}`), h("p", {}, "會用掉這 ", h("b", {}, p.used.length), ` 張 ${RN} 卡：` + (back ? `（退回經驗 +${back}）` : "")), h("div", { cls: "aus" }, p.used.map(c => cardEl(c, 78))), hi ? h("p", { cls: "warn", role: "alert" }, h("b", {}, `合成後，這 ${p.used.length} 張 ${RN} 卡會永久消失，無法復原。`), h("br"), "想留下的卡，請先按取消，再到「鎖定卡片」鎖起來。") : null, h("div", { cls: "row" }, no, B(hi ? "確定消耗並合成" : "確定合成", () => {
-      const old = { ...a }, used = p.used.slice(0, 2); if (!p.steps.every(q => QC.starUp(sv, ...q))) return; save(); close(); st.top = 0; re(); if (calm()) { QM.snd("good"); toast(`${P(a).name} 升到 ${QC.starOf(a)} 星`); } else fuseRun(old, a, used); }, "go"))))); if (hi) no.focus({ preventScroll: true });   // 不讓 Enter 直接用掉 SR、SSR
+      const old = { ...a }, used = p.used.slice(0, 2); if (!p.steps.every(q => QC.starUp(sv, ...q))) return; save(); close(); st.top = 0; re(); if (calm()) { QM.snd("good"); toast(`${P(a).name} 升到 ${QC.starOf(a)} 星`); } else fuseRun(old, a, used); }, "go"))))); if (hi) no.focus({ preventScroll: true });   // 不讓 Enter 直接用掉 SR、SSR、UR
   }
   // 合成:先選主卡,清單就只剩能當材料的卡,再選兩張。被用掉的卡會消失,所以選了誰都標出來
   function mix() {
@@ -807,7 +807,7 @@
       side = [h("div", { cls: "lvh" }, cardEl(up, 80), h("div", {}, h("strong", {}, P(a).name), h("p", { cls: "note" }, `${k} 星 → ${k + 1} 星`), h("p", { cls: "note" }, `能力 ${QC.power(a)} → ${QC.power(up)}`))), h("div", { cls: "lvs" }, ks.map(q => h("div", {}, h("span", {}, QC.STATN[q]), h("b", {}, Math.round(o[q]), h("em", {}, ` +${Math.round(z[q] - o[q])}`))))),
         h("p", { cls: "note" }, `可用材料 ${can.length} 張${nl ? `（鎖定 ${nl}）` : ""}。`, h("br"), can.length < need ? `${k} 星的 ${QC.RAR[P(a).r]} 不夠，還差 ${need - can.length} 張。` : ms.length < need ? `再選 ${need - ms.length} 張材料。` : "材料會消失。" + (refund ? `退回經驗 +${refund}。` : "")),
         h("div", { cls: "row", style: "margin-top:auto" }, B("重選", back, "sm"), can.length >= need && ms.length < need ? B("自動選", () => { can.forEach(c => { if (ms.length < need && !ms.includes(c.id)) ms.push(c.id); }); ordM.k = "on"; ordM.d = 1; st.top = 0; re(); }, "sm") : null, B("合成", () => { const old = { ...a }, used = ms.map(cardOf), x = QC.starUp(sv, a.id, ms); if (x) { save(); st.ms = []; st.top = 0; re(); if (calm()) { QM.snd("good"); toast(`${P(x).name} 升到 ${QC.starOf(x)} 星`); } else fuseRun(old, x, used); } }, "go", { disabled: ms.length !== need }))];
-    } else { side = [h("p", {}, h("b", {}, "一鍵合成，系統自動選卡")), h("div", { cls: "aubs" }, [0, 1, 2, 3].map(r => { const p = QC.autoN(sv, r); return B([h("span", { style: `--c:${FR[r][2]}` }, QC.RAR[r]), h("small", {}, p ? `合成 ${p.to} 星` : "還不夠")], () => autoBox(re, r), "gold aub", { disabled: !p, "aria-label": p ? `一鍵合成 ${p.to} 星 ${QC.RAR[r]} 卡` : `${QC.RAR[r]} 卡還不夠合成` }); })), h("p", {}, h("b", {}, "或自己選一張要升星的卡")), h("p", {}, "稀有度不變，每星全能力加："), h("div", { cls: "mixs" }, QC.RAR.map((n, i) => h("div", { style: `--c:${FR[i][2]}` }, h("span", {}, n), h("b", {}, "+" + QC.STARUP[i])))), h("div", { cls: "row", style: "margin-top:auto" }, B("鎖定卡片", mode(true)))]; }
+    } else { side = [h("p", {}, h("b", {}, "一鍵合成，系統自動選卡")), h("div", { cls: "aubs" }, QC.RAR.map((_, r) => { const p = QC.autoN(sv, r); return B([h("span", { style: `--c:${FR[r][2]}` }, QC.RAR[r]), h("small", {}, p ? `合成 ${p.to} 星` : "還不夠")], () => autoBox(re, r), "gold aub" + (r > 3 ? " wide" : ""), { disabled: !p, "aria-label": p ? `一鍵合成 ${p.to} 星 ${QC.RAR[r]} 卡` : `${QC.RAR[r]} 卡還不夠合成` }); })), h("p", {}, h("b", {}, "或自己選一張要升星的卡")), h("p", {}, "稀有度不變，每星全能力加："), h("div", { cls: "mixs" }, QC.RAR.map((n, i) => h("div", { style: `--c:${FR[i][2]}` }, h("span", {}, n), h("b", {}, "+" + QC.STARUP[i])))), h("div", { cls: "row", style: "margin-top:auto" }, B("鎖定卡片", mode(true)))]; }
     return leftSide(ordBar(a ? ordM : ord, a ? ORDK.filter(q => q[0] !== "r" && q[0] !== "s") : ORDK, re, a ? "建議" : ""), side, box);
   }
   // 休假:一進來先選好狀態「差」的,點卡片增減,左下角一次送去休假。st.ms 還沒有才預選,清除或送出後是空陣列,不會又被選回來
