@@ -183,12 +183,13 @@
     await F.runTransaction(x.db, async q => { const c = await q.get(r); if (away || sv !== s) throw new Error("stop"); if (!own(c) && (mine || (base !== "*" && keyOf(c) !== base))) throw MOVED; sent = Math.max(sent, s.rev); q.set(r, { d: JSON.stringify({ ...s, dev: ME }), rev: s.rev, at: F.serverTimestamp() }); });
     if (sv !== s || away) return; mine = true; if (s.dev !== ME) { s.dev = ME; try { localStorage.setItem(LS, JSON.stringify(s)); } catch (_) {} } listen(x);
   }
+  const seasonRow = x => { const t = QC.teamStat(sv.rec), n = k => t[k] || 0; return { name: sv.name, team: sv.team, pts: sv.pts, w: sv.rec.w, l: sv.rec.l, d: sv.rec.d, avg: +n("avg").toFixed(3), err: +n("err").toFixed(3), era: +Math.min(999, n("era")).toFixed(2), hr: n("hr"), sb: n("sb"), line: JSON.stringify({ ...QC.side(sv), born: bornOf(x) }) }; };   // 積分賽排行榜上自己的那一筆
   async function cloudSave() {
     const x = fbx(); if (!x || !cloudReady || !sv || clash || away) return; const F = x.F, s = sv;
     try { await cloudPut(); } catch (e) { if (sv !== s || !cloudReady) return; if (e === MOVED) return mine ? kick() : cloudLoad(); clearTimeout(dirty); dirty = setTimeout(cloudSave, 20000); return; } if (!sv || !cloudReady) return;
     if (!locked() && !QC.lineError(sv) && QC.imgReady(sv.img)) imgPut(x);
-    if (locked() || sv.rec.w + sv.rec.l + sv.rec.d === 0 || QC.lineError(sv)) return acPush(); acPush(); const t = QC.teamStat(sv.rec), n = k => t[k] || 0;
-    try { await F.setDoc(F.doc(x.db, "qballSeasons", String(sv.season), "players", x.uid), { name: sv.name, team: sv.team, pts: sv.pts, w: sv.rec.w, l: sv.rec.l, d: sv.rec.d, avg: +n("avg").toFixed(3), err: +n("err").toFixed(3), era: +Math.min(999, n("era")).toFixed(2), hr: n("hr"), sb: n("sb"), line: JSON.stringify({ ...QC.side(sv), born: bornOf(x) }), at: F.serverTimestamp() }); } catch (_) {}
+    if (locked() || sv.rec.w + sv.rec.l + sv.rec.d === 0 || QC.lineError(sv)) return acPush(); acPush();
+    try { await F.setDoc(F.doc(x.db, "qballSeasons", String(sv.season), "players", x.uid), { ...seasonRow(x), at: F.serverTimestamp() }); } catch (_) {}
   }
   // 加入時間:帳號建立的時間(毫秒)。別人的帳號資料讀不到,所以跟著隊伍資料一起放進排行榜的 line(cleanSide 會略過),不用改 Firestore 規則
   const bornOf = x => Date.parse(x && x.user.metadata && x.user.metadata.creationTime) || 0, bornSay = t => { const d = new Date(+t || 0); return d.getTime() > 1.5e12 && d.getTime() < Date.now() + 864e5 ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : "尚無資料"; };
@@ -1006,9 +1007,10 @@
     } });
   }
   // 排行榜用 s 排序:全壘打數 × 1000 + 最遠距離。送不上去(沒網路)就留著 up: 0,下次再送
+  const dyRow = (s, d) => ({ name: s.name, team: s.team, hr: d.hr, far: d.far, s: d.hr * 1000 + d.far, p: d.p });
   async function dyPush() {
     const x = fbx(), d = sv && sv.dy; if (!x || !cloudReady || clash || !d || !d.hr || d.up) return; const F = x.F, s = sv, v = d.hr * 1000 + d.far;
-    try { await limit(F.setDoc(F.doc(x.db, "qballDerby", String(d.k), "players", x.uid), { name: s.name, team: s.team, hr: d.hr, far: d.far, s: v, p: d.p, at: F.serverTimestamp() }), 8000); if (sv === s && s.dy === d && d.hr * 1000 + d.far === v) { d.up = 1; save(); } } catch (_) {}
+    try { await limit(F.setDoc(F.doc(x.db, "qballDerby", String(d.k), "players", x.uid), { ...dyRow(s, d), at: F.serverTimestamp() }), 8000); if (sv === s && s.dy === d && d.hr * 1000 + d.far === v) { d.up = 1; save(); } } catch (_) {}
   }
   const dyTop = async (k, n) => { const x = fbx(), F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballDerby", String(k), "players"), F.orderBy("s", "desc"), F.limit(n))), 8000)).forEach(d => l.push({ id: d.id, ...d.data() })); return l; };
   async function dyRun() {                                           // 打開遊戲時:補送成績,查上一週的名次、發前三名的獎
@@ -1215,18 +1217,44 @@
 
   // ---------- 排行榜 ----------
   const rkTabs = on => [["", "積分賽"], ["dy", "全壘打"], ["vs", "指定對戰"], ["ac", "成就"]].map(([k, t]) => B(t, () => { if (k === on) return; st = k ? { [k]: 1 } : {}; go("rank", true); }, "sm" + (k === on ? " on" : ""), { "aria-pressed": String(k === on) }));
+  // 榜單快取:每個榜(本季、上一季分開算)讀到的資料留 RKKEEP,這段時間切換分頁、重新整理網頁都不重讀。按「重整」馬上重讀,同一個榜隔 RKWAIT 才能再按,讀失敗不算
+  // rkM[榜]:{ l 資料, at 讀到的時間, uid 當時的帳號, ask 上次按重整的時間 }。發獎(dyRun、imgWkRun)不能用快取,要直接讀
+  const RKKEEP = 6e5, RKWAIT = 18e4, RKS = "qbRank1", rkBusy = {}, rkAge = t => { const d = Date.now() - t; return d >= 0 ? d : Infinity; };
+  let rkM = (() => { try { const m = JSON.parse(sessionStorage.getItem(RKS)), o = {}; Object.keys(m || {}).forEach(k => { if (m[k] && Array.isArray(m[k].l)) o[k] = m[k]; }); return o; } catch (_) { return {}; } })();
+  const rkUp = () => { const x = fbx(); return x && cloudReady && !clash && !away && sv && !locked() ? x : null; };
+  async function rkFetch(key, o, force) {
+    for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); const x = fbx(); if (!x) throw 0; if (o.push) o.push();   // 自己的成績在背景送,不等它
+    const l = (await o.read(x)).map(({ at, ...r }) => r), now = Date.now(); Object.keys(rkM).forEach(k => { if (rkAge(rkM[k].at) > 36e5) delete rkM[k]; });
+    rkM[key] = { ask: force ? now : (rkM[key] || {}).ask || 0, l, at: now, uid: x.uid }; try { sessionStorage.setItem(RKS, JSON.stringify(rkM)); } catch (_) {}
+  }
+  // o:read 讀資料、push 送自己的成績、by 排序的欄位、mine 自己最新的那一筆(null 是沒有上榜,undefined 是照雲端的)、draw 畫表格、fail 讀不到時的畫面。回傳「重整」按鈕
+  function rkOpen(key, box, o) {
+    let up = null, shown = false; const btn = B("重整", () => run(true), "sm rf"), wait = t => box.replaceChildren(h("p", {}, t)), draw = () => {
+      const c = rkM[key], x = up = rkUp(), id = (fbx() || c).uid, me = x && o.mine ? o.mine(x) : undefined; st.uid = id; shown = true;
+      o.draw(me === undefined ? c.l : [...c.l.filter(r => r.id !== id), ...(me ? [{ ...me, id }] : [])].sort((a, b) => b[o.by] - a[o.by] || (a.id < b.id ? 1 : -1)).slice(0, 50), id);
+    }, sync = () => { const s = Math.ceil((RKWAIT - rkAge((rkM[key] || {}).ask || 0)) / 1000), t = rkBusy[key] ? "更新中…" : s > 0 ? `重整 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "重整"; btn.disabled = t !== "重整"; if (btn.textContent !== t) btn.textContent = t; if (shown && !up && rkUp()) draw(); };
+    async function run(force) {
+      const c = rkM[key]; if (!force && c && rkAge(c.at) < RKKEEP) return draw(); if (!shown) wait("載入中…");
+      const p = rkBusy[key] || (rkBusy[key] = rkFetch(key, o, force).finally(() => { delete rkBusy[key]; })); sync();
+      try { await p; if (box.isConnected) draw(); } catch (e) { if (!box.isConnected) return; if (shown && !(e && e.code === "permission-denied")) toast("現在連不上，先顯示剛才的榜單"); else { shown = false; box.replaceChildren(...o.fail(e)); } } sync();
+    }
+    run(false); sync(); clearInterval(tmr); tmr = setInterval(sync, 1000); return btn;
+  }
   SC.rank = () => {
-    if (st.dy) return dyBoard(); if (st.vs) return vsBoard(); if (st.ac) return acBoard(); const old = st.old ? 1 : 0, k = sv.season - old, box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = () => rankLoad(box, k), tab = (o, t) => B(t, () => { if (o === old) return; st = { old: o }; go("rank", true); }, "sm" + (o === old ? " on" : ""), { "aria-pressed": String(o === old) }); if (st.rows) rankDraw(box, k); else re();
-    return [topbar("排行榜", rkTabs(""), B("重整", () => { st.rows = null; box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, tab(0, "本季"), tab(1, "上一季"), h("p", { cls: "note" }, QC.seasonName(k) + "賽季")), box)];
+    if (st.dy) return dyBoard(); if (st.vs) return vsBoard(); if (st.ac) return acBoard(); const old = st.old ? 1 : 0, k = sv.season - old, box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }), tab = (o, t) => B(t, () => { if (o === old) return; st = { old: o }; go("rank", true); }, "sm" + (o === old ? " on" : ""), { "aria-pressed": String(o === old) });
+    const re = rkOpen("s" + k, box, { by: "pts", push: old ? null : cloudSave, mine: old ? null : x => QC.lineError(sv) ? undefined : sv.rec.w + sv.rec.l + sv.rec.d ? seasonRow(x) : null, draw: l => rankDraw(box, k, l),
+      read: async x => { const F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballSeasons", String(k), "players"), F.orderBy("pts", "desc"), F.limit(50))), 8000)).forEach(d => l.push({ id: d.id, ...d.data() })); return l; },
+      fail: () => [h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重新整理。你的積分有存在這台裝置，不會不見。")] });
+    return [topbar("排行榜", rkTabs(""), re), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, tab(0, "本季"), tab(1, "上一季"), h("p", { cls: "note" }, QC.seasonName(k) + "賽季")), box)];
   };
   const dyTab = () => { st = { dy: 1 }; go("rank", true); };
   function dyBoard() {
-    const k = QC.derbyOf(sv, QT.now()).k, box = h("div", { cls: "panel", style: "height:100%;overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = async () => {
-      for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); try { await dyPush(); const l = await dyTop(k, 50); if (!box.isConnected) return; const me = fbx().uid;
+    const k = QC.derbyOf(sv, QT.now()).k, box = h("div", { cls: "panel", style: "height:100%;overflow:auto;touch-action:pan-y" }), re = rkOpen("d" + k, box, { by: "s", push: dyPush, read: () => dyTop(k, 50),
+      mine: () => { const d = sv.dy; return !d || d.k !== k ? undefined : d.hr ? dyRow(sv, d) : null; }, fail: () => [h("h2", {}, "排行榜連不上"), h("p", {}, "請稍後再重整。你的成績有存在這台裝置，之後會自動補上。")], draw: (l, me) => {
         if (!l.length) return box.replaceChildren(h("h2", {}, "這週還沒有人上榜"), h("p", {}, "打出一支全壘打，就會出現在這裡。"));
         box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "全壘打", "最遠", "打者", "名次獎"].map(t => h("th", {}, t))), l.map((r, i) => h("tr", { cls: r.id === me ? "me" : "" }, h("td", {}, i + 1), h("td", {}, String(r.name).slice(0, 8)), h("td", {}, (QC.TEAMS[r.team] || QC.TEAMS[0]).n), h("td", {}, h("b", {}, r.hr | 0)), h("td", {}, (r.far | 0) + " 公尺"), h("td", {}, (QC.PLAYERS.find(p => p.i === r.p) || { name: "–" }).name), h("td", {}, QC.DERBY.top[i] ? `菁英 ${QC.DERBY.top[i]} 抽` : "")))));
-      } catch (_) { if (box.isConnected) box.replaceChildren(h("h2", {}, "排行榜連不上"), h("p", {}, "請稍後再重整。你的成績有存在這台裝置，之後會自動補上。")); } }; re();
-    return [topbar("排行榜", h("span", { cls: "tk" }, "本週剩 " + left(QC.dyWeekEnd(k))), rkTabs("dy"), B("重整", () => { box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body" }, box)];
+      } });
+    return [topbar("排行榜", h("span", { cls: "tk" }, "本週剩 " + left(QC.dyWeekEnd(k))), rkTabs("dy"), re), h("div", { cls: "body" }, box)];
   }
   // 指定對戰:戰隊這一週(或上一週)被挑戰的勝率,跟每週發獎用同一份資料、同一個順序。不到 QC.IMGWK.min 場的排在後面,沒有名次
   // 成就點數榜:每人一筆 qballAch/{自己},從開始玩累計到現在,換季不歸零。同分同名次
@@ -1236,33 +1264,28 @@
     try { await limit(x.F.setDoc(x.F.doc(x.db, "qballAch", x.uid), { name: s.name, team: s.team, pts, n, at: x.F.serverTimestamp() }), 8000); acSent = k; } catch (_) { acWait = Date.now() + 6e5; }
   }
   function acBoard() {
-    const my = QC.achPt(sv), box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = async () => {
-      for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); try {
-        await acPush(true); const x = fbx(), F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballAch"), F.orderBy("pts", "desc"), F.limit(50))), 8000)).forEach(d => l.push({ id: d.id, ...d.data() })); if (!box.isConnected) return;
+    const my = QC.achPt(sv), box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }), re = rkOpen("a", box, { by: "pts", push: () => acPush(true), mine: () => { const { pts, n } = QC.achPt(sv); return pts ? { name: sv.name, team: sv.team, pts, n } : null; },
+      read: async x => { const F = x.F, l = []; (await limit(F.getDocs(F.query(F.collection(x.db, "qballAch"), F.orderBy("pts", "desc"), F.limit(50))), 8000)).forEach(d => l.push({ id: d.id, ...d.data() })); return l; },
+      fail: e => e && e.code === "permission-denied" ? [h("h2", {}, "成就榜還在準備中"), h("p", {}, "你的點數都有算，開放後會自動送上來。")] : [h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重整。你的點數有存在這台裝置，不會不見。")], draw: (l, me) => {
         if (!l.length) return box.replaceChildren(h("h2", {}, "還沒有人上榜"), h("p", {}, "達成第一個成就，就會出現在這裡。"));
-        box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "成就點數", "達成"].map(t => h("th", {}, t))), l.map(r => h("tr", { cls: r.id === x.uid ? "me" : "" }, h("td", {}, l.findIndex(q => q.pts === r.pts) + 1), h("td", {}, QC.cleanName(r.name) || "玩家"), h("td", {}, (QC.TEAMS[r.team] || QC.TEAMS[0]).n), h("td", {}, h("b", {}, r.pts | 0), " 點"), h("td", {}, `${r.n | 0} / ${QC.ACHALL} 階`)))));
-      } catch (e) { if (box.isConnected) box.replaceChildren(...e && e.code === "permission-denied" ? [h("h2", {}, "成就榜還在準備中"), h("p", {}, "你的點數都有算，開放後會自動送上來。")] : [h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重整。你的點數有存在這台裝置，不會不見。")]); } }; re();
-    return [topbar("排行榜", rkTabs("ac"), B("重整", () => { box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, B("看我的成就", () => go("ach"), "sm"), h("p", { cls: "note" }, "我有 ", h("b", {}, `${my.pts} 點`), `，全部 ${QC.ACHMAX} 點。達成就算，不用等領取，換季不歸零。`)), box)];
+        box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "成就點數", "達成"].map(t => h("th", {}, t))), l.map(r => h("tr", { cls: r.id === me ? "me" : "" }, h("td", {}, l.findIndex(q => q.pts === r.pts) + 1), h("td", {}, QC.cleanName(r.name) || "玩家"), h("td", {}, (QC.TEAMS[r.team] || QC.TEAMS[0]).n), h("td", {}, h("b", {}, r.pts | 0), " 點"), h("td", {}, `${r.n | 0} / ${QC.ACHALL} 階`)))));
+      } });
+    return [topbar("排行榜", rkTabs("ac"), re), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, B("看我的成就", () => go("ach"), "sm"), h("p", { cls: "note" }, "我有 ", h("b", {}, `${my.pts} 點`), `，全部 ${QC.ACHMAX} 點。達成就算，不用等領取，換季不歸零。`)), box)];
   }
   function vsBoard() {
-    const old = st.old ? 1 : 0, now = QC.imgWeek(QT.now()), k = now - old, box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }, h("p", {}, "載入中…")), re = async () => {
-      for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); try { const l = await imgWkAll(k, 50); if (!box.isConnected) return; st.rows = l; st.uid = fbx().uid; vsDraw(box, k, old); }
-      catch (_) { if (box.isConnected) box.replaceChildren(h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重新整理。")); } }; if (st.rows && st.k === k) vsDraw(box, k, old); else { st.k = k; re(); }
+    const old = st.old ? 1 : 0, now = QC.imgWeek(QT.now()), k = now - old, box = h("div", { cls: "panel", style: "overflow:auto;touch-action:pan-y" }), re = rkOpen("v" + k, box, { read: () => imgWkAll(k, 50), draw: l => vsDraw(box, l, old), fail: () => [h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重新整理。")] });
     const tab = (o, t) => B(t, () => { if (o === old) return; st = { vs: 1, old: o }; go("rank", true); }, "sm" + (o === old ? " on" : ""), { "aria-pressed": String(o === old) });
-    return [topbar("排行榜", h("span", { cls: "tk" }, old ? "已結算" : "本週剩 " + left(QC.weekEnd(k))), rkTabs("vs"), B("重整", () => { st.rows = null; box.replaceChildren(h("p", {}, "載入中…")); re(); }, "sm")), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, tab(0, "本週"), tab(1, "上週"), h("p", { cls: "note" }, `戰隊被挑戰時的勝率，滿 ${QC.IMGWK.min} 場才有名次。同一位挑戰者每天只算一場，每週一 09:00 結算。`)), box)];
+    return [topbar("排行榜", h("span", { cls: "tk" }, old ? "已結算" : "本週剩 " + left(QC.weekEnd(k))), rkTabs("vs"), re), h("div", { cls: "body vsr" }, h("div", { cls: "vsh" }, tab(0, "本週"), tab(1, "上週"), h("p", { cls: "note" }, `戰隊被挑戰時的勝率，滿 ${QC.IMGWK.min} 場才有名次。同一位挑戰者每天只算一場，每週一 09:00 結算。`)), box)];
   }
-  function vsDraw(box, k, old) {
-    const T = QC.IMGWK.top, min = QC.IMGWK.min, l = st.rows;
+  function vsDraw(box, l, old) {
+    const T = QC.IMGWK.top, min = QC.IMGWK.min;
     if (!l.length) return box.replaceChildren(h("h2", {}, old ? "上週沒有戰隊被挑戰" : "這週還沒有戰隊被挑戰"), h("p", {}, old ? "本週的戰績會在下週一 09:00 後移到這裡。" : "到「出戰 → 指定對戰」挑戰其他玩家，對方的戰隊就會出現在這裡。"));
     box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "戰隊", "勝率", "戰績", "被挑戰", "名次獎", ""].map(t => h("th", {}, t))), l.map((r, i) => { const n = r.n | 0, on = r.s > 0, me = r.id === st.uid, nm = QC.cleanName(r.name) || "玩家";
       return h("tr", { cls: me ? "me" : "" }, h("td", {}, on ? i + 1 : "–"), h("td", {}, nm), h("td", {}, on ? h("b", {}, (r.w / n * 100).toFixed(1) + "%") : old ? "場數不足" : `還差 ${min - n} 場`), h("td", {}, `${r.w | 0}-${r.l | 0}-${r.d | 0}`), h("td", {}, n + " 場"), h("td", {}, on && T[i] ? `菁英 ${T[i]} 抽` : ""), h("td", {}, me ? B("我的戰隊", () => imgMine(), "sm") : B("挑戰", () => imgAsk(r.id), "sm", { "aria-label": `挑戰 ${nm} 的戰隊` }))); })));
   }
-  async function rankLoad(box, k) {
-    for (let i = 0; i < 20 && !fbx(); i++) await new Promise(r => setTimeout(r, 250)); const x = fbx(); try { if (!x) throw 0; if (k === sv.season) await cloudSave(); const F = x.F, s = await F.getDocs(F.query(F.collection(x.db, "qballSeasons", String(k), "players"), F.orderBy("pts", "desc"), F.limit(50))), l = []; s.forEach(d => l.push({ id: d.id, ...d.data() })); if (!box.isConnected) return; st.rows = l; st.uid = x.uid; rankDraw(box, k); } catch (_) { if (box.isConnected) box.replaceChildren(h("h2", {}, "排行榜連不上"), h("p", {}, "請檢查網路後再重新整理。你的積分有存在這台裝置，不會不見。")); }
-  }
-  function rankDraw(box, k) {
-    if (!st.rows.length) return box.replaceChildren(...k < sv.season ? [h("h2", {}, "上一季沒有排行榜紀錄"), h("p", {}, `本季（${QC.seasonName(sv.season)}）結束後，最終排名會留在這裡。`)] : [h("h2", {}, "這一季還沒有人上榜"), h("p", {}, "打一場積分賽，就會出現在這裡。")]); const f = (v, n) => Number(v || 0).toFixed(n);
-    box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "聯盟", "積分", "戰績", "打擊率", "失誤率", "防禦率", "全壘打"].map(t => h("th", {}, t))), st.rows.map((r, i) => { const T = QC.TEAMS[r.team] || QC.TEAMS[0]; return h("tr", { cls: r.id === st.uid ? "me" : "" }, h("td", {}, i + 1), h("td", {}, h("button", { type: "button", cls: "lk", onclick: () => watch(r) }, String(r.name).slice(0, 8))), h("td", {}, T.n), h("td", {}, QC.LEAGUE[QC.leagueOf(+r.pts || 0)].n), h("td", {}, h("b", {}, +r.pts || 0)), h("td", {}, `${r.w | 0}-${r.l | 0}-${r.d | 0}`), h("td", {}, QC.fmtAvg(+r.avg || 0)), h("td", {}, f(r.err * 100, 1) + "%"), h("td", {}, f(r.era, 2)), h("td", {}, r.hr | 0)); })));
+  function rankDraw(box, k, l) {
+    if (!l.length) return box.replaceChildren(...k < sv.season ? [h("h2", {}, "上一季沒有排行榜紀錄"), h("p", {}, `本季（${QC.seasonName(sv.season)}）結束後，最終排名會留在這裡。`)] : [h("h2", {}, "這一季還沒有人上榜"), h("p", {}, "打一場積分賽，就會出現在這裡。")]); const f = (v, n) => Number(v || 0).toFixed(n);
+    box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "聯盟", "積分", "戰績", "打擊率", "失誤率", "防禦率", "全壘打"].map(t => h("th", {}, t))), l.map((r, i) => { const T = QC.TEAMS[r.team] || QC.TEAMS[0]; return h("tr", { cls: r.id === st.uid ? "me" : "" }, h("td", {}, i + 1), h("td", {}, h("button", { type: "button", cls: "lk", onclick: () => watch(r) }, String(r.name).slice(0, 8))), h("td", {}, T.n), h("td", {}, QC.LEAGUE[QC.leagueOf(+r.pts || 0)].n), h("td", {}, h("b", {}, +r.pts || 0)), h("td", {}, `${r.w | 0}-${r.l | 0}-${r.d | 0}`), h("td", {}, QC.fmtAvg(+r.avg || 0)), h("td", {}, f(r.err * 100, 1) + "%"), h("td", {}, f(r.era, 2)), h("td", {}, r.hr | 0)); })));
   }
   function watch(r) {                                                // 看別人的隊伍
     const raw = jparse(r.line), d = QC.cleanSide(raw); if (!d) return toast("這位玩家的隊伍資料讀不到"); const born = (r.id === st.uid && bornOf(fbx())) || raw.born; const all = [...d.bats, { ...d.sp, pos: "SP" }, { ...d.rp, pos: "RP" }].map(c => ({ ...c, c: null })), cnt = QC.TEAMS.map((_, i) => QC.mates(all, i)), t = cnt.indexOf(Math.max(...cnt));
@@ -1285,5 +1308,5 @@
   addEventListener("keydown", e => { if (e.key !== "Escape" || !QM.live() || e.repeat) return; if (pzBox && pzBox.isConnected) pzBox.querySelector(".go").click(); else if ($("modal").hidden && !$("pz").hidden) $("pz").click(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden && !QM.live() && !$("modal").querySelector(".reveal")) close(); });
   fit(); QS.music("home"); sv = load(); if (sv) { theme(); go("home"); const hold = liveGet(); if (sv.live && !hold && (!sv.ld || sv.ld === DEV)) forfeit(); tick(); if (hold && $("modal").hidden && !locked()) resume(); } else go("pick"); if (document.fonts && document.fonts.load) document.fonts.load('20px "Huninn"', "職棒背號王").then(() => { if (!QM.live() && $("modal").hidden) go(screen, true); }).catch(() => {}); cloudInit().then(finishAuth).then(() => setTimeout(imgNews, 4000), () => {}); if (!ret) { if (dare) dareWait(); else turnTip(); } else dareWait(); imWait();
-  window.__qb = { ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); }, imgWk: { go: imgWkGo, end: imgWkEnd, run: imgWkRun, can: imgWkCan } };
+  window.__qb = { rkClear: () => { rkM = {}; }, rkM: () => rkM, ranked, sv: () => sv, set: s => { sv = s; save(); theme(); }, go, solo, enter, hello, reveal, acct: cloudInit, finish: q => { ret = q; return finishAuth(); }, imgWk: { go: imgWkGo, end: imgWkEnd, run: imgWkRun, can: imgWkCan } };
 })();
