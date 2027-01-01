@@ -254,7 +254,7 @@ const QM = (() => {
   function sub(p) { if (!canSub()) return; seal(); QC.subPitcher(M, S.me, p); p = M.sides[S.me].rp.p; if (S.net) tx({ t: "sub", p }); coTx({ t: "sub", p }); snd("tap"); newPitch(); }
   function askSub() { if (!canSub()) return; S.ask = !S.ask; S.cur.mt = now(); snd("tap"); ui(); }
   function armList() {                                               // 換投名單:一列一位,顯示上場時的能力
-    const el = (t, cls, s) => { const e = document.createElement(t); if (cls) e.className = cls; if (s != null) e.textContent = s; return e; }, hd = el("div", "msh"), x = cap(btn("取消", "mt", askSub), "X"); hd.append(el("b", "", "換誰上場？"), el("span", "", `上場時體力 ${QC.RP_EN}，一場只能換一次`), x);
+    const el = (t, cls, s) => { const e = document.createElement(t); if (cls) e.className = cls; if (s != null) e.textContent = s; return e; }, hd = el("div", "msh"), x = cap(btn("取消", "mt", askSub), "X"); hd.append(x, el("b", "", "換誰上場？"), el("span", "", `上場時體力 ${QC.RP_EN}，一場只能換一次`));
     const rows = QC.arms(M, S.me).map((cd, i) => { const p = QC.P(cd), o = QC.armOf(M, S.me, cd), b = cap(btn("", "msr", () => sub(cd.p)), String(i + 1)); b.style.borderLeftColor = QB.TEAM[QC.TEAMS[p.t].k].main; b.append(el("b", "", p.name), el("span", "", (p.hand[0] === "L" ? "左投" : "右投") + (i ? "" : "・後援")), el("span", "", "球速 " + Math.round(o.vel)), el("span", "", "準確 " + Math.round(o.ctl)), el("span", "", "體力 " + Math.round(o.sta)), el("span", "c" + cd.c, "狀態" + QC.COND[cd.c].n)); return b; });
     S.u.arms.replaceChildren(hd, ...rows);
   }
@@ -687,10 +687,10 @@ const QM = (() => {
     if (S.bp) return;
     const q = S.cur, bar = (x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
     const V = q.cs && q.st === "res" && now() - q.t0 < cutAt(q.cs) + CST.tell ? q.cs.v : M, [IL, IR] = QM.inset || [0, 0]; c.save(); c.translate(IL, 0);   // 兩端留給手機的圓角和瀏海
-    bar(12, 10, 326, 46, 13, INK); [0, 1].forEach(i => { const s = M.sides[i], T = QB.TEAM[kit(i)], x = 20 + i * 82; bar(x, 17, 76, 32, 8, T.main); QB.logo(c, x + 18, 33, 1.1, T.ch); text(String(s.score), x + 54, 34, 23, T.ink || "#fff", INK, 0); });
+    c.translate(88, 0); bar(12, 10, 326, 46, 13, INK); [0, 1].forEach(i => { const s = M.sides[i], T = QB.TEAM[kit(i)], x = 20 + i * 82; bar(x, 17, 76, 32, 8, T.main); QB.logo(c, x + 18, 33, 1.1, T.ch); text(String(s.score), x + 54, 34, 23, T.ink || "#fff", INK, 0); });
     text(V.inn + " 局" + (V.half ? "下" : "上"), 214, 33, 16, "#fff", INK, 0); [["#8fe3a0", V.b, 3], ["#ffd84d", V.s, 2], ["#ff7a5c", V.o, 2]].forEach(([k, n, z], r) => { for (let i = 0; i < z; i++) { c.fillStyle = i < n ? k : "#5a5063"; c.beginPath(); c.arc(252 + i * 13, 21 + r * 12, 4.4, 0, 7); c.fill(); } });
     [[0, 322, 37], [1, 309, 24], [2, 296, 37]].forEach(([i, x, y]) => poly([[x, y - 8], [x + 8, y], [x, y + 8], [x - 8, y]], V.bases[i] != null ? "#ffd84d" : "#5a5063")); c.restore();
-    if (S.co && !["intro", "over", "change"].includes(q.st)) { const my = act(), s = my ? (meBat() ? "輪到你打擊" : "輪到你投球") : S.co.name + (meBat() ? " 打擊中" : " 投球中"); c.font = `900 18px ${FONT}`; const z = c.measureText(s).width + 28; bar(W / 2 - z / 2 + 45, 15, z, 34, 17, my ? "#ffd84d" : "rgba(43,34,48,.86)"); text(s, W / 2 + 45, 33, 18, my ? INK : "#fff", INK, 0); }
+    if (S.co && !["intro", "over", "change"].includes(q.st)) { const my = act(), s = my ? (meBat() ? "輪到你打擊" : "輪到你投球") : S.co.name + (meBat() ? " 打擊中" : " 投球中"); c.font = `900 18px ${FONT}`; const z = c.measureText(s).width + 28; const px = Math.max(W / 2 + 45, IL + 438 + z / 2); bar(px - z / 2, 15, z, 34, 17, my ? "#ffd84d" : "rgba(43,34,48,.86)"); text(s, px, 33, 18, my ? INK : "#fff", INK, 0); }
     if (QC.fansOn(M) && !S.gone && !q.r && ["ready", "wait", "wind", "fly"].includes(q.st)) { c.font = `900 17px ${FONT}`; const s = "百萬球迷：第一個打席加成中", z = c.measureText(s).width + 28; bar(W / 2 - z / 2, S.co ? 56 : 62, z, 32, 16, "#ff8a1f"); text(s, W / 2, S.co ? 73 : 79, 17, INK, INK, 0); }
     if (S.gone && now() - S.goneAt < 5000) { c.font = `900 18px ${FONT}`; const s = S.gone + " 離線了，剩下由你打完", z = c.measureText(s).width + 28; bar(W / 2 - z / 2, 64, z, 34, 17, "#c9483a"); text(s, W / 2, 82, 18, "#fff", INK, 0); }
     if (["intro", "over", "change", "wide", "abs", "brawl"].includes(q.st) || q.r) return;   // 俯視角收起資料卡,才看得到外野手接球

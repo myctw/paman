@@ -4,7 +4,7 @@
   const SC = {}; let sv = null, W = 960, screen = "", tmr = 0, homeRaf = 0, A = null, cloudReady = false, netCancel = null, gen = 0;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), kk = i => QC.TEAMS[i].k, col = i => QB.TEAM[kk(i)];
   function h(tag, at, ...kids) { const e = document.createElement(tag); Object.entries(at || {}).forEach(([k, v]) => { if (v == null || v === false) return; if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "html") e.innerHTML = v; else if (k === "cls") e.className = v; else e.setAttribute(k, v === true ? "" : v); }); kids.flat().forEach(k => { if (k != null && k !== false) e.append(k); }); return e; }
-  const B = (t, f, cls, at) => h("button", { type: "button", cls: "b " + (cls || ""), onclick: e => { QM.snd("tap"); f(e); }, ...at }, t);
+  const B = (t, f, cls, at) => h("button", { type: "button", cls: "b " + (cls || ""), onclick: e => { QM.snd("tap"); f(e); }, ...at }, t), BK = (t, f, cls, at) => B(t, f, "bk " + (cls || ""), at);   // BK:返回、取消、關閉。一律排第一個,視窗裡固定靠左(qball.css 的 .bk)
   let tt = 0; function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2400); }
   function canvas(w, hh, paint) { const k = document.createElement("canvas"), r = 2; k.width = w * r; k.height = hh * r; k.style.width = w + "px"; k.style.height = hh + "px"; const c = k.getContext("2d"); c.scale(r, r); paint(c); return k; }
 
@@ -86,7 +86,7 @@
     let q = null; try { q = JSON.parse(localStorage.getItem(AUTH)); localStorage.removeItem(AUTH); } catch (_) {} if (err) return { err }; try { const c = JSON.parse(atob(id.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); if (!q || q.state !== g.get("state") || q.nonce !== c.nonce || c.aud !== CLIENT || Date.now() - q.at > 9e5) throw 0; return { id, t: q.t, name: q.name }; } catch (_) { return { bad: 1 }; }
   })();
   async function finishAuth() {
-    if (!ret) return; const q = ret; ret = null; if (q.err) return toast("登入已取消"); const no = () => say("登入沒有完成", "沒有收到 Google 的登入結果，請再試一次。", [B("關閉", close), B([glogo(), h("span", {}, "再試一次")], () => goGoogle({ t: q.t, name: q.name }), "login")]); if (q.bad) return no();
+    if (!ret) return; const q = ret; ret = null; if (q.err) return toast("登入已取消"); const no = () => say("登入沒有完成", "沒有收到 Google 的登入結果，請再試一次。", [BK("關閉", close), B([glogo(), h("span", {}, "再試一次")], () => goGoogle({ t: q.t, name: q.name }), "login")]); if (q.bad) return no();
     say("登入中…", "正在完成 Google 登入，請稍候。", []); try { for (let i = 0; i < 40 && !fbx(); i++) await new Promise(f => setTimeout(f, 250)); if (!fbx()) throw 0; if (!guest()) { close(); return toast("已經登入了"); } const r = await limit(A.linkGoogle(q.id), 20000); if (!r) throw 0; close(); await joined(r); } catch (_) { return no(); }
     if (!sv) { if (q.t != null && cloudReady) begin(q.t, q.name, true); else noSave(); }
   }
@@ -105,10 +105,10 @@
   SC.away = () => { const b = B("改在這裡玩", async () => { b.disabled = true; b.textContent = "連線中…"; away = false; sv = load(); await cloudLoad(); if (away) return; if (!cloudReady) { away = true; sv = null; go("away"); return toast("現在連不上，請稍後再試"); } if (screen === "away") go(sv ? "home" : "pick"); gifts().then(collect); }, "go");
     return h("div", { cls: "lk" }, h("div", { cls: "lkb" }, h("h1", {}, "已在別的地方登入"), h("p", {}, "這個帳號剛在另一台裝置或另一個分頁打開遊戲，這裡先停止了。同一時間只能在一個地方玩。"), h("p", {}, "打到一半的積分賽會留在這台裝置，回到這裡可以接著打。"), h("div", { cls: "row" }, b))); };
   let tries = 0; async function signUp(p) {
-    if (inApp) { const u = HOME + (refBy() ? "?r=" + refBy() : ""), line = /\bLine\//i.test(navigator.userAgent); say("請用瀏覽器打開", ["這個 App 裡面的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開遊戲。"], [B("關閉", close), line ? B("用瀏覽器打開", () => { location.href = u + (u.includes("?") ? "&" : "?") + "openExternalBrowser=1"; }, "go") : B("複製網址", async () => { try { await navigator.clipboard.writeText(u); toast("已複製，貼到瀏覽器打開"); } catch (_) { toast("沒有複製成功，請手動輸入 tools.myctw.cc"); } }, "go")]); return false; }
+    if (inApp) { const u = HOME + (refBy() ? "?r=" + refBy() : ""), line = /\bLine\//i.test(navigator.userAgent); say("請用瀏覽器打開", ["這個 App 裡面的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開遊戲。"], [BK("關閉", close), line ? B("用瀏覽器打開", () => { location.href = u + (u.includes("?") ? "&" : "?") + "openExternalBrowser=1"; }, "go") : B("複製網址", async () => { try { await navigator.clipboard.writeText(u); toast("已複製，貼到瀏覽器打開"); } catch (_) { toast("沒有複製成功，請手動輸入 tools.myctw.cc"); } }, "go")]); return false; }
     if (!guest()) { toast("現在連不上，可以先用訪客玩，之後再註冊"); return false; } if (canGo && phone()) { goGoogle(p); return false; }
     const n = ++tries; let r = null; try { r = await A.linkGoogle(); } catch (_) {} if (r) { close(); await joined(r); return true; }
-    if (n === tries && guest()) say("登入沒有完成", "沒有收到 Google 的登入結果。如果不是你自己關掉視窗的，可以改用整頁登入。", [B("關閉", close), canGo ? B([glogo(), h("span", {}, "改用整頁登入")], () => goGoogle(p), "login") : null]); return false;
+    if (n === tries && guest()) say("登入沒有完成", "沒有收到 Google 的登入結果。如果不是你自己關掉視窗的，可以改用整頁登入。", [BK("關閉", close), canGo ? B([glogo(), h("span", {}, "改用整頁登入")], () => goGoogle(p), "login") : null]); return false;
   }
   async function cloudLoad() {
     const x = fbx(); if (!x || away) return; cloudReady = mine = false; mute();
@@ -148,7 +148,7 @@
   }
   function giftBox(t, p, l, after) {
     if (screen === "home" && !QM.live()) go("home", true); const n = l.reduce((a, q) => a + q[1], 0); if (QM.live() || !$("modal").hidden) { toast(`${l.map(q => q[0]).join("、")}：菁英池 +${n} 次`); return false; }
-    QM.snd("good"); say(t, [p, h("div", { cls: "gbox" }, l.map(q => h("p", {}, h("span", {}, q[0]), h("b", {}, `菁英池 +${q[1]} 次`)))), h("p", { cls: "note" }, `現在有菁英池 ${sv.tk.e} 次，可以到選秀會使用。`)], [B("去選秀會", () => { close(); go("draft"); }), B("好", () => { close(); if (after) after(); }, "go")]); return true;
+    QM.snd("good"); say(t, [p, h("div", { cls: "gbox" }, l.map(q => h("p", {}, h("span", {}, q[0]), h("b", {}, `菁英池 +${q[1]} 次`)))), h("p", { cls: "note" }, `現在有菁英池 ${sv.tk.e} 次，可以到選秀會使用。`)], [BK("好", () => { close(); if (after) after(); }, "go"), B("去選秀會", () => { close(); go("draft"); })]); return true;
   }
   // 登出:回到選隊畫面重來。Google 帳號先把進度存上雲端;訪客的進度會刪掉,記下存檔編號,免得雲端那份又被讀回來
   const gone = () => { try { return localStorage.getItem(LS + "Gone"); } catch (_) { return null; } }, limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
@@ -157,16 +157,16 @@
       clearTimeout(dirty); mute(); if (g) try { await limit(A.signOut(), 8000); } catch (_) { return say("還沒登出", "現在連不上，請檢查網路後再試一次。進度還在。"); }
       try { if (!g && sv.cid) localStorage.setItem(LS + "Gone", sv.cid); localStorage.removeItem(LS); } catch (_) {} sv = null; location.reload();
     };
-    if (!g) return say("登出並重新開始？", ["你還沒註冊，登出後這支球隊的球員卡和積分會刪除，沒辦法找回來。", h("p", { cls: "note" }, "想留著的話，先用 Google 註冊再登出。")], [B("取消", close, "go"), B("刪除並登出", leave)]);
-    say("要登出嗎？", ["會先把進度存到雲端，再回到首頁。用同一個 Google 帳號登入就能接著玩。", h("p", { cls: "note" }, "這個網站的其他功能也會一起登出。")], [B("取消", close), B("登出", async e => {
-      const b = e.currentTarget || e.target; b.disabled = true; b.textContent = "儲存中…"; try { if (!cloudReady) throw 0; await limit(cloudPut(), 6000); } catch (q) { if (q === MOVED) kick(); if (away) return; return say("進度沒有存到雲端", "現在登出的話，這台裝置上還沒同步的進度會不見。建議先檢查網路再試一次。", [B("先不登出", close, "go"), B("還是要登出", leave)]); } leave();
+    if (!g) return say("登出並重新開始？", ["你還沒註冊，登出後這支球隊的球員卡和積分會刪除，沒辦法找回來。", h("p", { cls: "note" }, "想留著的話，先用 Google 註冊再登出。")], [BK("取消", close, "go"), B("刪除並登出", leave)]);
+    say("要登出嗎？", ["會先把進度存到雲端，再回到首頁。用同一個 Google 帳號登入就能接著玩。", h("p", { cls: "note" }, "這個網站的其他功能也會一起登出。")], [BK("取消", close), B("登出", async e => {
+      const b = e.currentTarget || e.target; b.disabled = true; b.textContent = "儲存中…"; try { if (!cloudReady) throw 0; await limit(cloudPut(), 6000); } catch (q) { if (q === MOVED) kick(); if (away) return; return say("進度沒有存到雲端", "現在登出的話，這台裝置上還沒同步的進度會不見。建議先檢查網路再試一次。", [BK("先不登出", close, "go"), B("還是要登出", leave)]); } leave();
     }, "go")]);
   }
   // 刪除遊戲內容重玩:不登出。雲端存檔換成只剩編號的記號 { gone: [存檔編號] },這一季的排行榜紀錄一起刪;
   // 用 transaction,連不上就整個失敗,不會先排隊、之後才偷偷刪掉
   const drop = () => { clearTimeout(dirty); sv = null; try { localStorage.removeItem(LS); } catch (_) {} };
   function wipe() {
-    say("刪除遊戲內容？", [`「${sv.name}」的 ${sv.cards.length} 張球員卡、積分、戰績、抽卡次數和本季排行榜紀錄都會刪除，然後重新選隊。`, `你會保持登入，新球隊開始時再送菁英池 ${QC.REGTK} 抽。`, h("p", { cls: "bad" }, "刪除後沒辦法復原。")], [B("取消", close, "go"), B("繼續", () => say("真的要刪除嗎？", [`「${sv.name}」會永久刪除，找不回來。`], [B("取消", close, "go"), B("永久刪除", wipeRun, "del")]))]);
+    say("刪除遊戲內容？", [`「${sv.name}」的 ${sv.cards.length} 張球員卡、積分、戰績、抽卡次數和本季排行榜紀錄都會刪除，然後重新選隊。`, `你會保持登入，新球隊開始時再送菁英池 ${QC.REGTK} 抽。`, h("p", { cls: "bad" }, "刪除後沒辦法復原。")], [BK("取消", close, "go"), B("繼續", () => say("真的要刪除嗎？", [`「${sv.name}」會永久刪除，找不回來。`], [BK("取消", close, "go"), B("永久刪除", wipeRun, "del")]))]);
   }
   async function wipeRun(e) {
     const b = e.currentTarget || e.target, x = fbx(), s = sv, no = () => say("沒有刪除成功", "現在連不上雲端，請檢查網路後再試一次。進度都還在。"); if (!x || !cloudReady || navigator.onLine === false || !s.cid) return no();
@@ -269,7 +269,7 @@
   const enBar = c => { const e = enOf(c); return h("i", { role: "img", "aria-label": "體力 " + e, cls: "enb" + (e <= 30 ? " z" : e < 70 ? " y" : ""), style: `--v:${e}%` }); };   // 位置上、卡片下緣的體力條
   function askRest(l, done) {
     const on = l.filter(c => QC.inLine(sv, c.id)).length, one = l.length === 1; say(one ? `讓 ${P(l[0]).name} 休假？` : `讓 ${l.length} 位球員休假？`, [...(one ? [] : [h("p", {}, h("b", {}, l.slice(0, 8).map(c => P(c).tag).join("、") + (l.length > 8 ? " 等人" : "")))]), `接下來 ${QC.RESTG} 場積分賽不能上場，打完就回來，狀態一定是「好」。`, ...(on ? [h("p", { cls: "bad" }, one ? "他在先發名單裡，休假後要補人。" : `其中 ${on} 位在先發名單裡，休假後要補人。`)] : [])],
-      [B("取消", close), B("確定休假", () => { l.forEach(c => QC.rest(sv, c.id)); save(); done(); toast(one ? P(l[0]).name + " 開始休假" : `${l.length} 位球員開始休假`); }, "go")]);
+      [BK("取消", close), B("確定休假", () => { l.forEach(c => QC.rest(sv, c.id)); save(); done(); toast(one ? P(l[0]).name + " 開始休假" : `${l.length} 位球員開始休假`); }, "go")]);
   }
   // 鎖定的卡不會被當成合成材料
   function lockCard(c, re) { const v = QC.lock(sv, c.id); save(); QM.snd("tap"); toast(v ? `${P(c).name} 鎖定了，不會被當成材料` : `${P(c).name} 解除鎖定`); re(); }
@@ -314,11 +314,11 @@
     c.fillStyle = "#b33a00"; c.beginPath(); c.roundRect(4, 4, 50, 31, 10); c.fill(); F("UR", 29, 20, 22, "#fff"); c.fillStyle = "#7a2400"; c.beginPath(); c.roundRect(11, 149, 128, 52, [0, 0, 7, 7]); c.fill(); F(u.n, 17, 165, 20, "#fff", "left"); F(u.sub, 17, 188, u.sk.length < 3 ? 16 : u.sub.length > 7 ? 12.5 : 14, "#ffdcb8", "left"); if (u.sk.length > 2) { F(u.sk.slice(0, 2), 134, 164, 20, "#ffd84d", "right"); F(u.sk.slice(2), 134, 187, 20, "#ffd84d", "right"); } else F(u.sk, 134, 166, 25, "#ffd84d", "right"); c.restore();
   }
   const urCard = (u, w) => h("div", { cls: "pc urx" }, canvas(w, w * 1.4, c => paintUR(c, w, u)));
-  function urBox(u) { modal(h("div", { cls: "box urbig", "aria-label": "UR 預告" }, urCard(u, 250), h("div", {}, h("h2", {}, QC.URSET.on ? "UR 特別版" : "UR 12/27 早上 8:00 登場"), h("p", {}, u.sub, " ", h("b", {}, u.n)), h("div", { cls: "ursk" }, h("small", {}, "技能"), h("b", {}, u.sk), u.say ? h("p", {}, u.say) : null), h("p", { cls: "note" }, QC.URSET.on ? "菁英池抽得到。" : "敬請期待，目前還抽不到。"), h("div", { cls: "row" }, B("關閉", close, "go"))))); }
+  function urBox(u) { modal(h("div", { cls: "box urbig", "aria-label": "UR 預告" }, urCard(u, 250), h("div", {}, h("h2", {}, QC.URSET.on ? "UR 特別版" : "UR 12/27 早上 8:00 登場"), h("p", {}, u.sub, " ", h("b", {}, u.n)), h("div", { cls: "ursk" }, h("small", {}, "技能"), h("b", {}, u.sk), u.say ? h("p", {}, u.say) : null), h("p", { cls: "note" }, QC.URSET.on ? "菁英池抽得到。" : "敬請期待，目前還抽不到。"), h("div", { cls: "row" }, BK("關閉", close, "go"))))); }
   function cardBox(cd, own) {
     const p = P(cd), out = () => { close(); if (own) go(screen, true); };
     modal(h("div", { cls: "box", style: "width:640px;display:grid;grid-template-columns:200px 1fr;gap:22px" }, cardEl(cd, 200), h("div", {}, h("h2", {}, p.name), h("p", { cls: "note" }, `${QC.ARCH[p.arch].n}・${HAND[p.hand] || ""}${own ? "・狀態" + QC.COND[QC.condOf(cd)].n : QC.lvOf(cd) > 1 ? "・Lv" + QC.lvOf(cd) : ""}`), own ? expBar(cd) : null, own && enOf(cd) < 100 ? h("p", { cls: "enl" }, p.pos === "P" ? "先發體力 " : "體力 ", h("b", {}, enOf(cd)), QC.tierOf(cd) ? `，能力 -${QC.tierOf(cd) * 5}%` : "", QC.batEn(cd) <= 30 ? "，狀態一定是差" : "") : null, ...statRows(cd), p.sk ? h("p", { cls: "skl" }, h("b", {}, QC.SKILL[p.sk].n), QC.SKILL[p.sk].t) : null, P(cd).pos === "C" ? h("p", { cls: "note" }, "守備越好，越能阻殺盜壘、在本壘觸殺跑者。") : null, h("p", {}, p.pos === "P" ? "球種：" + p.types.map(k => QC.PIT[k].n).join("、") : "擅長位置：" + p.poss.map(k => QC.POSN[k]).join("、")), own ? h("p", { cls: "note" }, recLine(p)) : h("div", { cls: "row" }, QC.RAR.slice(0, p.top + 1).map((r, i) => B(r, () => cardBox({ p: p.who * 4 + i }), "sm" + (i === p.r ? " on" : ""), { "aria-pressed": String(i === p.r) }))),
-      h("div", { cls: "row" }, own && B(cd.lk ? "解除鎖定" : "鎖定", () => lockCard(cd, () => cardBox(cd, own))), own && !cd.r && B("休假", () => askRest([cd], out)), own && cd.r ? h("span", { cls: "note" }, `休假中，再打 ${QC.restLeft(cd)} 場積分賽就回來`) : null, B("關閉", close, "go")))));
+      h("div", { cls: "row" }, BK("關閉", close, "go"), own && B(cd.lk ? "解除鎖定" : "鎖定", () => lockCard(cd, () => cardBox(cd, own))), own && !cd.r && B("休假", () => askRest([cd], out)), own && cd.r ? h("span", { cls: "note" }, `休假中，再打 ${QC.restLeft(cd)} 場積分賽就回來`) : null))));
   }
 
   // ---------- 畫面切換 ----------
@@ -513,7 +513,7 @@
   }
   function signBox() {
     const o = QC.signOf(sv, QT.now()), cell = ([k, v], i) => h("div", { cls: "sg" + (k === "e" ? " e" : "") + (i < o.n ? " ok" : i === o.n && o.can ? " nx" : "") }, h("small", {}, `第 ${i + 1} 天`), h("b", {}, i < o.n ? "✓" : v + " 抽"), h("small", {}, i < o.n ? "已領取" : k === "e" ? "菁英" : "一般"));
-    modal(h("div", { cls: "box sgb", "aria-label": "七天簽到" }, h("h2", {}, "七天簽到"), h("p", { cls: "note" }, "每天 09:00 換日。漏掉一天也不會歸零，下次接著領。"), h("div", { cls: "sgs" }, QC.SIGN.map(cell)), h("div", { cls: "row" }, o.can ? B("領取今天的 " + dyGift(...QC.SIGN[o.n]), () => { const g = QC.sign(sv, QT.now()); if (!g) return close(); save(); QM.snd("good"); close(); go("home", true); toast(`簽到成功，拿到${dyGift(...g)}`); }, "go") : [h("span", { cls: "note" }, "今天已經領過了，明天再來"), B("關閉", close, "go")])));
+    modal(h("div", { cls: "box sgb", "aria-label": "七天簽到" }, h("h2", {}, "七天簽到"), h("p", { cls: "note" }, "每天 09:00 換日。漏掉一天也不會歸零，下次接著領。"), h("div", { cls: "sgs" }, QC.SIGN.map(cell)), h("div", { cls: "row" }, o.can ? B("領取今天的 " + dyGift(...QC.SIGN[o.n]), () => { const g = QC.sign(sv, QT.now()); if (!g) return close(); save(); QM.snd("good"); close(); go("home", true); toast(`簽到成功，拿到${dyGift(...g)}`); }, "go") : [BK("關閉", close, "go"), h("span", { cls: "note" }, "今天已經領過了，明天再來")])));
   }
   // 公告:內容在 qball-news.js。看過的記在這台裝置;主畫面的按鈕有沒看過的公告時亮小紅點
   const NEWS = "qbNews", seen = () => { try { const v = JSON.parse(localStorage.getItem(NEWS)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
@@ -524,7 +524,7 @@
   }
   function news() {
     const s = seen();
-    modal(h("div", { cls: "box nws", "aria-label": "公告" }, h("h2", {}, "公告"), h("div", { cls: "nl", tabindex: 0 }, newsNow().map(q => h("section", {}, h("h3", {}, !s.includes(q.id) && h("em", {}, "新"), h("span", {}, q.title), h("time", {}, q.date)), h("ul", {}, q.list.map(x => h("li", {}, x)))))), h("div", { cls: "row" }, B("知道了", close, "go"))));
+    modal(h("div", { cls: "box nws", "aria-label": "公告" }, h("h2", {}, "公告"), h("div", { cls: "nl", tabindex: 0 }, newsNow().map(q => h("section", {}, h("h3", {}, !s.includes(q.id) && h("em", {}, "新"), h("span", {}, q.title), h("time", {}, q.date)), h("ul", {}, q.list.map(x => h("li", {}, x)))))), h("div", { cls: "row" }, BK("知道了", close, "go"))));
     try { localStorage.setItem(NEWS, JSON.stringify(newsNow().map(q => q.id))); } catch (_) {}
     document.querySelectorAll(".news").forEach(e => e.sync && e.sync());
   }
@@ -544,7 +544,7 @@
     ["每天早上 9:00 換日", ["補充抽卡次數、更新每日任務和球員狀態。"]]]; };
   function help() {
     const l = HOW().map(([t, d]) => { const a = h("ul", { hidden: true }, d.map(x => h("li", {}, x))), b = h("button", { type: "button", "aria-expanded": "false", onclick: () => { QM.snd("tap"); const on = a.hidden; l.forEach(x => { x.a.hidden = true; x.b.setAttribute("aria-expanded", "false"); }); a.hidden = !on; b.setAttribute("aria-expanded", String(on)); if (on) { const e = b.parentNode, z = e.parentNode; z.scrollTop = Math.min(e.offsetTop, Math.max(z.scrollTop, e.offsetTop + e.offsetHeight - z.clientHeight)); } } }, h("span", {}, t), h("i", {})); return { a, b }; });
-    modal(h("div", { cls: "box how", "aria-label": "怎麼玩" }, h("h2", {}, "怎麼玩"), h("div", { cls: "hl", tabindex: 0 }, l.map(x => h("section", {}, x.b, x.a))), h("div", { cls: "row" }, B("知道了", close, "go"))));
+    modal(h("div", { cls: "box how", "aria-label": "怎麼玩" }, h("h2", {}, "怎麼玩"), h("div", { cls: "hl", tabindex: 0 }, l.map(x => h("section", {}, x.b, x.a))), h("div", { cls: "row" }, BK("知道了", close, "go"))));
   }
   // 音樂、音效的大小:拉桿調整,點左邊的圖示直接開關
   function volRow(k) {
@@ -614,7 +614,7 @@
         draft = { type: "鼓勵", text: "", email: draft.email }; if (box.isConnected) say("收到了，謝謝！", email ? "已經寄給作者，需要的話會回覆到你的 Email。" : "已經寄給作者了。"); else toast("已送出，謝謝！");
       } catch (_) { bad("沒有送出去，請檢查網路後再試一次。內容還在，不用重寫。"); send.disabled = false; send.textContent = "送出"; }
     }, "go");
-    const box = modal(h("div", { cls: "box fb" }, h("div", { cls: "fb-h" }, h("h2", {}, "建議與回報"), ...kinds), ta, h("div", { cls: "fb-e" }, h("label", {}, h("span", {}, "名稱"), nm), h("label", { cls: "em" }, h("span", {}, "Email"), em), n), msg, h("div", { cls: "row" }, B("關閉", close), send)));
+    const box = modal(h("div", { cls: "box fb" }, h("div", { cls: "fb-h" }, h("h2", {}, "建議與回報"), ...kinds), ta, h("div", { cls: "fb-e" }, h("label", {}, h("span", {}, "名稱"), nm), h("label", { cls: "em" }, h("span", {}, "Email"), em), n), msg, h("div", { cls: "row" }, BK("關閉", close), send)));
   }
   function acct() {
     const s = A ? A.state() : { user: null }, g = s.user && s.user.google, x = fbx(), wait = h("span", { cls: "note" }), chg = B("改名", renameBox, "sm");
@@ -622,13 +622,13 @@
     const box = say("帳號", [row("玩家名稱", h("strong", {}, sv.name), wait, chg),
       row("帳號 ID", h("code", {}, x ? x.uid : "連上網路後才會顯示"), x && B("複製", async () => { try { await navigator.clipboard.writeText(x.uid); toast("已複製帳號 ID"); } catch (_) { toast("沒有複製成功，請長按 ID 選取"); } }, "sm")),
       row("登入", h("strong", {}, g ? "Google:" + s.user.name : "訪客")),
-      h("p", { cls: "note" }, (g ? "" : "現在的進度只跟著這台裝置。用 Google 註冊後，換手機也能接著玩。") + (cloudReady ? "雲端存檔已連上。" : "雲端存檔目前連不上，進度先存在這台裝置。"))], [!g && A && B([glogo(), h("span", {}, "用 Google 註冊或登入")], () => signUp(), "login"), g && B("刪除遊戲內容", wipe, "del"), B("登出", logout), B("關閉", close, "go")]);
+      h("p", { cls: "note" }, (g ? "" : "現在的進度只跟著這台裝置。用 Google 註冊後，換手機也能接著玩。") + (cloudReady ? "雲端存檔已連上。" : "雲端存檔目前連不上，進度先存在這台裝置。"))], [BK("關閉", close, "go"), !g && A && B([glogo(), h("span", {}, "用 Google 註冊或登入")], () => signUp(), "login"), g && B("刪除遊戲內容", wipe, "del"), B("登出", logout)]);
     box.style.width = "620px"; sync(); const id = setInterval(() => box.isConnected && sv ? sync() : clearInterval(id), 500);
   }
   function renameBox() {
     const nm = h("input", { maxlength: 8, value: sv.name, "aria-label": "新的玩家名稱", autocomplete: "off", enterkeyhint: "done", oninput: () => sync() }), msg = h("p", { cls: "fb-msg", role: "status" });
     const ok = B("確定改名", () => { if (!QC.rename(sv, nm.value, QT.now())) { msg.textContent = "現在還不能改，請稍後再試"; return; } save(); if (screen === "home" && !QM.live()) go("home", true); toast("改名完成：" + sv.name); acct(); }, "go"), sync = () => { const n = QC.cleanName(nm.value); ok.disabled = !n || n === sv.name; msg.textContent = n ? "" : "請輸入名稱"; };
-    say("修改玩家名稱", [h("form", { onsubmit: e => { e.preventDefault(); nm.blur(); } }, h("div", { cls: "nm" }, nm)), h("p", {}, "最多 8 個字。改完要等 24 小時才能再改。"), h("p", { cls: "note" }, "積分、球員卡和排行榜都記在帳號 ID 上，改名不會影響。"), msg], [B("取消", acct), ok]).style.width = "560px"; sync(); nm.focus({ preventScroll: true }); nm.select();
+    say("修改玩家名稱", [h("form", { onsubmit: e => { e.preventDefault(); nm.blur(); } }, h("div", { cls: "nm" }, nm)), h("p", {}, "最多 8 個字。改完要等 24 小時才能再改。"), h("p", { cls: "note" }, "積分、球員卡和排行榜都記在帳號 ID 上，改名不會影響。"), msg], [BK("取消", acct), ok]).style.width = "560px"; sync(); nm.focus({ preventScroll: true }); nm.select();
   }
   function seasonBox(r) { modal(h("div", { cls: "box", style: "width:600px" }, h("h2", {}, QC.seasonName(r.season) + " 賽季結算"), h("p", {}, `${QC.LEAGUE[r.league].n}，${r.pts} 分，${r.w} 勝 ${r.l} 敗 ${r.d} 和`), h("p", {}, `獎勵：一般池 ${r.g} 次` + (r.cards.length ? `，${r.cards.length} 張球員卡` : "")), h("div", { style: "display:flex;gap:12px;margin-top:10px" }, r.cards.map(c => cardEl(c, 110))), h("div", { cls: "row" }, B("開始新賽季", () => { close(); go("home"); }, "go")))); }
 
@@ -710,18 +710,18 @@
         e.className = "pc" + rcls(p.r) + (c.r ? " dim" : "") + (st.pick === c.id ? " sel" : ""); e.setAttribute("aria-pressed", String(st.pick === c.id)); e.setAttribute("aria-label", `${QC.RAR[p.r]} ${p.name}${at ? "，現在是" + SHORT[at] : ""}`); [...e.querySelectorAll("span")].forEach(x => x.remove()); if (c.r || at) e.append(h("span", { cls: "tag" + (at ? " in" : "") }, c.r ? restTag(c) : SHORT[at].slice(0, 2))); { const b = e.querySelector(".enb"); if (b) b.remove(); e.append(enBar(c)); } if (g[c.id] != null) e.append(h("span", { cls: "gain " + tone(g[c.id]) }, sign(g[c.id]))); return e;
       })); if (!order.length) list.append(h("p", { style: "grid-column:1/-1" }, "沒有這種位置的球員。")); list.scrollTop = top && slot ? 0 : st.top || 0; paint();
       // 清單上方
-      head.replaceChildren(...(slot ? [h("strong", {}, `換「${SHORT[slot]}」`), h("span", { cls: "note" }, "箭頭是換上後的戰力變化"), h("span", { cls: "sp" }), B("取消", () => { st.slot = st.pick = null; sync(); }, "sm")] : [...Object.keys(KIND).map(k => B(KIND[k][0], () => { st.kd = k; st.top = 0; sync(); }, "sm chip" + (kind === k ? " on" : ""), { "aria-pressed": String(kind === k) })), h("span", { cls: "sp" }), B(by === "pw" ? "能力 ▾" : "稀有度 ▾", () => { st.by = by === "pw" ? "rank" : "pw"; st.top = 0; sync(); }, "sm chip", { "aria-label": "排序方式：" + (by === "pw" ? "能力" : "稀有度") })]));
+      head.replaceChildren(...(slot ? [B("取消", () => { st.slot = st.pick = null; sync(); }, "sm"), h("strong", {}, `換「${SHORT[slot]}」`), h("span", { cls: "note" }, "箭頭是換上後的戰力變化")] : [...Object.keys(KIND).map(k => B(KIND[k][0], () => { st.kd = k; st.top = 0; sync(); }, "sm chip" + (kind === k ? " on" : ""), { "aria-pressed": String(kind === k) })), h("span", { cls: "sp" }), B(by === "pw" ? "能力 ▾" : "稀有度 ▾", () => { st.by = by === "pw" ? "rank" : "pw"; st.top = 0; sync(); }, "sm chip", { "aria-label": "排序方式：" + (by === "pw" ? "能力" : "稀有度") })]));
       // 下方:能力比較
       const cur = slot && L[QC.SLOTS.indexOf(slot)], err = QC.lineError(sv), info = c => B("詳細", () => cardBox(c, true), "sm");
       if (slot && pk) { const at = slotOf(pk.id), d = gain(slot, pk.id), bad = !isPit(slot) && QC.posFit(P(pk), slot) < 1; pan.replaceChildren(h("div", { cls: "row" }, h("div", { cls: "vs" }, h("strong", {}, (cur ? P(cur).tag + " → " : "") + P(pk).tag), d == null ? null : h("strong", { cls: "g " + tone(d) }, "戰力 " + sign(d))), h("span", { cls: "sp" }), info(pk), B(at ? `和${SHORT[at]}互換` : "換上", () => put(slot, pk.id), "go", { disabled: !!pk.r })), chips(pk, cur), ...(bad ? [h("p", { cls: "bad" }, "不擅長這個位置，守備只剩六成")] : [])); }
       else if (slot) pan.replaceChildren(h("div", { cls: "row" }, h("strong", {}, cur ? `現在是 ${P(cur).tag}` : "還沒有人"), h("span", { cls: "note" }, "點上面的球員來比較"), h("span", { cls: "sp" }), cur ? info(cur) : null), ...(cur ? [chips(cur)] : []));
-      else if (pk) pan.replaceChildren(h("div", { cls: "row" }, condEl(pk), h("strong", {}, P(pk).tag), h("span", { cls: "note" }, pk.r ? `休假中，再打 ${QC.restLeft(pk)} 場積分賽就回來` : "點左邊的位置上場"), h("span", { cls: "sp" }), info(pk), B("取消", () => { st.pick = null; sync(); }, "sm")), chips(pk));
+      else if (pk) pan.replaceChildren(h("div", { cls: "row" }, B("取消", () => { st.pick = null; sync(); }, "sm"), condEl(pk), h("strong", {}, P(pk).tag), h("span", { cls: "note" }, pk.r ? `休假中，再打 ${QC.restLeft(pk)} 場積分賽就回來` : "點左邊的位置上場"), h("span", { cls: "sp" }), info(pk)), chips(pk));
       else pan.replaceChildren(h("div", { cls: "row" }, h("span", { cls: err ? "bad" : "note" }, err || "把球員拖到場上，或點位置換人"), h("span", { cls: "sp" }), undoBtn(() => sync()), B("一鍵編隊", auto, "go")));
     }
     // 一鍵編隊:每一種都先算好戰力給玩家看
     function auto() {
       const now = QC.lineScore(sv), run = t => { const x = { cards: sv.cards, line: {}, bat: [] }; QC.autoLine(x, t); return { t, x, v: QC.lineScore(x) }; }, all = [undefined, 0, 1, 2, 3, 4, 5].map(run), top = all.reduce((a, b) => b.v > a.v ? b : a), use = (z, n) => { close(); change(() => { sv.line = z.x.line; sv.bat = z.x.bat; }, n); st.slot = st.pick = null; sync(); };
-      modal(h("div", { cls: "box", style: "width:620px" }, h("h2", {}, "一鍵編隊"), h("p", { cls: "note" }, `會重排守備位置和棒次。現在的戰力是 ${now}。`), B([h("span", {}, "最強陣容"), h("b", {}, `戰力 ${top.v}`), h("i", { cls: tone(top.v - now) }, sign(top.v - now))], () => use(top, "已換成最強陣容"), "go best1"), h("p", { style: "margin:14px 0 8px" }, "或是以一支球隊為主，盡量讓同隊球員上場："), h("div", { cls: "auto6" }, QC.TEAMS.map((t, i) => { const T = QB.TEAM[t.k], z = all[i + 1], n = QC.mates(QC.lineCards(z.x), i); return B([canvas(34, 34, c => { c.fillStyle = T.main; c.strokeStyle = QB.INK; c.lineWidth = 2; c.beginPath(); c.arc(17, 17, 15.5, 0, 7); c.fill(); c.stroke(); QB.logo(c, 17, 17, 1.1, t.k); }), h("span", {}, t.n + " " + n + " 人"), h("small", {}, "戰力 " + z.v)], () => use(z, "已換成" + t.n + "為主的陣容"), "", { disabled: !n }); })), h("div", { cls: "row" }, B("取消", close, "sm"))));
+      modal(h("div", { cls: "box", style: "width:620px" }, h("h2", {}, "一鍵編隊"), h("p", { cls: "note" }, `會重排守備位置和棒次。現在的戰力是 ${now}。`), B([h("span", {}, "最強陣容"), h("b", {}, `戰力 ${top.v}`), h("i", { cls: tone(top.v - now) }, sign(top.v - now))], () => use(top, "已換成最強陣容"), "go best1"), h("p", { style: "margin:14px 0 8px" }, "或是以一支球隊為主，盡量讓同隊球員上場："), h("div", { cls: "auto6" }, QC.TEAMS.map((t, i) => { const T = QB.TEAM[t.k], z = all[i + 1], n = QC.mates(QC.lineCards(z.x), i); return B([canvas(34, 34, c => { c.fillStyle = T.main; c.strokeStyle = QB.INK; c.lineWidth = 2; c.beginPath(); c.arc(17, 17, 15.5, 0, 7); c.fill(); c.stroke(); QB.logo(c, 17, 17, 1.1, t.k); }), h("span", {}, t.n + " " + n + " 人"), h("small", {}, "戰力 " + z.v)], () => use(z, "已換成" + t.n + "為主的陣容"), "", { disabled: !n }); })), h("div", { cls: "row" }, BK("取消", close, "sm"))));
     }
     const root = h("div", { cls: "two edit", style: `grid-template-columns:${FW}px minmax(0,1fr)` }, dia, h("div", { cls: "side" }, head, list, pan)), id = d => d[0] === "c" ? +d.slice(2) || d.slice(2) : sv.line[d.slice(2)], get = d => sv.cards.find(c => String(c.id) === String(id(d)));
     drags(root, list, {
@@ -793,7 +793,7 @@
   const canAuto = () => [0, 1].some(r => QC.autoN(sv, r));
   function autoBox(re, r) {
     const p = QC.autoN(sv, r), RN = QC.RAR[r], hi = r > 1; if (!p) return; const a = p.a, up = { ...a, s: p.to }, back = p.used.reduce((n, c) => n + QC.spent(c), 0);
-    const no = B("取消", close); modal(h("div", { cls: "box aup", "aria-label": RN + " 卡一鍵合成" }, h("div", {}, cardEl(up, 170), h("p", {}, "能力 ", h("b", {}, `${QC.power(a)} → ${QC.power(up)}`))), h("div", {}, h("h2", {}, `合成 ${p.to} 星 ${P(a).name}`), h("p", {}, "會用掉這 ", h("b", {}, p.used.length), ` 張 ${RN} 卡：` + (back ? `（退回經驗 +${back}）` : "")), h("div", { cls: "aus" }, p.used.map(c => cardEl(c, 78))), hi ? h("p", { cls: "warn", role: "alert" }, h("b", {}, `合成後，這 ${p.used.length} 張 ${RN} 卡會永久消失，無法復原。`), h("br"), "想留下的卡，請先按取消，再到「鎖定卡片」鎖起來。") : null, h("div", { cls: "row" }, no, B(hi ? "確定消耗並合成" : "確定合成", () => {
+    const no = BK("取消", close); modal(h("div", { cls: "box aup", "aria-label": RN + " 卡一鍵合成" }, h("div", {}, cardEl(up, 170), h("p", {}, "能力 ", h("b", {}, `${QC.power(a)} → ${QC.power(up)}`))), h("div", {}, h("h2", {}, `合成 ${p.to} 星 ${P(a).name}`), h("p", {}, "會用掉這 ", h("b", {}, p.used.length), ` 張 ${RN} 卡：` + (back ? `（退回經驗 +${back}）` : "")), h("div", { cls: "aus" }, p.used.map(c => cardEl(c, 78))), hi ? h("p", { cls: "warn", role: "alert" }, h("b", {}, `合成後，這 ${p.used.length} 張 ${RN} 卡會永久消失，無法復原。`), h("br"), "想留下的卡，請先按取消，再到「鎖定卡片」鎖起來。") : null, h("div", { cls: "row" }, no, B(hi ? "確定消耗並合成" : "確定合成", () => {
       const old = { ...a }, used = p.used.slice(0, 2); if (!p.steps.every(q => QC.starUp(sv, ...q))) return; save(); close(); st.top = 0; re(); if (calm()) { QM.snd("good"); toast(`${P(a).name} 升到 ${QC.starOf(a)} 星`); } else fuseRun(old, a, used); }, "go"))))); if (hi) no.focus({ preventScroll: true });   // 不讓 Enter 直接用掉 SR、SSR
   }
   // 合成:先選主卡,清單就只剩能當材料的卡,再選兩張。被用掉的卡會消失,所以選了誰都標出來
@@ -831,7 +831,7 @@
   // 次數怎麼來、保底怎麼算:平常不用看,收在右上角的「說明」
   function draftInfo() {
     const D = QC.DAILY, t = (n, a, b) => h("tr", {}, h("th", {}, n), h("td", {}, a), h("td", {}, b));
-    modal(h("div", { cls: "box drbox", "aria-label": "選秀會說明" }, h("h2", {}, "抽卡次數怎麼拿"), h("table", {}, t("", "一般池", "菁英池"), t("每天 09:00", `${D.g} 次`, `${D.e} 次`), t("最多累積到", `${D.gMax} 次`, `${D.eMax} 次`), t("積分賽", `贏 ${QC.PLAYTK.w} 次，輸 ${QC.PLAYTK.l} 次`, `升聯盟 ${QC.UPTK} 次`), t("任務", `每日任務每個 ${QC.DAYTK.one} 次`, "每日全部完成、每週任務"), t("其他", "七天簽到、週末限定賽", "簽到、週末賽、成就"), t("保底", "一次抽 10 次，至少一張 R", `最多 ${QC.PITY} 次，一定有 SSR` + (QC.URSET.on ? `；${QC.URSET.pity} 次一定有 UR` : ""))), h("div", { cls: "row" }, B("關閉", close, "go"))));
+    modal(h("div", { cls: "box drbox", "aria-label": "選秀會說明" }, h("h2", {}, "抽卡次數怎麼拿"), h("table", {}, t("", "一般池", "菁英池"), t("每天 09:00", `${D.g} 次`, `${D.e} 次`), t("最多累積到", `${D.gMax} 次`, `${D.eMax} 次`), t("積分賽", `贏 ${QC.PLAYTK.w} 次，輸 ${QC.PLAYTK.l} 次`, `升聯盟 ${QC.UPTK} 次`), t("任務", `每日任務每個 ${QC.DAYTK.one} 次`, "每日全部完成、每週任務"), t("其他", "七天簽到、週末限定賽", "簽到、週末賽、成就"), t("保底", "一次抽 10 次，至少一張 R", `最多 ${QC.PITY} 次，一定有 SSR` + (QC.URSET.on ? `；${QC.URSET.pity} 次一定有 UR` : ""))), h("div", { cls: "row" }, BK("關閉", close, "go"))));
   }
   // 卡池裡有哪些球員:點卡池就會展開
   // 位置篩選:只看主要位置(卡片上寫的那個)。能兼守內外野的人不會兩邊都出現,兼守的位置在卡片詳細裡看
@@ -871,7 +871,7 @@
     const dt = h("small", {}), wt = h("small", {}), tk = () => { dt.textContent = "剩 " + hm(QC.nextReset(QT.now())); const e = QC.weekEnd(sv.tw.k), x = e - QT.now(); wt.textContent = x >= 864e5 ? `剩 ${Math.floor(x / 864e5)} 天` : "剩 " + hm(e); }; tk();
     modal(h("div", { cls: "box qbox", "aria-label": "任務" }, h("div", { cls: "quest" },
       h("section", {}, h("h2", {}, "每日任務", dt), QC.quests(sv.td.d).map((q, i) => it(q, sv.td.v[q.k] || 0, sv.td.ok[i])), gifts2(gift("每個送", "g", QC.DAYTK.one, false, QC.QXP), gift(`滿 ${QC.QALL} 個加送`, "e", QC.DAYTK.all, sv.td.all))),
-      h("section", {}, h("h2", {}, "每週任務", wt), QC.WEEK.map((q, i) => it(q, sv.tw.v[q.k] || 0, sv.tw.ok[i])), gifts2(gift("每個送", "e", QC.WEEKTK.one), gift("全部完成加送", "e", QC.WEEKTK.all, sv.tw.all)))), h("div", { cls: "row" }, B("關閉", close, "go"))));
+      h("section", {}, h("h2", {}, "每週任務", wt), QC.WEEK.map((q, i) => it(q, sv.tw.v[q.k] || 0, sv.tw.ok[i])), gifts2(gift("每個送", "e", QC.WEEKTK.one), gift("全部完成加送", "e", QC.WEEKTK.all, sv.tw.all)))), h("div", { cls: "row" }, BK("關閉", close, "go"))));
     const z = setInterval(() => dt.isConnected ? tk() : clearInterval(z), 5000);
   }
   // ---------- 成就:主畫面沙漏旁邊的獎牌。有還沒領的就亮紅點 ----------
@@ -903,7 +903,7 @@
     const tag = t => own(t) ? ["own", C ? "同色不對戰" : "你的球隊"] : !now || !C ? null : t === lt ? ["nx", "還沒打完"] : t === nx && lt < 0 ? ["nx", "下一場"] : sv.foe.includes(t) ? ["", "還沒遇到"] : ["ok", "這一輪遇過"];
     const note = i > lg ? ["再 ", h("b", {}, QC.LEAGUE[i].at - sv.pts), ` 分升上${lgN(i)}，就會遇到他們`] : C ? [now ? (C.own ? "五" : "六") + "隊輪流對戰，全部遇過才會重複" : "你已經升上去了"] : ["業餘球隊隨機出場，隊名前面會加地名，例如「夜市雷鳴隊」"];
     const one = t => { const k = kitOf(i, t), T = QB.TEAM[k], p = ace(t, 3, false, i) || ace(t, 3), g = tag(t); return h("div", { cls: "foe " + (g ? g[0] : ""), style: `--c:${T.main}` }, canvas(112, 172, c => { c.fillStyle = T.light; c.fillRect(0, 0, 112, 172); rays(c, 56, 100, 12, T.main); c.beginPath(); c.arc(56, 31, 25, 0, 7); c.fillStyle = T.main; c.fill(); c.lineWidth = 3; c.strokeStyle = QB.INK; c.stroke(); QB.logo(c, 56, 32, 1.75, k); QB.draw(c, 56, 164, .98, { ...p.look, team: k, num: p.num, hat: "cap", face: "smirk", noShadow: true }); }), h("b", {}, C ? C.n[t] : QC.TEAMS[t].n), g ? h("small", {}, g[1]) : null); };
-    const b = modal(h("div", { cls: "box fbx", "aria-label": lgN(i) + "的對手" }, h("div", { cls: "lad" }, QC.LEAGUE.map((l, j) => h("button", { type: "button", cls: j === i ? "now" : "", "aria-pressed": String(j === i), onclick: () => { QM.snd("tap"); foeBox(j); } }, h("b", {}, lgN(j))))), h("div", { cls: "fbn" }, h("p", {}, note)), h("div", { cls: "foes" }, [0, 1, 2, 3, 4, 5].map(one)), h("div", { cls: "row" }, B("關閉", close, "go"))));
+    const b = modal(h("div", { cls: "box fbx", "aria-label": lgN(i) + "的對手" }, h("div", { cls: "lad" }, QC.LEAGUE.map((l, j) => h("button", { type: "button", cls: j === i ? "now" : "", "aria-pressed": String(j === i), onclick: () => { QM.snd("tap"); foeBox(j); } }, h("b", {}, lgN(j))))), h("div", { cls: "fbn" }, h("p", {}, note)), h("div", { cls: "foes" }, [0, 1, 2, 3, 4, 5].map(one)), h("div", { cls: "row" }, BK("關閉", close, "go"))));
     return b;
   }
   // 上面:聯盟進度和任務;成績放在標題列。下面:指定對戰和練習疊在同一欄,練習沒有獎勵所以比較矮;有獎勵的三種一樣大,積分賽在最右邊,跟主畫面的「出戰」同一側
@@ -925,7 +925,7 @@
     return [h("table", {}, h("tr", {}, ["賽季", "聯盟", "積分", "戰績", "打擊率", "防禦率", "全壘打", "盜壘"].map(x => h("th", {}, x))), sv.hist.map(z => h("tr", {}, [QC.seasonName(z.season), (QC.LEAGUE[z.league] || QC.LEAGUE[0]).n, h("b", {}, z.pts), `${z.w}-${z.l}-${z.d}`, pick(z.avg, QC.fmtAvg), pick(z.era, x => x.toFixed(2)), pick(z.hr, String), pick(z.sb, String)].map(x => h("td", {}, x)))))];
   }
   function recBox(old) {
-    const tab = (o, t) => B(t, () => recBox(o), "sm" + (o === !!old ? " on" : ""), { "aria-pressed": String(o === !!old) }), head = h("div", { cls: "row", style: "margin:0 0 12px;justify-content:flex-start" }, h("h2", { style: "margin:0 8px 0 0" }, "球員成績"), tab(false, "本季"), tab(true, "歷季成績")), foot = h("div", { cls: "row" }, B("關閉", close, "go")), g = sv.rec.w + sv.rec.l + sv.rec.d;
+    const tab = (o, t) => B(t, () => recBox(o), "sm" + (o === !!old ? " on" : ""), { "aria-pressed": String(o === !!old) }), head = h("div", { cls: "row", style: "margin:0 0 12px;justify-content:flex-start" }, h("h2", { style: "margin:0 8px 0 0" }, "球員成績"), tab(false, "本季"), tab(true, "歷季成績")), foot = h("div", { cls: "row" }, BK("關閉", close, "go")), g = sv.rec.w + sv.rec.l + sv.rec.d;
     if (old || !g) return modal(h("div", { cls: "box", style: "width:760px" }, head, old ? histBox() : h("p", { style: "margin:18px 0" }, "本季還沒打過積分賽。"), foot));
     const t = QC.teamStat(sv.rec), l = Object.entries(sv.rec.p).map(([p, q]) => ({ p: P({ p }), q, r: QC.rates(q) })), bt = l.filter(x => x.p.pos !== "P").sort((a, b) => b.r.avg - a.r.avg).slice(0, 9), pt = l.filter(x => x.p.pos === "P").slice(0, 3), n = (q, k) => q[k] || 0, td = a => h("tr", {}, a.map(x => h("td", {}, x))), th = a => h("tr", {}, a.map(x => h("th", {}, x)));
     modal(h("div", { cls: "box", style: "width:760px" }, head, h("dl", { cls: "nums team" }, [["全壘打", n(t, "hr")], ["上壘率", n(t, "ab") ? QC.fmtAvg(n(t, "obp")) : "–"], ["盜壘", `${n(t, "sb")}/${n(t, "sb") + n(t, "cs")}`], ["三振", n(t, "pso")], ["失誤率", n(t, "ch") ? (n(t, "err") * 100).toFixed(1) + "%" : "–"]].map(x => h("div", {}, h("dt", {}, "全隊" + x[0]), h("dd", {}, x[1])))), h("table", {}, th(["打者", "打擊率", "打數", "安打", "全壘打", "打點", "盜壘", "失誤率"]), bt.map(x => td([x.p.name, QC.fmtAvg(x.r.avg), n(x.q, "ab"), n(x.q, "h"), n(x.q, "hr"), n(x.q, "rbi"), n(x.q, "sb"), n(x.q, "ch") ? (x.r.err * 100).toFixed(1) + "%" : "–"]))), pt.length ? h("table", { style: "margin-top:10px" }, th(["投手", "防禦率", "局數", "三振", "保送", "被安打"]), pt.map(x => td([x.p.name, x.r.era.toFixed(2), Math.floor(n(x.q, "out") / 3) + "." + n(x.q, "out") % 3, n(x.q, "pso"), n(x.q, "pbb"), n(x.q, "ph")]))) : null, foot));
@@ -950,7 +950,7 @@
   function done(M, i, again, bye) { liveEnd(); use1(9); if (!i.co) imgOf().g++; const r = QC.addResult(sv, M, i.me, i.own, i.co ? i.lg : null); if (i.co) palGift(r, i.pal, r.w === "w"); save(); clearTimeout(dirty); cloudSave(); leave("play"); result(M, i.me, r, again, bye); }
   // 有還沒打完的積分賽就跳出來問,回傳 true;進度不在這台裝置上回傳 false
   function resume() {
-    const d = liveGet(); if (!d && sv.live && sv.ld && sv.ld !== DEV) { say("別的裝置有一場還沒打完", ["要接著打，請回到那台裝置。", "在這裡開新的一場，那一場就算輸。"], [B("那場算輸", () => { close(); forfeit(); if (screen === "home" || screen === "play") go(screen, true); }), B("先不打", close, "go")]); return true; }
+    const d = liveGet(); if (!d && sv.live && sv.ld && sv.ld !== DEV) { say("別的裝置有一場還沒打完", ["要接著打，請回到那台裝置。", "在這裡開新的一場，那一場就算輸。"], [BK("先不打", close, "go"), B("那場算輸", () => { close(); forfeit(); if (screen === "home" || screen === "play") go(screen, true); })]); return true; }
     if (!d) return false; const m = d.m, i = d.i, a = m.sides[i.me], b = m.sides[1 - i.me], id = d.id, ok = f => () => { close(); if (sv.lid !== id || QM.live()) return toast("這場比賽已經結束了"); f(); };
     if (m.over) { done(m, i, i.co ? null : () => solo(true)); return true; }
     say("上一場還沒打完", [rname(i) + `，${m.inn} 局${m.half ? "下" : "上"}`, h("div", { cls: "rsm" }, h("span", {}, a.name), h("b", {}, a.score), h("i", {}, "："), h("b", {}, b.score), h("span", {}, b.name)), h("p", { cls: "note" }, i.co ? "隊友那邊會自己打完，剩下的由你一個人打。" : "從離開的那一球接著打。")], [B("放棄，算輸", ok(() => { forfeit(); if (screen === "home" || screen === "play") go(screen, true); })), B("接著打", ok(() => { ctx = { rank: true, lv: i.lv }; ranked(m, i, { pk: d.pk, again: i.co ? null : () => solo(true) }); }), "go")]); return true;
@@ -974,9 +974,9 @@
   let pracBat = false;
   function askPrac(bat = pracBat) {
     pracBat = bat; const tab = (v, t) => B(t, () => askPrac(v), "sm" + (v === bat ? " on" : ""), { "aria-pressed": String(v === bat) }), box = (...l) => modal(h("div", { cls: "box", style: "width:620px" }, h("div", { cls: "row", style: "margin:0 0 10px;justify-content:flex-start" }, h("h2", { style: "margin:0 8px 0 0" }, "練習"), tab(false, "練習戰"), tab(true, "打擊練習")), ...l));
-    if (!bat) return box(h("p", { cls: "note" }, "選對手的聯盟，不算積分。已經升過的聯盟，打贏可以補收隊徽。"), h("div", { cls: "lgs" }, QC.LEAGUE.map((l, i) => B(l.n, () => { close(); solo(false, i); }, i === QC.leagueOf(sv.pts) ? "go" : ""))), h("div", { cls: "row" }, B("取消", close)));
+    if (!bat) return box(h("p", { cls: "note" }, "選對手的聯盟，不算積分。已經升過的聯盟，打贏可以補收隊徽。"), h("div", { cls: "lgs" }, QC.LEAGUE.map((l, i) => B(l.n, () => { close(); solo(false, i); }, i === QC.leagueOf(sv.pts) ? "go" : ""))), h("div", { cls: "row" }, BK("取消", close)));
     const l = QC.side(sv).bats; let k = 3; const go2 = B("開始練習", () => { close(); practice(k); }, "go"), bs = l.map((b, i) => cardEl(b, 92, () => { k = i; mark(); })), mark = () => bs.forEach((b, i) => { b.classList.toggle("sel", i === k); b.setAttribute("aria-pressed", String(i === k)); }); mark();
-    box(h("p", { cls: "note" }, "選一位打者。電腦會一直投，隨時可以離開；沒有獎勵，也不算成績。"), h("div", { cls: "bpick" }, bs.map((b, i) => h("div", {}, b, h("b", {}, `${i + 1} 棒`)))), h("div", { cls: "row" }, B("取消", close), go2));
+    box(h("p", { cls: "note" }, "選一位打者。電腦會一直投，隨時可以離開；沒有獎勵，也不算成績。"), h("div", { cls: "bpick" }, bs.map((b, i) => h("div", {}, b, h("b", {}, `${i + 1} 棒`)))), h("div", { cls: "row" }, BK("取消", close), go2));
   }
   // ---------- 全壘打大賽:十個出局數內比全壘打數。每週四 09:00 重新開始,每一級的獎每週各送一次,前三名下週打開遊戲時另外送 ----------
   const dyGift = (k, v) => `${k === "e" ? "菁英" : "一般"} ${v} 抽`;
@@ -985,13 +985,13 @@
     const d = QC.derbyOf(sv, QT.now()), l = QC.side(sv).bats, pw = l.map(b => QC.stats(b).pow); let k = pw.indexOf(Math.max(...pw)); const bs = l.map((b, i) => cardEl(b, 74, () => { k = i; mark(); })), mark = () => bs.forEach((b, i) => { b.classList.toggle("sel", i === k); b.setAttribute("aria-pressed", String(i === k)); }); mark();
     modal(h("div", { cls: "box dybox", style: "width:800px" }, h("h2", {}, "全壘打大賽"), h("p", { cls: "note" }, `本週最佳 ${d.hr} 支。${QC.DERBY.outs} 個出局前能打幾支？沒打出全壘打、好球沒揮都算出局。打越多，球越快。`),
       h("div", { cls: "dyp" }, QC.DERBY.prize.map(([n, t, v], i) => h("div", { cls: (t === "e" ? "e" : "") + (d.ok[i] ? " ok" : "") }, h("b", {}, n + " 支"), h("span", {}, d.ok[i] ? "✓ 已拿到" : dyGift(t, v))))), h("p", { cls: "note" }, `每一級每週送一次，每週四 09:00 重置。每週前三名再送菁英 ${QC.DERBY.top.join("、")} 抽。`),
-      h("div", { cls: "bpick" }, bs.map((b, i) => h("div", {}, b, h("b", {}, `力量 ${Math.round(pw[i])}`)))), h("div", { cls: "row" }, B("取消", close), B("排行榜", () => { close(); st = {}; go("rank"); dyTab(); }), d.hr ? B("挑戰朋友", () => shareDerby({ ...d, name: sv.name, team: sv.team, ...best1(d.p) }, askDerby)) : null, B("開始", () => { close(); derby(k); }, "go"))));
+      h("div", { cls: "bpick" }, bs.map((b, i) => h("div", {}, b, h("b", {}, `力量 ${Math.round(pw[i])}`)))), h("div", { cls: "row" }, BK("取消", close), B("排行榜", () => { close(); st = {}; go("rank"); dyTab(); }), d.hr ? B("挑戰朋友", () => shareDerby({ ...d, name: sv.name, team: sv.team, ...best1(d.p) }, askDerby)) : null, B("開始", () => { close(); derby(k); }, "go"))));
   }
   // ---------- 週末限定賽:對手是目前聯盟的球隊,特別規則兩隊都適用。不算積分和成績,前三場勝利有獎 ----------
   function askWk() {
     const w = QC.wkend(QT.now()), n = QC.wkOf(sv, QT.now()).w;
     modal(h("div", { cls: "box dybox", style: "width:600px" }, h("h2", {}, "週末限定賽"), h("p", { cls: "wkr" }, h("b", {}, w.r.n), h("span", {}, w.r.t + "，兩隊都一樣")), h("div", { cls: "dyp", style: "grid-template-columns:repeat(3,1fr)" }, QC.WKP.map(([k, v], i) => h("div", { cls: (k === "e" ? "e" : "") + (n > i ? " ok" : "") }, h("b", {}, `贏 ${i + 1} 場`), h("span", {}, n > i ? "✓ 已拿到" : dyGift(k, v))))), h("p", { cls: "note" }, "每週六 09:00 到週一 09:00 開放，規則每週不同。對手是你目前聯盟的球隊，不算積分，輸了也沒關係。"),
-      h("div", { cls: "row" }, B(w.on ? "取消" : "知道了", close, w.on ? "" : "go"), w.on ? B("開始", () => { close(); wkGo(); }, "go") : null)));
+      h("div", { cls: "row" }, BK(w.on ? "取消" : "知道了", close, w.on ? "" : "go"), w.on ? B("開始", () => { close(); wkGo(); }, "go") : null)));
   }
   function wkGo() {
     const w = QC.wkend(QT.now()); if (!w.on) { go("play", true); return toast("週末限定賽結束了，下週六再來"); } QC.wkOf(sv, QT.now()); const lg = QC.leagueOf(sv.pts), my = QC.ready(QC.squad(sv), R), npc = QC.npcSide(lg, anyFoe(lg), R), me = R() < .5 ? 0 : 1, m = me ? QC.newMatch(npc, my) : QC.newMatch(my, npc); m.wk = w.r.k; ctx = {};
@@ -1003,7 +1003,7 @@
     enter({ match: m, me: 0, lg: 2, bp: 1, derby: 1, onEnd: o => {
       const z = QC.derbyEnd(sv, QT.now(), { ...o, p: cd.p }), d = sv.dy, nx = QC.DERBY.prize.find((q, i) => !d.ok[i]); save(); leave("play"); if (z.best) dyPush(); const sum = k => z.gets.reduce((a, q) => a + (q[1] === k ? q[2] : 0), 0);
       modal(h("div", { cls: "box", style: "width:640px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, h("div", {}, cardEl(cd, 170)), h("div", {}, h("h2", {}, z.best ? "本週新紀錄！" : "全壘打大賽"), h("p", { cls: "dyr" }, h("b", {}, o.hr), " 支全壘打"), h("p", {}, o.far ? `最遠 ${o.far} 公尺` : "這次沒有打出去，再試一次！"),
-        z.gets.length ? h("dl", { cls: "gains" }, [["一般抽卡", sum("g")], ["菁英抽卡", sum("e"), "e"]].filter(q => q[1]).map(([t, n, k]) => h("div", { cls: k || "" }, h("dt", {}, t), h("dd", {}, "+" + n)))) : null, h("p", { cls: "note" }, (z.best ? "" : `本週最佳 ${d.hr} 支。`) + (nx ? `打到 ${nx[0]} 支送${dyGift(nx[1], nx[2])}。` : "這週的獎都拿完了，再來比名次！")), h("div", { cls: "row" }, B("回選單", close), B("再打一次", () => { close(); derby(i); }, o.hr ? "" : "go"), o.hr ? B("挑戰朋友", () => { const old = $("modal").firstChild; shareDerby({ ...o, p: cd.p, l: QC.lvOf(cd), s: QC.starOf(cd), c: cd.c, name: sv.name, team: sv.team }, () => modal(old)); }, "go") : null)))); if (z.gets.length) QM.snd("good");
+        z.gets.length ? h("dl", { cls: "gains" }, [["一般抽卡", sum("g")], ["菁英抽卡", sum("e"), "e"]].filter(q => q[1]).map(([t, n, k]) => h("div", { cls: k || "" }, h("dt", {}, t), h("dd", {}, "+" + n)))) : null, h("p", { cls: "note" }, (z.best ? "" : `本週最佳 ${d.hr} 支。`) + (nx ? `打到 ${nx[0]} 支送${dyGift(nx[1], nx[2])}。` : "這週的獎都拿完了，再來比名次！")), h("div", { cls: "row" }, BK("回選單", close), B("再打一次", () => { close(); derby(i); }, o.hr ? "" : "go"), o.hr ? B("挑戰朋友", () => { const old = $("modal").firstChild; shareDerby({ ...o, p: cd.p, l: QC.lvOf(cd), s: QC.starOf(cd), c: cd.c, name: sv.name, team: sv.team }, () => modal(old)); }, "go") : null)))); if (z.gets.length) QM.snd("good");
     } });
   }
   // 排行榜用 s 排序:全壘打數 × 1000 + 最遠距離。送不上去(沒網路)就留著 up: 0,下次再送
@@ -1034,13 +1034,13 @@
     const tk = k => ((r && r.tk && r.tk[k]) || 0) + (r ? r.qs.reduce((t, x) => t + (x[1] === k ? x[2] : 0), 0) : 0), tiles = !r ? [] : [r.d != null && ["積分", r.d], tk("g") && ["一般抽卡", tk("g")], tk("e") && ["菁英抽卡", tk("e"), "e"], r.xp && ["球隊經驗", r.xp]].filter(Boolean);
     const extra = [r && r.net && ["兩人都登入 Google 才有好友獎勵", "含好友獎勵", "今天的好友獎勵已經拿過"][r.pal], r && r.lv && r.lv.length && `${r.lv.length} 位球員升級`, r && r.back && `${r.back} 位球員休假回來`].filter(Boolean).join("・");
     const bl = (best.p.pos === "P" ? [`${q.pso || 0} 三振`, `${q.er || 0} 失分`] : [`${q.ab || 0} 打數 ${q.h || 0} 安打`, q.hr && `${q.hr} 全壘打`]).filter(Boolean).join("・");
-    const cd = [...a.all].find(c => c.p === best.p.i); modal(h("div", { cls: "box", style: "width:700px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, h("div", {}, cardEl(cd, 170), h("p", { cls: "note", style: "text-align:center;margin-top:6px" }, "本場最佳球員", h("br"), h("b", {}, bl)), extra && r && r.bd ? h("p", { cls: "note", style: "text-align:center;margin-top:6px" }, extra) : null), h("div", {}, h("h2", {}, w ? "贏了！" : a.score < b.score ? "輸了" : "平手", r && r.up ? h("span", { cls: "upmsg" + (r.up < 0 ? " bad" : "") }, (r.up > 0 ? "升上" : "掉到") + QC.LEAGUE[QC.leagueOf(sv.pts)].n) : null), h("table", {}, h("tr", {}, ["", "1", "2", "3", "總分"].map(x => h("th", {}, x))), M.sides.map(row)), tiles.length ? h("dl", { cls: "gains" }, tiles.map(([t, n, k]) => h("div", { cls: k || "" }, h("dt", {}, t), h("dd", {}, (n < 0 ? "" : "+") + n)))) : null, r && r.bd ? bdRow(r.bd) : null, extra && !(r && r.bd) ? h("p", { cls: "note", style: "text-align:center" }, extra) : null, questStrip(r), h("div", { cls: "row" }, B("回選單", () => { close(); if (bye) bye(); }), w && B("分享", () => { const old = $("modal").firstChild; shareBox({ ...inkOf(a.team), top: `${a.name} 贏球了！`, big: `${a.score}：${b.score}`, unit: "勝利", sub: bl, ask: "一起來打棒球！", cards: [cd] }, null, `我在職棒背號王以 ${a.score} 比 ${b.score} 贏球了！一起來玩！`, () => modal(old)); }), again && B("再打一場", () => { close(); again(); }, "go")))));
+    const cd = [...a.all].find(c => c.p === best.p.i); modal(h("div", { cls: "box", style: "width:700px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, h("div", {}, cardEl(cd, 170), h("p", { cls: "note", style: "text-align:center;margin-top:6px" }, "本場最佳球員", h("br"), h("b", {}, bl)), extra && r && r.bd ? h("p", { cls: "note", style: "text-align:center;margin-top:6px" }, extra) : null), h("div", {}, h("h2", {}, w ? "贏了！" : a.score < b.score ? "輸了" : "平手", r && r.up ? h("span", { cls: "upmsg" + (r.up < 0 ? " bad" : "") }, (r.up > 0 ? "升上" : "掉到") + QC.LEAGUE[QC.leagueOf(sv.pts)].n) : null), h("table", {}, h("tr", {}, ["", "1", "2", "3", "總分"].map(x => h("th", {}, x))), M.sides.map(row)), tiles.length ? h("dl", { cls: "gains" }, tiles.map(([t, n, k]) => h("div", { cls: k || "" }, h("dt", {}, t), h("dd", {}, (n < 0 ? "" : "+") + n)))) : null, r && r.bd ? bdRow(r.bd) : null, extra && !(r && r.bd) ? h("p", { cls: "note", style: "text-align:center" }, extra) : null, questStrip(r), h("div", { cls: "row" }, BK("回選單", () => { close(); if (bye) bye(); }), w && B("分享", () => { const old = $("modal").firstChild; shareBox({ ...inkOf(a.team), top: `${a.name} 贏球了！`, big: `${a.score}：${b.score}`, unit: "勝利", sub: bl, ask: "一起來打棒球！", cards: [cd] }, null, `我在職棒背號王以 ${a.score} 比 ${b.score} 贏球了！一起來玩！`, () => modal(old)); }), again && B("再打一場", () => { close(); again(); }, "go")))));
   }
   // 鍵盤對照表。Esc 暫停,再按一次繼續
   const KEYT = [["打擊", [["空白鍵", "巧打"], ["F", "強打"], ["D", "短打"], ["S", "盜壘"], ["C", "強迫取分"]]], ["投球", [["空白鍵", "投球"], ["1–6", "選球種"], ["F", "自動投球"], ["D", "趨前防守"], ["A", "外吊球"], ["Q W E", "牽制一、二、三壘"], ["Z", "故意四壞"], ["X", "換投手，再按數字鍵選人"]]], ["都能用", [["方向鍵", "瞄準"], ["R", "ABS 挑戰"], ["Esc", "暫停、繼續"]]]];
   const keyBox = bp => h("div", { cls: "keys" }, (bp ? [["打擊", [...KEYT[0][1].slice(0, 3), ["1–7", "選球種"]]], ["都能用", [KEYT[2][1][0], KEYT[2][1][2]]]] : KEYT).map(([t, l]) => h("section", {}, h("strong", {}, t), h("dl", {}, l.map(([k, d]) => h("div", {}, h("dt", {}, k.split(" ").map(x => h("kbd", {}, x))), h("dd", {}, d)))))));
   let pzBox = null; $("pz").addEventListener("click", () => { if (ctx.net) return; QM.hold(true); pzBox = say("暫停中", [QM.kb() && !ctx.dy ? keyBox(ctx.bp) : null, h("div", { cls: "vols" }, volBox())].filter(Boolean), B(ctx.bp ? "繼續練習" : "繼續比賽", () => { close(); QM.hold(false); }, "go")); });
-  $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); if (ctx.dy) return say(ctx.dare ? "離開挑戰？" : "離開大賽？", ["現在離開，這次不算成績。", h("div", { cls: "vols" }, volBox())], [B("離開", () => { close(); if (ctx.dare) dareOut(); else leave("play"); }), B("繼續比賽", () => { close(); QM.hold(false); }, "go")]); const net = ctx.net; say("離開比賽？", [ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "按離開會算輸。想先休息的話，直接關掉遊戲就好，下次進來可以接著打。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [B("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); })]); });
+  $("quit").addEventListener("click", () => { if (ctx.bp) { leave("play"); return; } QM.hold(true); if (ctx.dy) return say(ctx.dare ? "離開挑戰？" : "離開大賽？", ["現在離開，這次不算成績。", h("div", { cls: "vols" }, volBox())], [BK("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.dare) dareOut(); else leave("play"); })]); const net = ctx.net; say("離開比賽？", [ctx.co ? "中途離開算你輸，剩下的由隊友打完。" : ctx.rank ? "按離開會算輸。想先休息的話，直接關掉遊戲就好，下次進來可以接著打。" : net ? "離開後連線會中斷。" : "這場比賽不會留下紀錄。", h("div", { cls: "vols" }, volBox())], [BK("繼續比賽", () => { close(); QM.hold(false); }, "go"), B("離開", () => { close(); if (ctx.rank) { forfeit(); } if (net) { net.onclose = null; net.close(); } leave(net && !ctx.co ? "vs" : "play"); })]); });
   function forfeit() { const d = liveGet(); if (d) QC.tire(sv, d.m.sides[d.i.me], d.i.own); const lz = sv.live > 1 ? Math.min(4, sv.live - 2) : QC.leagueOf(sv.pts); liveEnd(); const l = QC.LEAGUE[lz].lose; sv.pts = Math.max(0, sv.pts - l); sv.rec.l++; QC.acRun(sv, false); save(); toast(`中途離開算輸，積分 -${l}`); }
 
   // ---------- 分享 ----------
@@ -1054,7 +1054,7 @@
       if (!navigator.share) return copy(); const a = { title: "職棒背號王", text: text + "\n" + url };
       try { await navigator.share(file && navigator.canShare && navigator.canShare({ files: [file] }) ? { ...a, files: [file] } : { title: a.title, text, url }); } catch (e) { if (e && e.name !== "AbortError") copy(); }   // 有圖時連結寫在文字裡,有些 App 收到圖就不理網址欄
     }, "go", { disabled: true }), keepB = B("存圖片", () => { const a = h("a", { href: src, download: "職棒背號王.png" }); document.body.append(a); a.click(); a.remove(); }, "", { disabled: true });
-    const root = modal(h("div", { cls: "box shbox" }, img, h("div", {}, h("h2", {}, x ? x.t : d ? "挑戰朋友" : "分享給朋友"), h("p", {}, x ? x.p : d ? "朋友點連結就能直接打，用同一位球員跟你比全壘打數。" : "圖片上有 QR 碼，朋友掃描就能玩。"), msg, box2, h("div", { cls: "row" }, go1, B("複製連結", copy), keepB, B("關閉", end)))));
+    const root = modal(h("div", { cls: "box shbox" }, img, h("div", {}, h("h2", {}, x ? x.t : d ? "挑戰朋友" : "分享給朋友"), h("p", {}, x ? x.p : d ? "朋友點連結就能直接打，用同一位球員跟你比全壘打數。" : "圖片上有 QR 碼，朋友掃描就能玩。"), msg, box2, h("div", { cls: "row" }, BK("關閉", end), go1, B("複製連結", copy), keepB))));
     if (!navigator.share) { go1.hidden = true; }
     (async () => {
       try { await limit(document.fonts.load("900 40px Huninn", QSH.words(o) + o.cards.map(c => P(c).tag).join("")), 3000); } catch (_) {}
@@ -1096,7 +1096,7 @@
   }
   async function foeList() {
     const T = QC.IMGWK.top, list = h("div", { cls: "vsl", tabindex: 0 }, h("p", { cls: "note" }, "讀取對手中…")), row = (t, x) => h("p", {}, h("b", {}, t), h("span", {}, x));
-    modal(h("div", { cls: "box vsbox" }, h("h2", {}, "指定對戰"), h("div", { cls: "vsi" }, row("目標", "打贏其他玩家領軍的戰隊。電腦會照那位玩家的打法出賽，不影響積分。"), row("獎勵", `你的戰隊也會被別人挑戰，每週一 09:00 比勝率：第 1 名送菁英 ${T[0]} 抽，第 2～${T.length} 名送菁英 ${T[1]} 抽。`)), list, h("div", { cls: "row" }, B("我的戰隊", () => imgMine(foeList)), B("關閉", close, "go"))));
+    modal(h("div", { cls: "box vsbox" }, h("h2", {}, "指定對戰"), h("div", { cls: "vsi" }, row("目標", "打贏其他玩家領軍的戰隊。電腦會照那位玩家的打法出賽，不影響積分。"), row("獎勵", `你的戰隊也會被別人挑戰，每週一 09:00 比勝率：第 1 名送菁英 ${T[0]} 抽，第 2～${T.length} 名送菁英 ${T[1]} 抽。`)), list, h("div", { cls: "row" }, BK("關閉", close, "go"), B("我的戰隊", () => imgMine(foeList)))));
     try { const l = (await imgFoes()).slice().sort((a, b) => Math.abs(a.pts - sv.pts) - Math.abs(b.pts - sv.pts)); if (!list.isConnected) return;
       list.replaceChildren(l.length ? h("table", {}, h("tr", {}, ["玩家", "球隊", "聯盟", "積分", ""].map(t => h("th", {}, t))), l.map(g => h("tr", {}, h("td", {}, h("b", {}, g.name)), h("td", {}, QC.TEAMS[g.team].n), h("td", {}, lgN(QC.leagueOf(g.pts))), h("td", {}, g.pts), h("td", {}, B("挑戰", () => imgAsk(g.uid, foeList), "sm", { "aria-label": `挑戰 ${g.name} 的戰隊` }))))) : h("p", { cls: "note" }, "現在還沒有可以挑戰的戰隊，晚點再來看看。"));
     } catch (_) { if (list.isConnected) list.replaceChildren(h("p", { cls: "note" }, "對手名單連不上，請稍後再試。")); }
@@ -1104,8 +1104,8 @@
   async function imgAsk(uid, back) {
     const x = fbx(); if (!sv) return toast("先建立球隊才能挑戰"); if (x && x.uid === uid) return imgMine(back); if (!x) return toast("連不上雲端，請稍後再試"); let g = null; toast("讀取戰隊中…");
     try { g = await imgLoad(uid); } catch (_) { return toast("連不上雲端，請稍後再試"); } if (QM.live()) return;
-    if (!g) return say("戰隊還沒成軍", `這位玩家打電腦還不到 ${QC.IMG.min} 場，還不能挑戰。`, [back ? B("返回", back) : null, B("好", close, "go")].filter(Boolean));
-    const lg = QC.leagueOf(g.pts), wk = await imgWkCan(g).catch(() => ""); if (QM.live()) return; say(`挑戰 ${g.name} 的戰隊`, [`${QC.LEAGUE[lg].n}・${g.pts} 分・累積 ${g.img.g} 場`, "電腦會照這位玩家平常的打法出賽：", h("ul", { cls: "note" }, imgSay(g.img).map(t => h("li", {}, t))), h("p", { cls: "note" }, "只算挑戰戰績，不影響積分和球員體力。" + (wk === true ? "這場會算進戰隊的每週排名。" : wk || ""))], [B(back ? "返回" : "先不要", back || close), B("開始挑戰", () => { close(); imgGo(g); }, "go")]);
+    if (!g) return say("戰隊還沒成軍", `這位玩家打電腦還不到 ${QC.IMG.min} 場，還不能挑戰。`, [back ? BK("返回", back, "go") : B("好", close, "go")]);
+    const lg = QC.leagueOf(g.pts), wk = await imgWkCan(g).catch(() => ""); if (QM.live()) return; say(`挑戰 ${g.name} 的戰隊`, [`${QC.LEAGUE[lg].n}・${g.pts} 分・累積 ${g.img.g} 場`, "電腦會照這位玩家平常的打法出賽：", h("ul", { cls: "note" }, imgSay(g.img).map(t => h("li", {}, t))), h("p", { cls: "note" }, "只算挑戰戰績，不影響積分和球員體力。" + (wk === true ? "這場會算進戰隊的每週排名。" : wk || ""))], [BK(back ? "返回" : "先不要", back || close), B("開始挑戰", () => { close(); imgGo(g); }, "go")]);
   }
   function imgGo(g) {
     const my = QC.ready(QC.squad(sv), R), op = QC.ready({ ...JSON.parse(JSON.stringify(g.side)), name: (g.name + "戰隊").slice(0, 10) }, R), me = R() < .5 ? 0 : 1, lg = QC.leagueOf(g.pts), m = me ? QC.newMatch(op, my) : QC.newMatch(my, op); ctx = {};
@@ -1143,7 +1143,7 @@
   async function imgNews() { if (!sv || !QC.imgReady(sv.img) || !fbx()) return; try { const l = await imgVsList(), n = l.reduce((a, z) => a + z.w + z.l + z.d, 0); if (n > (sv.imgSeen || 0)) toast(`你的戰隊被挑戰了 ${n - (sv.imgSeen || 0)} 場，到「指定對戰 → 我的戰隊」看結果`); } catch (_) {} }
   async function imgMine(back) {
     const o = imgOf(), ok = QC.imgReady(o), x = fbx(), list = h("div", {}, ok ? h("p", { cls: "note" }, "讀取挑戰紀錄中…") : null), share = () => shareBox({ ...inkOf(sv.team), top: `${sv.name} 的戰隊`, big: String(o.g), unit: "場的實戰", sub: "照我平常的打法", ask: "來挑戰我的戰隊！", cards: QC.side(sv).bats.slice(2, 5) }, null, `我在職棒背號王的戰隊，會照我平常的打法出賽。來挑戰看看！`, () => imgMine(back), { url: QSH.imLink(x.uid), t: "分享我的戰隊", p: "朋友點連結就能跟你的戰隊打一場。" });
-    say("我的戰隊", [ok ? `已經累積 ${o.g} 場，其他玩家和拿到連結的朋友都能挑戰。` : `再打 ${QC.IMG.min - o.g} 場積分賽或練習戰就成軍，可以讓別人挑戰（目前 ${o.g}/${QC.IMG.min} 場）。`, "別人挑戰時，電腦會照你平常的打法出賽，打越多越像你。", h("ul", { cls: "note" }, imgSay(o).map(t => h("li", {}, t))), list], [back ? B("返回", back) : null, ok && x ? B("分享挑戰連結", share) : null, B("好", close, "go")].filter(Boolean));
+    say("我的戰隊", [ok ? `已經累積 ${o.g} 場，其他玩家和拿到連結的朋友都能挑戰。` : `再打 ${QC.IMG.min - o.g} 場積分賽或練習戰就成軍，可以讓別人挑戰（目前 ${o.g}/${QC.IMG.min} 場）。`, "別人挑戰時，電腦會照你平常的打法出賽，打越多越像你。", h("ul", { cls: "note" }, imgSay(o).map(t => h("li", {}, t))), list], [BK(back ? "返回" : "關閉", back || close, "go"), ok && x ? B("分享挑戰連結", share) : null].filter(Boolean));
     if (!ok || !x) return; try { const l = await imgVsList(); if (!list.isConnected) return; const t = l.reduce((a, z) => ({ w: a.w + z.w, l: a.l + z.l, d: a.d + z.d }), { w: 0, l: 0, d: 0 }), n = t.w + t.l + t.d; sv.imgSeen = n; save();
       const wd = await limit(x.F.getDoc(wkG(x, QC.imgWeek(QT.now()), x.uid)), 6000).catch(() => null), w = wd && wd.exists() ? wd.data() : { w: 0, l: 0, d: 0, n: 0 }, need = QC.IMGWK.min - (w.n | 0); if (!list.isConnected) return;
       list.replaceChildren(h("p", {}, `這週排名：被挑戰 ${w.n | 0} 場，${w.w | 0} 勝 ${w.l | 0} 敗 ${w.d | 0} 和。` + (need > 0 ? `再被挑戰 ${need} 場就能排名次。` : `勝率 ${Math.round(w.w / w.n * 100)}%。`)), h("p", { cls: "note" }, `每週一 09:00 結算，戰隊勝率第 1 名送菁英 ${QC.IMGWK.top[0]} 抽，第 2～5 名送菁英 ${QC.IMGWK.top[1]} 抽。同一位挑戰者每天只算一場。`), n ? h("p", {}, `全部被挑戰 ${n} 場：${t.w} 勝 ${t.l} 敗 ${t.d} 和`) : h("p", { cls: "note" }, "還沒有人挑戰你的戰隊。"), n ? h("table", {}, h("tr", {}, ["挑戰者", "你勝", "你敗", "和"].map(z => h("th", {}, z))), l.slice(0, 8).map(z => h("tr", {}, [z.name, z.w, z.l, z.d].map(v => h("td", {}, v))))) : null); } catch (_) { if (list.isConnected) list.replaceChildren(h("p", { cls: "note" }, "挑戰紀錄連不上，等一下再看。")); }
@@ -1151,7 +1151,7 @@
   // 戰隊挑戰的連結:等登入、球隊和其他視窗都好了才問
   function imWait(n = 0) { if (!imWant) return; if (sv && fbx() && !locked() && !away && $("modal").hidden && !QM.live()) { const u = imWant; imWant = null; imgAsk(u); } else if (n < 600) setTimeout(() => imWait(n + 1), 500); }
   function dareBox(d) {
-    const cd = { p: d.p, l: d.l, s: d.s, c: d.c }; modal(h("div", { cls: "box", style: "width:640px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, cardEl(cd, 170), h("div", {}, h("h2", {}, `${d.name} 向你挑戰！`), h("p", { cls: "dyr" }, h("b", {}, d.hr), " 支全壘打"), h("p", {}, `最遠 ${d.far} 公尺`), h("p", { cls: "note" }, `用同一位球員，${QC.DERBY.outs} 個出局前能打幾支？沒打出全壘打、好球沒揮都算出局。`), h("div", { cls: "row" }, B("先不要", close), B("接受挑戰", () => { close(); dareGo(d); }, "go")))));
+    const cd = { p: d.p, l: d.l, s: d.s, c: d.c }; modal(h("div", { cls: "box", style: "width:640px;display:grid;grid-template-columns:170px 1fr;gap:22px" }, cardEl(cd, 170), h("div", {}, h("h2", {}, `${d.name} 向你挑戰！`), h("p", { cls: "dyr" }, h("b", {}, d.hr), " 支全壘打"), h("p", {}, `最遠 ${d.far} 公尺`), h("p", { cls: "note" }, `用同一位球員，${QC.DERBY.outs} 個出局前能打幾支？沒打出全壘打、好球沒揮都算出局。`), h("div", { cls: "row" }, BK("先不要", close), B("接受挑戰", () => { close(); dareGo(d); }, "go")))));
   }
   const dareOut = () => { leave(sv ? "play" : "pick"); if (!sv) cloudLoad(); };   // 打的時候才連上雲端的老玩家,打完再讀一次存檔
   function dareGo(d) {
@@ -1159,7 +1159,7 @@
     enter({ match: QC.newMatch(my, QC.npcSide(2, t, R, 1)), me: 0, lg: 2, bp: 1, derby: 1, goal: d.hr, onEnd: o => {
       const z = o.hr ? QSH.beat(o, d) : -1; dareOut(); const who = (n, x, w) => h("div", { cls: w ? "win" : "" }, h("span", {}, n), h("b", {}, x.hr), h("small", {}, x.far ? `最遠 ${x.far} 公尺` : "–")), me = { ...o, ...cd, name: sv ? sv.name : "朋友", team: d.team };
       const show = () => { modal(h("div", { cls: "box dabox" }, h("h2", {}, z > 0 ? `你贏過 ${d.name} 了！` : z ? `輸給 ${d.name} 了` : "平手！"), h("div", { cls: "davs" }, who("你", o, z > 0), h("i", {}, "："), who(d.name, d, z < 0)), h("p", { cls: "note" }, sv ? "挑戰賽用的是對方的球員，不算每週成績。" : `建立自己的球隊，每天都能免費抽球員，一起比每週排名。`),
-        h("div", { cls: "row" }, B(sv ? "回選單" : "先不要", close), B("再挑戰一次", () => { close(); dareGo(d); }, sv && z <= 0 ? "go" : ""), o.hr ? B(z > 0 ? "回敬對方" : "分享成績", () => shareDerby(me, show), sv && z > 0 ? "go" : "") : null, sv ? null : B("建立我的球隊", close, "go")))); }; show(); if (z > 0) QM.snd("good");
+        h("div", { cls: "row" }, BK(sv ? "回選單" : "先不要", close), B("再挑戰一次", () => { close(); dareGo(d); }, sv && z <= 0 ? "go" : ""), o.hr ? B(z > 0 ? "回敬對方" : "分享成績", () => shareDerby(me, show), sv && z > 0 ? "go" : "") : null, sv ? null : B("建立我的球隊", close, "go")))); }; show(); if (z > 0) QM.snd("good");
     } });
   }
   // 等其他視窗(接著打、賽季結算、登入)都關掉才跳出來
@@ -1182,7 +1182,7 @@
       h("div", { cls: "panel", style: "display:grid;grid-template-columns:auto 1fr;gap:22px" }, h("div", { cls: "pad" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0"].map(key)), h("div", { cls: "side", style: "align-items:flex-start" }, h("h2", {}, "輸入編號"), h("div", { cls: "code" }, st.code.padEnd(3, "–")), st.msg && st.who === "join" ? h("p", { cls: st.bad ? "bad" : "" }, st.msg) : h("p", {}, "輸入朋友給你的三碼編號。"), B("加入", () => lineOk() && join(), "go", { disabled: st.code.length !== 3 || st.busy }))), palBar(co))];
   }
   // 先發沒排好就不能連線:按下去要說原因,不能只是按鈕變灰
-  const lineOk = () => { const e = QC.lineError(sv); if (e) say("還不能連線", [e + "。", "把先發名單補滿就能開打。"], [B("先不要", close), B("去排名單", () => { close(); go("team"); }, "go")]); return !e; };
+  const lineOk = () => { const e = QC.lineError(sv); if (e) say("還不能連線", [e + "。", "把先發名單補滿就能開打。"], [BK("先不要", close), B("去排名單", () => { close(); go("team"); }, "go")]); return !e; };
   const netVia = () => { const x = fbx(); return x && { fs: x.F, db: x.db, uid: x.uid }; };   // 遊戲已經連上雲端就用同一條連線
   const vsSet = o => { Object.assign(st, o); if (inLob()) go(screen, true); };
   function netGo(kind, fn) { leaveNet(); const g = gen; vsSet({ who: kind, busy: true, bad: false, msg: kind === "host" ? "正在建立房間…" : "正在加入…" }); import("./duel/net.js?v=20270101").then(N => { if (g === gen) netCancel = fn(N, { open: c => { if (g === gen) hello(c); else c.close(); }, fail: k => { if (g === gen) { netCancel = null; vsSet({ busy: false, room: null, bad: true, msg: NERR[k] || NERR.err }); } } }); }).catch(() => { if (g === gen) vsSet({ busy: false, bad: true, msg: NERR.nofb }); }); }
@@ -1289,7 +1289,7 @@
   }
   function watch(r) {                                                // 看別人的隊伍
     const raw = jparse(r.line), d = QC.cleanSide(raw); if (!d) return toast("這位玩家的隊伍資料讀不到"); const born = (r.id === st.uid && bornOf(fbx())) || raw.born; const all = [...d.bats, { ...d.sp, pos: "SP" }, { ...d.rp, pos: "RP" }].map(c => ({ ...c, c: null })), cnt = QC.TEAMS.map((_, i) => QC.mates(all, i)), t = cnt.indexOf(Math.max(...cnt));
-    modal(h("div", { cls: "box", style: "width:820px" }, h("div", { cls: "wh" }, h("h2", {}, String(r.name).slice(0, 8) + " 的隊伍"), h("span", { cls: "born" + (bornSay(born) === "尚無資料" ? " no" : "") }, "加入時間：", h("b", {}, bornSay(born)))), h("p", {}, `${+r.pts || 0} 分，${r.w | 0} 勝 ${r.l | 0} 敗，打擊率 ${QC.fmtAvg(+r.avg || 0)}，全壘打 ${r.hr | 0}，盜壘 ${r.sb | 0}。${QC.TEAMS[t].n} ${cnt[t]} 人，能力 +${((QC.synergy(cnt[t]) - 1) * 100).toFixed(1)}%`), h("div", { cls: "cards lvc tm", style: "grid-template-columns:repeat(6,104px);margin-top:12px;gap:10px" }, all.map((c, i) => cardEl(c, 104, () => { cardBox(c); $("modal").querySelector(".go").addEventListener("click", () => watch(r)); }, { at: SHORT[c.pos].slice(0, 2), tag: i < 9 ? i + 1 + " 棒" : "" }))), h("div", { cls: "row" }, B("關閉", close, r.id === st.uid ? "go" : ""), r.id === st.uid ? B("我的戰隊", () => imgMine(() => watch(r))) : B("指定對戰", () => imgAsk(r.id, () => watch(r)), "go"))));
+    modal(h("div", { cls: "box", style: "width:820px" }, h("div", { cls: "wh" }, h("h2", {}, String(r.name).slice(0, 8) + " 的隊伍"), h("span", { cls: "born" + (bornSay(born) === "尚無資料" ? " no" : "") }, "加入時間：", h("b", {}, bornSay(born)))), h("p", {}, `${+r.pts || 0} 分，${r.w | 0} 勝 ${r.l | 0} 敗，打擊率 ${QC.fmtAvg(+r.avg || 0)}，全壘打 ${r.hr | 0}，盜壘 ${r.sb | 0}。${QC.TEAMS[t].n} ${cnt[t]} 人，能力 +${((QC.synergy(cnt[t]) - 1) * 100).toFixed(1)}%`), h("div", { cls: "cards lvc tm", style: "grid-template-columns:repeat(6,104px);margin-top:12px;gap:10px" }, all.map((c, i) => cardEl(c, 104, () => { cardBox(c); $("modal").querySelector(".go").addEventListener("click", () => watch(r)); }, { at: SHORT[c.pos].slice(0, 2), tag: i < 9 ? i + 1 + " 棒" : "" }))), h("div", { cls: "row" }, BK("關閉", close, r.id === st.uid ? "go" : ""), r.id === st.uid ? B("我的戰隊", () => imgMine(() => watch(r))) : B("指定對戰", () => imgAsk(r.id, () => watch(r)), "go"))));
   }
 
   // 系統還是直向時(多半開著直向鎖定),只有遊戲畫面自己轉橫,回主畫面之類的系統手勢還在短邊,網頁改不了。
