@@ -254,7 +254,7 @@ const QM = (() => {
   function sub(p) { if (!canSub()) return; seal(); QC.subPitcher(M, S.me, p); p = M.sides[S.me].rp.p; if (S.net) tx({ t: "sub", p }); coTx({ t: "sub", p }); snd("tap"); newPitch(); }
   function askSub() { if (!canSub()) return; S.ask = !S.ask; S.cur.mt = now(); snd("tap"); ui(); }
   function armList() {                                               // 換投名單:一列一位,顯示上場時的能力
-    const el = (t, cls, s) => { const e = document.createElement(t); if (cls) e.className = cls; if (s != null) e.textContent = s; return e; }, hd = el("div", "msh"), x = cap(btn("取消", "mt", askSub), "X"); hd.append(x, el("b", "", "換誰上場？"), el("span", "", `上場時體力 ${QC.RP_EN}，一場只能換一次`));
+    const el = (t, cls, s) => { const e = document.createElement(t); if (cls) e.className = cls; if (s != null) e.textContent = s; return e; }, hd = el("div", "msh"), x = cap(btn("取消", "mt bk", askSub), "X"); hd.append(x, el("b", "", "換誰上場？"), el("span", "", `上場時體力 ${QC.RP_EN}，一場只能換一次`));
     const rows = QC.arms(M, S.me).map((cd, i) => { const p = QC.P(cd), o = QC.armOf(M, S.me, cd), b = cap(btn("", "msr", () => sub(cd.p)), String(i + 1)); b.style.borderLeftColor = QB.TEAM[QC.TEAMS[p.t].k].main; b.append(el("b", "", p.name), el("span", "", (p.hand[0] === "L" ? "左投" : "右投") + (i ? "" : "・後援")), el("span", "", "球速 " + Math.round(o.vel)), el("span", "", "準確 " + Math.round(o.ctl)), el("span", "", "體力 " + Math.round(o.sta)), el("span", "c" + cd.c, "狀態" + QC.COND[cd.c].n)); return b; });
     S.u.arms.replaceChildren(hd, ...rows);
   }

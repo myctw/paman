@@ -29,6 +29,8 @@ button:disabled { opacity: .45; cursor: default; }
 .top .sp { flex: 1; }
 .top .b { background: #fff; min-height: 54px; padding: 6px 18px; font-size: 20px; font-weight: 700; border-radius: 14px; white-space: nowrap; }
 .top .b.on { background: var(--gold); color: var(--ink); }
+/* 返回、取消、關閉是紅色;紅色球隊的主要按鈕在視窗裡改金色,才分得出來 */
+.b.bk, .top .b.bk, .msh .mt.bk { background: #d8372f; color: #fff; } .redt .box .b.go:not(.bk) { background: var(--gold); color: var(--ink); }
 .top .sp ~ .b { padding: 6px 11px; }
 .tk { font-size: 17px; white-space: nowrap; }
 .tk b { font-size: 20px; color: var(--gold); margin-left: 4px; }
@@ -137,7 +139,7 @@ input { border: 3px solid var(--ink); border-radius: 14px; min-height: 48px; pad
 .panel { background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 14px 16px; }
 .note { font-size: 16px; color: var(--mute); }
 .bad { color: #c02a22; font-weight: 700; }
-.b.del { color: #c02a22; }
+.b.del { background: var(--ink); color: #fff; }
 
 /* 出戰、選秀會 */
 .lad { display: flex; gap: 8px; }
@@ -183,7 +185,6 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .wh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; } .wh h2 { margin: 0; }
 .born { flex: none; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 4px 14px; font-size: 18px; white-space: nowrap; } .born b { font-size: 22px; } .born.no { background: var(--card); color: var(--mute); border-color: var(--line); } .born.no b { font-size: 18px; }
 .box .row { margin-top: 14px; justify-content: center; }
-.box .row > .bk { margin-right: auto; }   /* 返回、取消、關閉固定在左邊 */
 .stat { display: grid; grid-template-columns: 82px 1fr 36px; gap: 8px; align-items: center; font-size: 17px; margin: 5px 0; }
 .stat i { height: 13px; border-radius: 7px; background: #eadfc6; overflow: hidden; } .stat i::before { content: ""; display: block; height: 100%; width: var(--v); background: var(--tm); border-radius: 7px; }
 .stat b { text-align: right; }
@@ -224,7 +225,7 @@ td .lk { border: 0; background: none; padding: 2px 0; font-size: 18px; text-deco
 .mtip:empty { display: none; }
 .mtop { position: absolute; right: calc(12px + var(--r, 0px)); top: 10px; display: flex; gap: 8px; }
 #quit { position: absolute; left: calc(12px + var(--l, 0px)); top: 10px; width: 80px; }   /* 右邊接記分板(qball-match.js 的 hud,從 100 開始) */
-#quit, #pz { border: 0; border-radius: 12px; background: var(--ink); color: #fff; min-height: 44px; padding: 0 18px; } #quit { padding: 0; }
+#quit, #pz { border: 0; border-radius: 12px; background: var(--ink); color: #fff; min-height: 44px; padding: 0 18px; } #quit { padding: 0; background: #d8372f; border: 3px solid var(--ink); }
 @media (prefers-reduced-motion: reduce) { .ssr::before, .flip, .reveal.best::before, .slot::after, .slot.pop { animation: none !important; } }
 .nag { flex: none; display: flex; background: #fff; border: 3px solid var(--ink); border-radius: 15px; overflow: hidden; }
 .nag[hidden] { display: none; }
