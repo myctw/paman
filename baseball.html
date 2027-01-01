@@ -2,7 +2,7 @@
 <html lang="zh-Hant" data-i18n-title="bb.title" data-i18n-desc="bb.desc">
 <head>
 <meta charset="utf-8">
-<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' 'sha256-R+5/5/2mbumMuYSX1LrZ5RYWZK0kEW58zGVs2EGIwZg=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/ https://pieshare-d36ef-default-rtdb.asia-southeast1.firebasedatabase.app; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- csp(由 scripts/csp.js 產生) --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFWsPwc64BkWQBqh51A4FMytlQLybMADumWC/qk5mHM=' 'sha256-+Hp9xRPaiagVo4dfo2x6KDr7pUfXSpNWKUmk1pMCNwg=' https://static.cloudflareinsights.com https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://www.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://ipapi.co https://get.geojs.io https://*.googleapis.com https://www.google.com/recaptcha/ https://pieshare-d36ef-default-rtdb.asia-southeast1.firebasedatabase.app; frame-src https://pieshare-d36ef.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=20261221"></script>
 <script src="i18n/common.js?v=20261230"></script>
@@ -2566,7 +2566,7 @@ document.addEventListener("selectionchange", () => { if (document.activeElement 
 // ---------- 連線對戰 ----------
 // 投手那一邊決定這一球(球種、位置)傳給打者;打者那一邊判定揮棒、算出結果,再把整個狀態傳回投手。
 // 兩邊都照同樣的狀態換打者、換局,所以畫面一致。連線用動物射擊對決同一套(duel/net.js):WebRTC 直接連線、Firestore 只交換一次連線資訊
-const NET_V = "20261226", ROOM_MS = 5 * 60 * 1000;
+const NET_V = "20270101", ROOM_MS = 5 * 60 * 1000;
 let netP = null;
 function netMods() {
   if (!netP) netP = Promise.all([import("./duel/net.js?v=" + NET_V), import("./duel/qr.js?v=" + NET_V)]).catch(e => { netP = null; throw e; });
