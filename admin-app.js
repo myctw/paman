@@ -18,7 +18,7 @@ function diff(a, b, ok) { if (!ok || !b) return h("span", { class: "df" }, "–"
 const tile = (t, v, ...sub) => h("div", { class: "tile" }, h("span", {}, t), h("b", {}, v), h("small", {}, ...sub));
 
 // ---------- 圖 ----------
-const tip = $("tip"); function showTip(x, y, ...k) { tip.replaceChildren(...k); tip.hidden = false; const w = tip.offsetWidth, r = document.documentElement.clientWidth; tip.style.left = Math.max(8, Math.min(r - w - 8, x - w / 2)) + "px"; tip.style.top = (y - tip.offsetHeight - 14 < 8 ? y + 18 : y - tip.offsetHeight - 14) + "px"; }
+const tip = $("tip"); function showTip(x, y, ...k) { tip.replaceChildren(...k.filter(Boolean)); tip.hidden = false; const w = tip.offsetWidth, r = document.documentElement.clientWidth; tip.style.left = Math.max(8, Math.min(r - w - 8, x - w / 2)) + "px"; tip.style.top = (y - tip.offsetHeight - 14 < 8 ? y + 18 : y - tip.offsetHeight - 14) + "px"; }
 const hideTip = () => { tip.hidden = true; }; addEventListener("scroll", hideTip, { passive: true });
 const nice = m => { if (m <= 4) return 4; const p = 10 ** Math.floor(Math.log10(m / 4)), s = [1, 2, 2.5, 5, 10].find(x => x * p * 4 >= m && x * p % 1 === 0) * p; return s * 4; };
 function line(box, days, sers) {
@@ -45,6 +45,7 @@ function draw() {
   document.querySelectorAll("#span button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.n) === span)));
   $("since").textContent = f > a ? `從 ${date(f)} 開始統計，之前沒有資料。` : ""; line($("chart"), days, [{ n: "瀏覽次數", v: V }, { n: "裝置數", v: U }]);
   $("dayT").replaceChildren(...days.map((d, i) => h("tr", {}, h("th", { scope: "row" }, `${date(d)}（${week(d)}）`), h("td", {}, num(V[i])), h("td", {}, num(U[i])))).reverse());
+  keep();
   const P = Object.entries(PAGES).map(([p, t]) => ({ p, t, v: sum(a, now, "v", p), u: sum(a, now, "u", p), s: sum(a, now, "t", p), o: sum(pa, pb, "v", p) })).sort((x, y) => y.v - x.v), mx = Math.max(1, P[0].v);
   $("pages").replaceChildren(...P.map(q => h("tr", { class: q.v ? "" : "zero" }, h("th", { scope: "row" }, h("a", { href: (q.p === "guide" ? "qball-guide" : q.p) + ".html", target: "_blank", rel: "noopener" }, q.t), h("i", { "aria-hidden": "true" }, h("em", { style: `width:${q.v / mx * 100}%` }))), h("td", {}, num(q.v)), h("td", { class: "wide" }, num(q.u)), h("td", {}, dur(q.v ? q.s / q.v : 0)), h("td", {}, diff(q.v, q.o, ok)))));
   $("feats").replaceChildren(...P.filter(q => EV[q.p]).map(q => h("section", { class: "ft" }, h("h3", {}, q.t, h("small", {}, `${num(q.v)} 次瀏覽`)), bars(EV[q.p].map((t, i) => [t, sum(a, now, "e", q.p + "_" + String(i + 1).padStart(2, "0"))]).sort((x, y) => y[1] - x[1])))));
@@ -52,6 +53,17 @@ function draw() {
   $("hours").replaceChildren(...H.map((q, i) => { const t = `${i}:00 到 ${i + 1}:00`, e = h("button", { type: "button", "aria-label": `${t}，${num(q)} 次` }, h("em", { style: `height:${q / hm * 100}%` }), h("small", {}, i % 6 ? "" : `${i} 時`)), on = () => { const r = e.getBoundingClientRect(); showTip(r.left + r.width / 2, r.top, h("b", {}, t), h("span", {}, "瀏覽 ", h("strong", {}, num(q)))); }; ["pointerenter", "focus", "click"].forEach(k => e.addEventListener(k, on)); ["pointerleave", "blur"].forEach(k => e.addEventListener(k, hideTip)); return e; }));
   const x = l => { const q = l.map(([k, t]) => [t, sum(a, now, "x", k)]), all = q.reduce((s, r) => s + r[1], 0); return bars(q.sort((r, s) => s[1] - r[1]), all); };
   $("ref").replaceChildren(x([["direct", "直接打開或書籤"], ["google", "Google 搜尋"], ["search", "其他搜尋引擎"], ["social", "Threads、FB、IG"], ["line", "LINE"], ["ai", "AI 助理"], ["other", "其他網站"]])); $("dev").replaceChildren(x([["phone", "手機、平板"], ["desk", "電腦"]]));
+}
+
+// 職棒背號王新玩家留存:一列是同一天加入的人,往右是第幾天回來。只加總滿一整天的格子,今天還沒過完的另外標
+const RB = 30; function keep() {
+  const { RET, RETN } = window.USAGE, now = dayNo(Date.now()), N = (d, n) => at(d + n, "e", "qball_" + (RET + n)), ks = Object.keys(data).filter(k => Object.keys(data[k].e || {}).some(q => q >= "qball_" + RET && q <= "qball_" + (RET + RETN))).map(k => Number(k.slice(1))), f = ks.length ? Math.min(...ks) : 0, pct = (a, b) => Math.round(a / b * 100) + "%";
+  $("keep").hidden = !f; $("keepNo").hidden = !!f; if (!f) return; const a = Math.max(f, now - RB + 1), L = Array.from({ length: now - a + 1 }, (_, i) => now - i), cols = Array.from({ length: RETN }, (_, i) => i + 1);
+  const avg = n => { const l = L.filter(d => d + n < now && N(d, 0)), b = l.reduce((t, d) => t + N(d, 0), 0), r = l.reduce((t, d) => t + N(d, n), 0); return { b, r }; }, card = (t, n) => { const { b, r } = avg(n); return tile(t, b ? pct(r, b) : "–", b ? `${num(b)} 人中的 ${num(r)} 人` : "天數還不夠"); };
+  $("keepSum").replaceChildren(tile("新玩家", num(L.reduce((t, d) => t + N(d, 0), 0)), a > f ? `最近 ${RB} 天` : `從 ${date(f)} 到今天`), card("隔天回來", 1), card("第 3 天回來", 3), card("第 7 天回來", 7));
+  const cell = (d, n) => { const b = N(d, 0), r = N(d, n), t = d + n; if (t > now || !b) return h("td", { class: "zero" }, t > now ? "" : "–"); const on = e => { const q = e.currentTarget.getBoundingClientRect(); showTip(q.left + q.width / 2, q.top, h("b", {}, `${date(d)} 加入，第 ${n} 天（${date(t)}）`), h("span", {}, `${num(b)} 人裡有 ${num(r)} 人回來`), t === now ? h("span", {}, "今天還沒過完") : null); };
+    return h("td", { class: "kc" + (t === now ? " now" : ""), tabindex: "0", style: `--p:${Math.round(Math.min(1, r / b) * 55)}%`, "aria-label": `第 ${n} 天 ${pct(r, b)}，${r} 人${t === now ? "，今天還沒過完" : ""}`, onpointerenter: on, onfocus: on, onclick: on, onpointerleave: hideTip, onblur: hideTip }, pct(r, b)); };
+  const all = cols.map(avg); $("keepT").replaceChildren(h("tr", { class: "all" }, h("th", { scope: "row" }, "平均"), h("td", {}, ""), ...all.map(({ b, r }) => h("td", {}, b ? pct(r, b) : "–"))), ...L.map(d => h("tr", {}, h("th", { scope: "row" }, date(d), h("span", { class: "wide" }, `（${week(d)}）`)), h("td", {}, num(N(d, 0))), ...cols.map(n => cell(d, n)))));
 }
 const view = k => ["wait", "in", "no", "board"].forEach(i => { $(i).hidden = i !== k; });
 

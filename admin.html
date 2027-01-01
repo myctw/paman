@@ -36,12 +36,13 @@ button.b{min-height:44px;padding:6px 16px;border:2px solid var(--line);border-ra
 #since{margin:6px 0 0;color:var(--soft);font-size:.85rem}#since:empty{display:none}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:9px 8px;border-top:1px solid var(--track);text-align:right;white-space:nowrap}thead th{border:0;color:var(--soft);font-size:.82rem;font-weight:400}th:first-child{text-align:left}tbody th{font-weight:500;width:46%}tbody th a{color:inherit}
 tbody th i,.bars i{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}tbody th i{margin-top:5px}em{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--s1)}.zero{color:var(--soft)}
+#keepBox p{margin:0}#keepBox .kn{margin-top:10px;color:var(--soft);font-size:.85rem}#keep .tiles{margin-bottom:14px}#keep .tile{padding:10px 14px}#keep .scr{max-height:460px}#keep table{border-collapse:separate;border-spacing:2px}#keep th,#keep td{padding:7px 6px;border:0;text-align:center}#keep th:first-child{width:auto;text-align:left}#keep thead th{position:sticky;top:0;background:var(--card)}.all>*{font-weight:700}.kc{border-radius:5px;background:color-mix(in srgb,var(--s1) var(--p),var(--track))}.kc.now{outline:1.5px dashed var(--soft);outline-offset:-2px}
 details{margin-top:10px}summary{min-height:44px;display:flex;align-items:center;color:var(--soft);cursor:pointer}summary::after{content:"▾";margin-left:6px}details[open] summary::after{content:"▴"}.scr{max-height:320px;overflow:auto}
 #feats{columns:2;column-gap:28px}.ft{break-inside:avoid;padding-bottom:20px}.ft h3{margin:0 0 6px;font-size:1rem}.ft small{margin-left:8px;color:var(--soft);font-weight:400;font-size:.8rem}
 .bars{margin:0;padding:0;list-style:none}.bars li{display:grid;grid-template-columns:9.5em 1fr 6.2em;align-items:center;gap:10px;min-height:30px;font-size:.9rem}.bars b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.bars b small{margin:0;color:var(--soft);font-weight:400}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}#hours{display:flex;align-items:flex-end;gap:2px;height:170px}#hours button{display:flex;flex-direction:column;justify-content:flex-end;flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:var(--soft);cursor:default}#hours em{height:0;border-radius:4px 4px 0 0;min-height:1px}#hours small{height:20px;overflow:visible;white-space:nowrap;font-size:.75rem;line-height:22px;text-align:left}#hours button:hover em{opacity:.75}
 .set{display:flex;align-items:center;gap:10px;min-height:44px}.set input{width:22px;height:22px}code{word-break:break-all}
-@media(max-width:760px){h1{font-size:1.2rem}#when{font-size:.8rem;white-space:nowrap}header{gap:8px;flex-wrap:nowrap}header button.b{padding:6px 11px;white-space:nowrap}.tiles{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}#feats{columns:1}.wide{display:none}.card{padding:14px}.tile>b{font-size:1.4rem}.bar1 h2{flex-basis:100%}#span{width:100%}#span button{flex:1;padding:6px 4px}.bars li{grid-template-columns:8.6em 1fr 5.8em}tbody th{width:auto}th,td{padding:9px 5px;font-size:.92rem}}
+@media(max-width:760px){h1{font-size:1.2rem}#when{font-size:.8rem;white-space:nowrap}header{gap:8px;flex-wrap:nowrap}header button.b{padding:6px 11px;white-space:nowrap}.tiles{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}#feats{columns:1}.wide{display:none}.card{padding:14px}.tile>b{font-size:1.4rem}.bar1 h2{flex-basis:100%}#span{width:100%}#span button{flex:1;padding:6px 4px}.bars li{grid-template-columns:8.6em 1fr 5.8em}tbody th{width:auto}th,td{padding:9px 5px;font-size:.92rem}#keep table{border-spacing:1px}#keep th,#keep td{padding:7px 1px;font-size:.78rem}}
 </style>
 </head>
 <body>
@@ -57,6 +58,8 @@ details{margin-top:10px}summary{min-height:44px;display:flex;align-items:center;
 <div class="tiles" id="sum"></div>
 <section class="card"><h2>每天流量</h2><p class="leg"><span><i class="k s1"></i>瀏覽次數</span><span><i class="k s2"></i>裝置數</span></p><div id="chart"></div><p id="since"></p>
 <details><summary>看每天的數字</summary><div class="scr"><table><thead><tr><th scope="col">日期</th><th scope="col">瀏覽</th><th scope="col">裝置</th></tr></thead><tbody id="dayT"></tbody></table></div></details></section>
+<section class="card" id="keepBox"><h2>職棒背號王新玩家留存<small>台灣時間 0:00 換日</small></h2><p id="keepNo">還沒有資料。從這個功能上線後建立第一支球隊的玩家開始算。</p>
+<div id="keep" hidden><div class="tiles" id="keepSum"></div><div class="scr"><table><thead><tr><th scope="col">加入日</th><th scope="col">新玩家</th><th scope="col">1 天</th><th scope="col">2 天</th><th scope="col">3 天</th><th scope="col">4 天</th><th scope="col">5 天</th><th scope="col">6 天</th><th scope="col">7 天</th></tr></thead><tbody id="keepT"></tbody></table></div><p class="kn">每一格是同一天加入的人，過了幾天那天有打開遊戲的比例。虛線框是今天，還沒過完，不算進平均。</p></div></section>
 <section class="card"><h2>各頁流量</h2><table><thead><tr><th scope="col">頁面</th><th scope="col">瀏覽</th><th scope="col" class="wide">裝置（每天加總）</th><th scope="col">平均停留</th><th scope="col">跟前一段比</th></tr></thead><tbody id="pages"></tbody></table></section>
 <section class="card"><h2>各功能使用次數</h2><div id="feats"></div></section>
 <div class="two"><section class="card"><h2>從哪裡來</h2><div id="ref"></div></section><section class="card"><h2>用什麼裝置</h2><div id="dev"></div></section></div>
@@ -65,8 +68,8 @@ details{margin-top:10px}summary{min-height:44px;display:flex;align-items:center;
 </div>
 </main>
 <div id="tip" role="status" hidden></div>
-<script src="usage.js?v=3"></script>
+<script src="usage.js?v=4"></script>
 <script src="common.js?v=20261231b"></script>
-<script type="module" src="admin-app.js?v=1"></script>
+<script type="module" src="admin-app.js?v=2"></script>
 </body>
 </html>
