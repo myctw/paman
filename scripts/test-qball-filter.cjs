@@ -1,0 +1,14 @@
+// 守備陣容的位置篩選:只看主要位置。node scripts/test-qball-filter.cjs(要先裝 Playwright)。SHOT=檔名 會存內野的畫面
+const http = require("http"), fs = require("fs"), path = require("path"), root = path.join(__dirname, ".."), { chromium } = require("playwright");
+const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }; let bad = 0; const ok = (c, m, x) => { console.log((c ? "✓ " : "✗ ") + m, x === undefined ? "" : JSON.stringify(x)); if (!c) bad++; };
+(async () => {
+  const srv = http.createServer((q, s) => { const f = path.join(root, decodeURIComponent(q.url.split("?")[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { "content-type": MIME[f.split(".").pop()] || "application/octet-stream" }); fs.createReadStream(f).pipe(s); }); await new Promise(r => srv.listen(0, r));
+  const base = `http://localhost:${srv.address().port}/`, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: process.env.SHOT ? 2 : 1 }), errs = []; p.on("pageerror", e => errs.push(e.message));
+  await p.route("**/*", r => r.request().url().startsWith(base) && !/account\.js/.test(r.request().url()) ? r.continue() : r.abort()); await p.goto(base + "qball.html"); await p.waitForFunction(() => window.__qb);
+  // 把所有「主要守外野、也能守內野」和反過來的人都放進卡片
+  const mix = await p.evaluate(() => { const s = QC.upgrade(QC.newSave("我隊", 0, QT.now())), I = k => /B$|SS/.test(k), O = k => /F$/.test(k); s.reg = s.p5 = s.c2 = 1; const l = QC.PLAYERS.filter(q => q.r === 1 && q.poss && q.poss.some(I) && q.poss.some(O)); QC.draw(s, "g", 5, Math.random); const off = s.cards.filter(c => !QC.inLine(s, c.id)); const w = [l.filter(q => O(q.pos)), l.filter(q => I(q.pos))]; off.slice(-4).forEach((c, i) => { c.p = w[i % 2][i >> 1].i; }); __qb.set(s); __qb.go("team"); [...document.querySelectorAll("#stage button")].find(e => e.textContent.trim() === "守備陣容").click(); return l.length; });
+  ok(mix > 0, "有內外野都能守的球員", mix);
+  const tap = t => p.evaluate(t => [...document.querySelectorAll("#stage .lhead button")].find(e => e.textContent.trim() === t).click(), t), pos = () => p.evaluate(() => [...document.querySelectorAll("#stage .bench .pc")].map(e => QC.P(__qb.sv().cards.find(c => "c:" + c.id === e.dataset.d)).pos)), all = (await pos()).length; let n = 0;
+  for (const [t, re] of [["投手", /^P$/], ["捕手", /^C$/], ["內野", /^(1B|2B|3B|SS)$/], ["外野", /^(LF|CF|RF)$/]]) { await tap(t); const l = await pos(); n += l.length; ok(l.length && l.every(k => re.test(k)), t + "只有" + t, l.filter(k => !re.test(k))); if (t === "內野" && process.env.SHOT) { await p.waitForTimeout(600); await p.screenshot({ path: process.env.SHOT }); } }
+  ok(n === all, "每張卡剛好出現在一類", [n, all]); ok(!errs.length, "沒有錯誤", errs); await b.close(); srv.close(); console.log(bad ? bad + " 項失敗" : "全部通過"); process.exit(bad ? 1 : 0);
+})();
