@@ -146,9 +146,15 @@ const QM = (() => {
   const club = sd => QC.CLUB[M.sides[sd].npc], rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), kit0 = sd => QC.TEAMS[M.sides[sd].team].k + (club(sd) ? club(sd).k : "");
   const kit = sd => { const a = kit0(sd); if (sd) return a; const p = rgb(QB.TEAM[a].main), q = rgb(QB.TEAM[kit0(1)].main); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 58 ? a + "2" : a; };
   const nameOf = (p, sd) => club(sd) ? club(sd).n[p.t].slice(2) + " " + p.tag : p.name;   // 有正式球隊的聯盟:電腦隊的球員名字跟著隊名走,例如「綠鷹 98 號」
-  const who = (card, sd, o) => { const p = QC.P(card); return { ...p.look, num: p.num, team: kit(sd), ...o }; };
+  const who = (card, sd, o) => { const p = QC.P(card); return { ...p.look, num: p.num, team: kit(sd), veil: S.veil != null && S.veil === card.p, ...o }; };
   // 晚上四面都有燈,腳下多兩道淡淡的影子
-  const by = (o, x, y, s) => { if (S.night && !o.noShadow) { c.fillStyle = "rgba(6,10,40,.24)"; [-1, 1].forEach(k => { c.beginPath(); c.ellipse(x + k * 21 * s, y + 3 * s, 25 * s, 3.6 * s, k * .12, 0, 7); c.fill(); }); } QB.draw(c, x, y, s, o); };
+  const by = (o, x, y, s) => { if (S.night && !o.noShadow) { c.fillStyle = "rgba(6,10,40,.24)"; [-1, 1].forEach(k => { c.beginPath(); c.ellipse(x + k * 21 * s, y + 3 * s, 25 * s, 3.6 * s, k * .12, 0, 7); c.fill(); }); } if (o.veil) return shade(o, x, y, s); QB.draw(c, x, y, s, o); };
+  // 還沒開放的球員(技能動畫的預告):整個人塗黑,外面一圈橘光
+  let dark = null; function shade(o, x, y, s) {
+    const T = c.getTransform(), k = dark || (dark = document.createElement("canvas")), x0 = Math.floor(T.a * (x - 120 * s) + T.e), y0 = Math.floor(T.d * (y - 165 * s) + T.f), w = Math.ceil(T.a * 240 * s), h = Math.ceil(T.d * 195 * s); if (k.width < w) k.width = w; if (k.height < h) k.height = h;
+    const g = k.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, k.width, k.height); g.setTransform(T.a, 0, 0, T.d, T.e - x0, T.f - y0); QB.draw(g, x, y, s, { ...o, noShadow: true }); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#0d0a10"; g.fillRect(0, 0, k.width, k.height);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = "#ffb347"; c.shadowBlur = 7 * T.a; c.drawImage(k, 0, 0, w, h, x0, y0, w, h); c.restore();
+  }
   function batFace(card) { const o = QC.stats(card), b = QC.off(M).score < QC.def(M).score; return M.s === 2 ? (o.men < 50 ? "nervous" : o.men > 72 ? "fire" : "focus") : b && o.men < 42 ? "nervous" : QC.P(card).r > 2 ? "smirk" : QC.P(card).look.face === "happy" ? "happy" : "focus"; }
   function pitFace(card) { const o = QC.stats(card), d = QC.def(M); return d.en < 30 ? "tired" : M.b === 3 || M.bases.filter(x => x != null).length > 1 ? (o.men < 52 ? "nervous" : "focus") : M.s === 2 ? "fire" : QC.P(card).look.mark === "tape" ? "focus" : "normal"; }
 
@@ -557,7 +563,7 @@ const QM = (() => {
     }
     else if (q.st === "wait" || q.st === "res" && q.pt && !q.cut) { const [x, y] = zone(q.pt.x, q.pt.y); if (!(q.ev && q.ev.k === "foul")) trace(q, q.st === "wait" ? 1 : clamp(((q.cs ? 420 : q.dur) - d) / 350, 0, 1)); if (q.cs) { if (d < 110) QB.ball(c, x, y, 11); } else if (q.ev && q.ev.k === "foul") { const s = q.ev.play && q.ev.play.ball.slice(-1)[0][1] < 0 ? -1 : 1, u = Math.min(1, d / 700); QB.ball(c, x + s * u * W * .5, y - Math.sin(u * 2.2) * 260, 11 - 6 * u); } else if (q.r && (q.r.wp || q.r.d3)) { const u = Math.min(1, d / 600); QB.ball(c, x + (q.pt.x < 0 ? -1 : 1) * u * 90, y + (520 - y) * u + 60 * u * u, 11 + 5 * u); } else if (q.r && q.r.kind === "hbp") { const u = Math.min(1, d / 450); QB.ball(c, x + (q.L ? -1 : 1) * u * 26, y + (505 - y) * u * u, 11); } else QB.ball(c, x, y, 11); }
     else if (q.st === "hit") { const [x, y] = zone(q.pt.x, q.pt.y), e = q.play.ball[Math.min(q.play.ball.length - 1, 5)], p = near(e[1], Math.max(4, e[2])), u = d / 330, r = 26 + u * 40; c.strokeStyle = "#fff"; c.lineWidth = 5 * (1 - u); c.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; c.moveTo(x + Math.cos(a) * r * .5, y + Math.sin(a) * r * .5); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.stroke(); QB.ball(c, x + (p.x - x) * u, y + (p.y - e[3] * p.m * .8 - y) * u, 11 - 6 * u); }
-    if (q.st === "fly" && q.pt && d < q.fly || q.st === "res" && q.pt && !q.cut) { const f = QC.PIT[q.pt.type]; text(f.n + " " + q.pt.km + " km/h", W / 2 + (q.L ? -172 : 172), 300, 19, f.col); }
+    if (q.st === "fly" && q.pt && d < q.fly && !q.demo || q.st === "res" && q.pt && !q.cut) { const f = QC.PIT[q.pt.type]; text(f.n + " " + q.pt.km + " km/h", W / 2 + (q.L ? -172 : 172), 300, 19, f.col); }
     if (q.cs && q.st === "res") catcherThrow(q, d); else if (q.pt && q.pt.po && ["wind", "fly", "wait", "res"].includes(q.st)) catcherOut(q, d);
   }
   const lerpK = (k, t) => { if (t <= k[0][0]) return k[0].slice(1); for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const a = k[i - 1], b = k[i], u = (t - a[0]) / (b[0] - a[0] || 1); return a.slice(1).map((v, j) => v + (b[j + 1] - v) * u); } return k[k.length - 1].slice(1); };
@@ -799,6 +805,21 @@ const QM = (() => {
   function pause(on) { if (!S || S.net || S.co || S.gone) return; if (on && !S.pause) S.pause = now(); else if (!on && S.pause) { S.off = performance.now() - S.pause; S.pause = 0; } }
   function hold(on) { const a = document.activeElement; if (!on && a && a.tagName === "BUTTON") a.blur();   /* 焦點留在「暫停」的話,空白鍵會變成再按一次暫停 */ if (S) { S.held = on; pause(on || document.hidden); } }
 
-  return { lost, start, stop, resize, hold, snd, pace, PACES: PACES.map(p => p[0]), live: () => !!S, kb: () => !!(S && S.kb), W: () => W,
+  // 技能動畫(qball-demo.js):在另一張畫布畫一格比賽畫面。畫的時候借用上面的變數,畫完馬上還原,所以不影響進行中的比賽。k 是 null:把存起來的球場丟掉
+  let vbg = {}; function view(k, o) {
+    if (!k) { vbg = {}; return; } const old = [W, cv, c, M, bg, S], ins = QM.inset;
+    try {
+      W = 960; cv = k; c = k.getContext("2d"); M = o.match; bg = vbg; QM.inset = null; S = { me: M.half, off: 0, pause: 0, cx: o.cx || 0, cy: o.cy || 0, px: 0, py: 0, ax: 0, ay: 0, lg: 2, veil: o.veil, cur: o.cur };
+      const z = o.zoom, A = o.aim; c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); c.globalAlpha = 1; c.save(); if (z !== 1) { c.translate(W / 2, ZCY); c.scale(z, z); c.translate(-W / 2 - (o.cur.L ? 1 : -1) * (z - 1) * 75, -ZCY); } (o.wide ? drawWide : drawNear)(o.t);
+      if (A) {                                      // 強打的準心:橘色圈。有重砲的,再用虛線畫出原本多大
+        const [x, y] = zone(S.cx, S.cy), ring = (r, col, w, f) => { c.beginPath(); c.ellipse(x, y, r * ZX, r * ZY * .86, 0, 0, 7); if (f) { c.fillStyle = f; c.fill(); } c.strokeStyle = INK; c.lineWidth = w + 3; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+        ring(A.on ? A.r1 : A.r0, "#ff7a5c", 3.4, "rgba(255,138,31,.3)"); if (A.on) { c.setLineDash([5, 4]); ring(A.r0, "#fff", 1.6); c.setLineDash([]); } if (o.cur.st === "fly" && o.t - o.cur.t0 > o.cur.fly - 30) QB.ball(c, ...zone(o.cur.pt.x, o.cur.pt.y), 11);
+      }
+      c.restore(); c.font = `900 30px ${FONT}`; const w = c.measureText(o.chip[0]).width + 44; c.fillStyle = INK; c.beginPath(); c.roundRect(16, 14, w + 8, 56, 28); c.fill(); c.fillStyle = o.chip[1]; c.beginPath(); c.roundRect(20, 18, w, 48, 24); c.fill(); text(o.chip[0], 20 + w / 2, 43, 30, "#fff", INK, 6);
+      if (o.res) text(o.res[0], W / 2, o.res[3], 84 + (1 - Math.min(1, o.res[2] / 130)) * 30, o.res[1]);
+    } finally { vbg = bg; [W, cv, c, M, bg, S] = old; QM.inset = ins; }
+  }
+
+  return { lost, view, start, stop, resize, hold, snd, pace, PACES: PACES.map(p => p[0]), live: () => !!S, kb: () => !!(S && S.kb), W: () => W,
     dbg: { act, song, bpSet, bpClear, bpTime, bpAim, fresh: () => newPitch(), S: () => S, M: () => M, step: (ms, quiet) => { S.off -= ms; step(); if (S && !quiet) paint(); }, swing, bunt, steal, squeeze, drawIn, doPitch, doOut, doPick, sub, challenge, ibb, canAbs, crowd, wide, setCtx(x, w) { c = x; W = w; }, bgNear, bgWide, ballAt, trace } };
 })();
