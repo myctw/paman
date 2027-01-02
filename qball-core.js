@@ -110,7 +110,7 @@ const QC = (() => {
     return { lg: +lg, t: z.team, n: badges(s, lg).filter(Boolean).length };
   }
   // ---------- 週末限定賽:週六 09:00 到週一 09:00,規則每週輪流換,兩隊都適用(m.wk)。不算積分;每個週末贏的前三場各送一次 ----------
-  const WKR = [{ k: "hr", n: "全壘打夜", t: "打出去的球飛得更遠" }, { k: "fast", n: "火球日", t: "所有的球都快 15 公里" }, { k: "big", n: "大棒日", t: "打擊準心變大，更容易打中" }], WKP = [["g", 5], ["e", 2], ["e", 3]];
+  const WKR = [{ k: "hr", n: "全壘打夜", t: "打出去的球飛得更遠" }, { k: "fast", n: "火球日", t: "所有的球都快 25 公里" }, { k: "big", n: "大棒日", t: "打擊準心變大，更容易打中" }], WKP = [["g", 5], ["e", 2], ["e", 3]];
   function wkend(now) { const d = dayKey(now), k = weekOf(d); return { k, on: (d + 3) % 7 >= 5, at: (k * 7 + 2) * DAY + HOUR, end: weekEnd(k), r: WKR[k % WKR.length] }; }
   function wkOf(s, now) { const k = weekOf(dayKey(now)); if (!s.wk || s.wk.k !== k) s.wk = { k, w: 0 }; return s.wk; }
   function wkWin(s) { ac(s, "wk"); const i = s.wk.w++, p = WKP[i]; if (!p) return []; s.tk[p[0]] += p[1]; return [["週末賽贏 " + (i + 1) + " 場", p[0], p[1]]]; }
@@ -602,7 +602,7 @@ const QC = (() => {
   // 外吊球:一壘有人時,故意把直球投到離打者很遠的外側,捕手先站出去接,可以很快傳二壘。代價是多一個壞球
   const POUT = .32, canOut = m => m.bases[0] != null;                    // POUT:跑者盜壘成功率少多少
   function pitchOut(m, rnd) { const p = makePitch(m, "FB", 0, 0, rnd); return { ...p, x: (batL(m) ? -1 : 1) * (1.86 + rnd() * .1), y: -.42 + rnd() * .2, hb: 0, po: 1 }; }
-  function makePitch(m, type, x, y, rnd) { const o = pitStat(m); const fat = rnd() < clamp(1 - o.ctl / PIT_FAT.ref, 0, 1) * PIT_FAT.p; if (fat) { o.vel = Math.max(Math.min(o.vel, 4), o.vel - PIT_FAT.vel); o.tired = Math.max(o.tired, PIT_FAT.ez); } if (fat || (o.tired && rnd() < o.tired * 1.3)) { x *= .25; y *= .25; } const [px, py] = scatter(o.ctl, x, y, rnd); const X = clamp(px, -2, 2), Y = clamp(py, -2, 2), h = bodyHit(X, Y, batL(m)); return { tired: o.tired, type, x: X, y: Y, hb: h > 0 && rnd() < .06 + h / 75 ? 1 : 0, vel: o.vel + (m.wk === "fast" ? 20 : 0), km: kmh(o.vel, type) + (m.wk === "fast" ? 15 : 0) }; }
+  function makePitch(m, type, x, y, rnd) { const o = pitStat(m); const fat = rnd() < clamp(1 - o.ctl / PIT_FAT.ref, 0, 1) * PIT_FAT.p; if (fat) { o.vel = Math.max(Math.min(o.vel, 4), o.vel - PIT_FAT.vel); o.tired = Math.max(o.tired, PIT_FAT.ez); } if (fat || (o.tired && rnd() < o.tired * 1.3)) { x *= .25; y *= .25; } const [px, py] = scatter(o.ctl, x, y, rnd); const X = clamp(px, -2, 2), Y = clamp(py, -2, 2), h = bodyHit(X, Y, batL(m)); return { tired: o.tired, type, x: X, y: Y, hb: h > 0 && rnd() < .06 + h / 75 ? 1 : 0, vel: o.vel + (m.wk === "fast" ? 33 : 0), km: kmh(o.vel, type) + (m.wk === "fast" ? 25 : 0) }; }
 
   // 球被打出去之後:算落點、守備員、傳球、跑壘。結果包含整段動畫需要的時間點(秒、公尺)
   // 俯視角的鏡頭:x 離畫面中線、y 畫面高度、s 人物大小、m 一公尺幾個點。人畫得比實際大,低空的球也要跟著墊高,頭頂飛過的球才不會看起來穿過臉
