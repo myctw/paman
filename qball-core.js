@@ -502,13 +502,14 @@ const QC = (() => {
   // 左右投打:左右開弓的打者永遠站在投手的另一邊。左投對右打、右投對左打,打者比較看得清楚(力量、技巧 +3%),同一邊則 -3%
   const pitL = m => P(pitcher(m)).hand[0] === "L", batL = m => { const h = P(batter(m)).hand[1]; return h === "L" || (h === "S" && !pitL(m)); };
   function batStat(m) { const o = effOf(off(m), batter(m), (off(m).score < def(m).score ? .5 : 0) + (m.s === 2 ? .5 : 0)), L = batL(m), k = L === pitL(m) ? .97 : 1.03; o.pow *= k; o.con *= k; o.L = L; if (fansOn(m)) o.con *= 1.25; if (m.wk === "hr") o.fly = 1; if (m.wk === "big") o.con += 35; return o; }
-  // 體力剩 75 以下開始慢慢掉球速和控球,見底時球速大約少 9 公里、準確度剩不到一半,也容易失投
+  // 體力剩一半(from)以下開始掉球速和控球:球速照體力條等比例掉,剩四分之一少 10 公里左右,見底少 20 公里左右(PIT_STA.slow,能力值)、準確度剩不到一半,也容易失投。
+  // 球速超過 99 的部分畫面上只算四分之一(soft),所以先換成畫面上的球速再扣,強投累了才一樣看得出來
   // 抗壓:落後、三壞球、壘上有人(得點圈更多)的時候才有影響,越緊張影響越大,抗壓最高、最低差 ±10% × PIT_MEN(打者是 10%)
   // 準確度:PIT_FAT 失投(低於 ref 才會有:球飄到正中間、變慢、好打),PIT_EDGE 電腦投手故意投壞球時離邊線多近
   // 體力:剩不到 PIT_STA.from 才開始掉(畫面上的體力條變黃),每一球消耗 mid,能力每差 99 點差 k,最後全部乘 fast。低體力大約第一局末開始掉,第二局見底;中等的第二局開始掉;高體力撐完三局
   // 後援投手上場時的體力是 RP_EN,先發撐得久才划算
-  const PIT_STA = { from: 50, at: .6, mid: 2.4, k: 3.1, min: .9, fast: 1.15 }, PIT_MEN = 5, PIT_FAT = { ref: 75, p: .5, vel: 6, ez: .4 }, PIT_EDGE = 1, RP_EN = 55;
-  function pitStat(m) { const d = def(m), o = effOf(d, pitcher(m), Math.min(1, (d.score < off(m).score ? .5 : 0) + (m.b === 3 ? .5 : 0) + (m.bases[1] != null || m.bases[2] != null ? .7 : m.bases[0] != null ? .4 : 0)) * PIT_MEN), f = clamp((PIT_STA.from - d.en) / PIT_STA.from, 0, 1); o.vel = Math.max(Math.min(o.vel, 4), o.vel - 26 * Math.pow(f, 1.15)); o.ctl *= 1 - .65 * Math.pow(f, 1.05); if (fansOn(m)) o.ctl *= .9; o.tired = .55 * Math.pow(f, 1.25); return o; }
+  const PIT_STA = { from: 50, at: .6, mid: 2.4, k: 3.1, min: .9, fast: 1.15, slow: 47 }, PIT_MEN = 5, PIT_FAT = { ref: 75, p: .5, vel: 6, ez: .4 }, PIT_EDGE = 1, RP_EN = 55;
+  function pitStat(m) { const d = def(m), o = effOf(d, pitcher(m), Math.min(1, (d.score < off(m).score ? .5 : 0) + (m.b === 3 ? .5 : 0) + (m.bases[1] != null || m.bases[2] != null ? .7 : m.bases[0] != null ? .4 : 0)) * PIT_MEN), f = clamp((PIT_STA.from - d.en) / PIT_STA.from, 0, 1); if (f) { const v = soft(o.vel) - PIT_STA.slow * f; o.vel = Math.max(Math.min(o.vel, 4), v > 99 ? 99 + (v - 99) * 4 : v); } o.ctl *= 1 - .65 * Math.pow(f, 1.05); if (fansOn(m)) o.ctl *= .9; o.tired = .55 * Math.pow(f, 1.25); return o; }
   function fielder(m, k) { const d = def(m); if (k === "P") { const o = effOf(d, pitcher(m)); return { p: pitcher(m).p, fld: 40 + o.ctl * .3, spd: 45 }; } const c = d.bats.find(b => b.pos === k), o = effOf(d, c); return { p: c.p, fld: o.fld * posFit(P(c), k), spd: o.spd, kr: P(c).sk === "kam" ? 1.15 : 1, of: k === "LF" || k === "CF" || k === "RF" }; }
   const runV = f => ((f.of ? 4.95 : 3.85) + 2.9 * (f.spd * .5 + f.fld * .5) / 99) * (f.kr || 1);                 // 守備員的平均移動速度(公尺/秒),外野手有距離可以加速
   // 投一球用掉的體力。比賽只有三局,一局當真實的三局算:體力普通的先發投 25 球左右(真實約 75 球)就快見底,體力好的能撐到第三局。
@@ -543,7 +544,10 @@ const QC = (() => {
   const cursorR = (con, big, ez) => (.5 + .5 * con / 99) * (big ? .68 : 1) * (ez || 1);
 
   // 揮棒:dt 揮棒時間差(毫秒,負 = 太早),cx,cy 準心,bx,by 球的位置。回傳 null(揮空)或 { ev, la, dir }
-  function contact(h, bat, rnd) {
+  // 球速對飛行距離的影響(只看畫面上的球速 km):打得一樣正,每快 10 公里大約遠 1.5%,慢的近一點。ref 大約是整場的平均球速,所以整體的全壘打數不變。
+  // 距離大約跟擊球初速的 1.7 次方成正比,所以初速每公里只差 k。短打、擦成界外的球不算;全壘打大賽也不算,同一週的紀錄才能比
+  const HITV = { ref: 140, k: .0009 }, hitV = km => km ? 1 + (km - HITV.ref) * HITV.k : 1;
+  function contact(h, bat, rnd, km) {
     if (h.bunt) return buntHit(h, bat, rnd);
     const r = cursorR(bat.con, h.big, h.ez), W = (118 + 34 * bat.con / 99) * (h.ez || 1), d = hyp(h.cx - h.bx, h.cy - h.by) / r, t = h.dt / W, q0 = 1 - Math.sqrt(d * d * .8 + t * t), q = q0 > .6 ? .6 + (q0 - .6) * .35 : q0, g = bat.L ? -1 : 1; if (q0 <= 0) return null;
     // 沒有打正就容易擦成界外球;打得越準、技巧越好,越能打進場內
@@ -551,7 +555,7 @@ const QC = (() => {
     const loose = 1.25 - .75 * clamp(bat.con / 99, 0, 1.1);          // 打擊技巧低:方向、仰角比較散(界外球、滾地球多)
     if (h.dy) return { q, ev: (21 + 26 * Math.pow(q, .6)) * (DERBY.base + DERBY.gap * bat.pow / 99) * (h.big ? 1.12 : 1) * DERBY.ev, la: DERBY.la + (h.cy - h.by) / r * 24 + gauss(rnd) * 9 * loose, dir: (t * 40 - 4) * g + h.bx * 5 + gauss(rnd) * 9 * loose };   // 全壘打大賽:球比較容易往上飛、飛得遠
     // 方向:太早揮會拉向自己站的那一側(右打往左外野、左打往右外野),太晚揮推向反方向
-    return { q, ev: (21 + 26 * Math.pow(q, .6)) * (.79 + .27 * bat.pow / 99) * (h.big ? 1.12 : 1) * (bat.fly ? 1.06 + .16 * (1 - clamp(bat.pow, 0, 99) / 99) : 1), la: 11 + (bat.fly ? 5 : 0) + (h.cy - h.by) / r * 36 + gauss(rnd) * 13 * loose + (h.big ? 5 : 0), dir: (t * 66 - 5) * g + h.bx * 5 + gauss(rnd) * 10 * loose };
+    return { q, ev: hitV(km) * (21 + 26 * Math.pow(q, .6)) * (.79 + .27 * bat.pow / 99) * (h.big ? 1.12 : 1) * (bat.fly ? 1.06 + .16 * (1 - clamp(bat.pow, 0, 99) / 99) : 1), la: 11 + (bat.fly ? 5 : 0) + (h.cy - h.by) / r * 36 + gauss(rnd) * 13 * loose + (h.big ? 5 : 0), dir: (t * 66 - 5) * g + h.bx * 5 + gauss(rnd) * 10 * loose };
   }
   // ---------- 全壘打大賽:十個出局數內比全壘打數,同數比最遠距離。球都進好球帶,打得越多球越快、越會變化;跟聯盟無關,大家遇到的球一樣 ----------
   // prize:一次打到幾支送的抽數,每週各送一次,打越多拿到的級數越多;top:每週前三名另外送的菁英池次數。ez:準心和時機放寬;base、gap:力量的底和差距
@@ -891,7 +895,7 @@ const QC = (() => {
   function pitchEvent(m, pt, sw, rnd, st) {
     const side = batL(m) ? 1 : -1; let ev;   // side:打者站在哪一邊
     if (!sw) { if (pt.hb && bodyHit(pt.x, pt.y, side > 0) > 0) return { k: "hbp" }; ev = { k: inZone(pt.x, pt.y) !== (rnd() < umpMiss(pt)) ? "strike" : "ball", look: 1 }; }
-    else { const h = contact(sw, batStat(m), rnd); if (!h) ev = { k: "strike" }; else { const p = resolve(m, h, rnd, st ? st.l : null); ev = { k: p.kind === "foul" ? "foul" : "play", play: p }; } if (sw.bunt) ev.bunt = 1; }
+    else { const h = contact(sw, batStat(m), rnd, pt.km); if (!h) ev = { k: "strike" }; else { const p = resolve(m, h, rnd, st ? st.l : null); ev = { k: p.kind === "foul" ? "foul" : "play", play: p }; } if (sw.bunt) ev.bunt = 1; }
     if (st) ev.steal = st; if (ev.k !== "ball" && ev.k !== "strike") return ev;
     // 捕手沒接好:挖地瓜和偏很遠的球最容易(暴投,2 = 捕逸:球沒那麼偏,是捕手的問題)。捕手守備好就擋得住
     const far = Math.max(0, pt.y - .95) * 1.3 + Math.max(0, Math.abs(pt.x) - 1.25) * .8 + Math.max(0, -1.4 - pt.y), c = fielder(m, "C").fld, k3 = ev.k === "strike" && m.s === 2, w = clamp(1.7 - c / 75, .35, 1.4); if (pt.po && ev.k === "ball") return ev; if (rnd() > (far * .13 + .002) * w * (k3 ? 4 : 1)) return ev;

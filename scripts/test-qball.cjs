@@ -112,6 +112,10 @@ const b0 = QC.PLAYERS.find(p => p.pos !== "P").i; ok(QC.eff({ p: b0, s: 0, c: 1 
 
 const mk = lv => { const s = QC.newSave("a", 0, T0), d = QC.side(s); [...d.bats, d.sp, d.rp].forEach(c => { c.lv = lv; }); return d; };
 // ---------- 真實棒球規則 ----------
+// 球速越快,打得一樣正飛得越遠:每快 10 公里多 1%~2%,平均球速不變;短打和全壘打大賽不受影響
+{ const go = (km, o) => { const r = QC.seeded(11); let d = 0, n = 0; for (let i = 0; i < 2000; i++) { const h = QC.contact({ cx: 0, cy: 0, bx: 0, by: 0, dt: 0, ...o }, { pow: 60, con: 60, spd: 60 }, r, km); if (!h || Math.abs(h.dir) > 45) continue; d += o ? h.ev : h.ev * h.ev / (1 + h.ev * .0112); n++; } return d / n; }, a = go(140);
+  for (const [x, y] of [[130, 140], [140, 150], [150, 160]]) { const k = go(y) / go(x) - 1; ok(k > .01 && k < .02, "球速 " + x + "→" + y + " 距離多 " + (k * 100).toFixed(2) + "%"); } ok(a === go(), "140 公里是基準"); for (const o of [{ bunt: 1 }, { dy: 1 }]) ok(go(120, o) === go(185, o), "不受球速影響 " + JSON.stringify(o));
+  const m = QC.newMatch(QC.npcSide(2, 0, R), QC.npcSide(2, 1, R)), ev = km => { const r = QC.seeded(5); let s = 0, n = 0; for (let i = 0; i < 400; i++) { const e = QC.pitchEvent(m, { type: "FB", x: 0, y: 0, vel: 60, km }, { cx: 0, cy: 0, bx: 0, by: 0, dt: 0 }, r); if (e.k === "play") { s += e.play.ev; n++; } } return s / n; }; ok(ev(160) > ev(120) + 2, "比賽裡真的有用到球速"); }
 {
   const M = () => QC.newMatch(QC.npcSide(2, 1, R), QC.npcSide(2, 4, R)), W = p => QC.PLAYERS.find(p).i, set = (m, half) => { m.half = half; return m; }, mv = (w, a, b, x) => ({ w, a, b, t0: 0, t1: 3, x: x || 0 }), play = (kind, moves, o) => ({ k: "play", play: { kind, moves, runs: moves.filter(q => q.b === 4 && !q.x).map(q => q.w), outs: moves.filter(q => q.x).length, by: "SS", ...o } }), bx = (m, sd, c) => m.box[sd][c.p] || {};
   const M1 = M();
@@ -185,7 +189,9 @@ const mk = lv => { const s = QC.newSave("a", 0, T0), d = QC.side(s); [...d.bats,
   l.sort((a, b) => a[0] - b[0]); console.log("先發投到快見底的球數(體力:球數) " + l.filter((_, i) => i % 5 === 0 || i === l.length - 1).map(x => x[0].toFixed(0) + ":" + x[1]).join(" ")); ok(l[0][1] >= 20 && l[0][1] < 40 && l[l.length - 1][1] > l[0][1] + 8, "體力差別"); }
 // 低體力第一局正常、第二局開始掉,高體力三局都不太掉(一局 15 球)
 { const f = sta => { const m = QC.newMatch(QC.npcSide(2, 0, R), QC.npcSide(2, 1, R)), c = QC.pitcher(m), p = QC.P(c), old = p.sta, lv = c.lv; c.lv = null; c.l = 1; c.s = 1; p.sta = sta; const v0 = QC.pitStat(m).vel, o = []; for (let i = 1; i <= 3; i++) { m.inn = i; for (let n = 0; n < 15; n++) QC.usePitch(m); o.push(v0 - QC.pitStat(m).vel); } p.sta = old; c.lv = lv; return o; }, lo = f(30), mid = f(60), hi = f(95);
-  console.log("每局投完掉多少球速(能力值) 體力30/60/95:", [lo, mid, hi].map(l => l.map(v => v.toFixed(1)).join(" ")).join(" | ")); ok(lo[0] < 4 && lo[1] > 8, "低體力第二局開始掉 " + lo); ok(mid[0] < 1 && mid[1] < lo[1] - 3 && mid[2] > 5, "中等體力第三局開始掉 " + mid); ok(hi[2] < 2, "高體力撐完三局 " + hi); }
+  console.log("每局投完掉多少球速(能力值) 體力30/60/95:", [lo, mid, hi].map(l => l.map(v => v.toFixed(1)).join(" ")).join(" | ")); ok(lo[0] < 7 && lo[1] > 8, "低體力第二局開始掉 " + lo); ok(mid[0] < 1 && mid[1] < lo[1] - 3 && mid[2] > 5, "中等體力第三局開始掉 " + mid); ok(hi[2] < 2, "高體力撐完三局 " + hi); }
+// 投手累了球速要看得出來:體力剩四分之一少 8 公里以上,見底少 17 公里以上,球速再快的投手也一樣;體力一半以上不掉
+{ const m = QC.newMatch(QC.npcSide(2, 0, R), QC.npcSide(2, 1, R)), c = QC.pitcher(m), p = QC.P(c), old = p.vel, lv = c.lv; c.lv = null; c.l = c.s = 1; [70, 95, 125].forEach(v => { p.vel = v; const k = e => { QC.def(m).en = e; return QC.kmh(QC.pitStat(m).vel, "FB"); }, a = k(100), l = [50, 40, 25, 10, 0].map(e => a - k(e)); ok(l[0] === 0 && l[2] >= 8 && l[4] >= 17 && l[4] <= 22 && l.every((x, i) => !i || x > l[i - 1]), "疲勞掉球速 " + v + ":" + l); }); p.vel = old; c.lv = lv; }
 // 先發輪值:先發後休 0/1/2/3 場 = 20/40/80/100;五位開局投手;舊帳號補兩位
 for (let t = 0; t < 6; t++) {
   const s = QC.newSave("a", t, T0), C = id => s.cards.find(c => c.id === id), pit = s.cards.filter(c => QC.P(c).pos === "P"), play = () => { const m = QC.newMatch(QC.side(s, 1), QC.npcSide(1, 2, R)), e = m.sides[0].en; m.sides[0].score = 1; QC.addResult(s, m, 0); return e; };
