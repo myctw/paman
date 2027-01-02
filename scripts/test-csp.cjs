@@ -7,7 +7,7 @@ import("./csp.js").then(({ pages, tag }) => {
     ok(!/<[a-z][^>]*\son(click|load|error|input|change|submit)=/i.test(s), f + " 不能用 onclick 這種寫在標籤上的程式"); ok(!/script-src[^;]*unsafe/.test(t), f + " 不能開放任意內嵌程式");
   }
   // 新增外部服務時會在這裡擋下來,提醒要不要放行(連結、說明文字用的不算)
-  const all = l.map(f => tag(fs.readFileSync(path.join(root, f), "utf8"))).join(" "), LINK = /tools\.myctw\.cc|schema\.org|marsorigin\.myctw\.cc|rate\.bot\.com\.tw|app\.haotool\.org|w3\.org|threads\.net|accounts\.google\.com/;
+  const all = l.map(f => tag(fs.readFileSync(path.join(root, f), "utf8"))).join(" "), LINK = /tools\.myctw\.cc|schema\.org|marsorigin\.myctw\.cc|rate\.bot\.com\.tw|app\.haotool\.org|w3\.org|threads\.(?:net|com)|accounts\.google\.com/;
   const js = d => fs.readdirSync(path.join(root, d)).filter(f => /\.(js|html|css)$/.test(f)).map(f => path.join(d, f)), files = [...js("."), ...js("duel"), ...js("i18n")];
   for (const f of files) for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/(?:https?|wss?):\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) { const h = m[1]; ok(LINK.test(h) || all.includes("https://" + h) || /\.googleapis\.com$/.test(h), `${f} 用到 ${h},CSP 沒有放行`); }
   console.log(bad ? bad + " 項有問題" : `✓ CSP 檢查通過(${l.length} 頁)`); process.exitCode = bad ? 1 : 0;
