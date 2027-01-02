@@ -275,9 +275,14 @@
   const HAND = { RR: "右投右打", RL: "右投左打", RS: "右投左右開弓", LL: "左投左打", LR: "左投右打", LS: "左投左右開弓" };   // 第一個字是投球手
   // 休假前再確認一次;l 是要休假的卡
   const enBar = c => { const e = enOf(c); return h("i", { role: "img", "aria-label": "體力 " + e, cls: "enb" + (e <= 30 ? " z" : e < 70 ? " y" : ""), style: `--v:${e}%` }); };   // 位置上、卡片下緣的體力條
+  const gapSay = (c, g) => `${g.map(k => QC.POSN[k]).join("、")}至少要留 ${QC.RESTMIN} 位，${P(c).tag}不能休假`;
   function askRest(l, done) {
-    const on = l.filter(c => Object.values(sv.line).includes(c.id)).length, one = l.length === 1; say(one ? `讓 ${P(l[0]).name} 休假？` : `讓 ${l.length} 位球員休假？`, [...(one ? [] : [h("p", {}, h("b", {}, l.slice(0, 8).map(c => P(c).tag).join("、") + (l.length > 8 ? " 等人" : "")))]), `接下來 ${QC.RESTG} 場積分賽不能上場，打完就回來，狀態一定是「好」。`, ...(on ? [h("p", { cls: "bad" }, one ? "他在先發名單裡，休假後要補人。" : `其中 ${on} 位在先發名單裡，休假後要補人。`)] : [])],
-      [BK("取消", close), B("確定休假", () => { l.forEach(c => QC.rest(sv, c.id)); save(); done(); toast(one ? P(l[0]).name + " 開始休假" : `${l.length} 位球員開始休假`); }, "go")]);
+    const g = l.length === 1 ? QC.restGap(sv, l[0].id) : []; if (g.length) return toast(gapSay(l[0], g)); const on = l.filter(c => Object.values(sv.line).includes(c.id)).length, one = l.length === 1; say(one ? `讓 ${P(l[0]).name} 休假？` : `讓 ${l.length} 位球員休假？`, [...(one ? [] : [h("p", {}, h("b", {}, l.slice(0, 8).map(c => P(c).tag).join("、") + (l.length > 8 ? " 等人" : "")))]), `接下來 ${QC.RESTG} 場積分賽不能上場，打完就回來，狀態一定是「好」。`, ...(on ? [h("p", { cls: "bad" }, one ? "他在先發名單裡，休假後要補人。" : `其中 ${on} 位在先發名單裡，休假後要補人。`)] : [])],
+      [BK("取消", close), B("確定休假", () => { const n = l.filter(c => QC.rest(sv, c.id)).length; save(); done(); toast(one ? P(l[0]).name + " 開始休假" : `${n} 位球員開始休假`); }, "go")]);
+  }
+  function askBack(l, done) {
+    const one = l.length === 1; say(one ? `召回 ${P(l[0]).name}？` : `召回 ${l.length} 位球員？`, [...(one ? [] : [h("p", {}, h("b", {}, l.slice(0, 8).map(c => P(c).tag).join("、") + (l.length > 8 ? " 等人" : "")))]), "馬上結束休假，可以上場。", "提前回來，狀態不會變好。", "想讓他先發，要自己排回去。"],
+      [BK("取消", close), B("確定召回", () => { l.forEach(c => QC.recall(sv, c.id)); save(); done(); toast(one ? P(l[0]).name + " 回來了" : `${l.length} 位球員回來了`); }, "go")]);
   }
   // 鎖定的卡不會被當成合成材料
   function lockCard(c, re) { const v = QC.lock(sv, c.id); save(); QM.snd("tap"); toast(v ? `${P(c).name} 鎖定了，不會被當成材料` : `${P(c).name} 解除鎖定`); re(); }
@@ -339,7 +344,7 @@
   function cardBox(cd, own) {
     const p = P(cd), out = () => { close(); if (own) go(screen, true); };
     modal(h("div", { cls: "box", style: "width:640px;display:grid;grid-template-columns:200px 1fr;gap:22px" }, cardEl(cd, 200), h("div", {}, h("h2", {}, p.name), h("p", { cls: "note" }, `${QC.ARCH[p.arch].n}・${HAND[p.hand] || ""}${own ? "・狀態" + QC.COND[QC.condOf(cd)].n : QC.lvOf(cd) > 1 ? "・Lv" + QC.lvOf(cd) : ""}`), own ? expBar(cd) : null, own && enOf(cd) < 100 ? h("p", { cls: "enl" }, p.pos === "P" ? "先發體力 " : "體力 ", h("b", {}, enOf(cd)), QC.tierOf(cd) ? `，能力 -${QC.tierOf(cd) * 5}%` : "", QC.batEn(cd) <= 30 ? "，狀態一定是差" : "") : null, ...statRows(cd), p.sk ? h("p", { cls: "skl" }, h("b", {}, QC.SKILL[p.sk].n), QC.SKILL[p.sk].t) : null, P(cd).pos === "C" ? h("p", { cls: "note" }, "守備越好，越能阻殺盜壘、在本壘觸殺跑者。") : null, h("p", {}, p.pos === "P" ? "球種：" + p.types.map(k => QC.PIT[k].n).join("、") : "擅長位置：" + p.poss.map(k => QC.POSN[k]).join("、")), own ? h("p", { cls: "note" }, recLine(p)) : h("div", { cls: "row" }, QC.RAR.slice(0, p.top + 1).map((r, i) => B(r, () => cardBox({ p: p.who * 4 + i }), "sm" + (i === p.r ? " on" : ""), { "aria-pressed": String(i === p.r) }))),
-      h("div", { cls: "row" }, BK("關閉", close, "go"), own && B(cd.lk ? "解除鎖定" : "鎖定", () => lockCard(cd, () => cardBox(cd, own))), own && !cd.r && B("休假", () => askRest([cd], out)), own && cd.r ? h("span", { cls: "note" }, `休假中，再打 ${QC.restLeft(cd)} 場積分賽就回來`) : null))));
+      h("div", { cls: "row" }, BK("關閉", close, "go"), own && B(cd.lk ? "解除鎖定" : "鎖定", () => lockCard(cd, () => cardBox(cd, own))), own && !cd.r && B("休假", () => askRest([cd], out)), own && cd.r ? [B("召回", () => askBack([cd], out)), h("span", { cls: "note" }, `休假中，再打 ${QC.restLeft(cd)} 場積分賽就回來`)] : null))));
   }
 
   // ---------- 畫面切換 ----------
@@ -561,7 +566,7 @@
     ["投手在比賽中會越投越累", ["體力條剩一半，球速和控球開始掉；剩四分之一，球速大約少 10 公里，見底少 20 公里。", "體力低的投手大約第二局就累，高的能撐完三局。", "投球前隨時可以按「換投手」，從後援和板凳投手選一位，一場只能換一次。", "抗壓高的投手，壘上有人、三壞球或落後時更穩。"]],
     ["球速越快，打正飛得越遠", ["打得一樣正，球速每快 10 公里，大約遠 1.5%；慢的球近一點。", "快速球反應時間短，比較難打正。", "短打和全壘打大賽不受影響。"]],
     ["投球太快或太慢，可以自己調", ["跟電腦比賽或練習時按「暫停」，拖曳「投球速度」，從最慢到最快共五段。", "只改投手出手前等多久，球速和揮棒時機都不變。", "自己投球時，按「自動」才會照這個速度。", "好友對戰和搭檔積分賽不能調。"]],
-    ["狀態不好，可以讓他休假", ["狀態有好、普、差，會影響全部能力，每天早上 9:00 更新。", `休假要休 ${QC.RESTG} 場積分賽，回來一定是「好」。`]],
+    ["狀態不好，可以讓他休假", ["狀態有好、普、差，會影響全部能力，每天早上 9:00 更新。", `休假要休 ${QC.RESTG} 場積分賽，回來一定是「好」。`, `每個位置至少要留 ${QC.RESTMIN} 位球員，不夠就不能再休假；能守好幾個位置的人，每個位置都算。`, "急著用人可以「召回」，馬上能上場，但狀態不會變好。"]],
     ["用電腦玩，可以用鍵盤", ["按鍵都在鍵盤左邊，左手不用移動，右手用滑鼠或方向鍵瞄準。", "打擊：空白鍵巧打、F 強打、D 短打、S 盜壘、C 強迫取分。", "投球：空白鍵投球、1~6 選球種、F 自動、D 守備站位。", "戰術：Q、W、E 牽制一、二、三壘，A 外吊球，Z 故意四壞，X 換投手，R 挑戰判決。", "比賽中按 Esc 暫停，可以看全部按鍵。"]],
     ["指定對戰：挑戰玩家的戰隊", ["打積分賽、練習戰時，電腦會記下你的打擊、投球和戰術習慣。打滿 5 場，你的戰隊就成軍，別人可以來挑戰。", "「出戰 → 指定對戰」可以挑選對手，在排行榜點別人的名字也可以。「我的戰隊」可以看被挑戰的戰績、分享挑戰連結。", "指定對戰只算挑戰戰績，不影響積分和球員體力。", "每週一 09:00 結算：這週被挑戰 5 場以上的戰隊比勝率，第 1 名送菁英 5 抽，第 2～5 名送菁英 3 抽。", "為了公平：同一位挑戰者對同一支戰隊每天只算一場；要綁定 Google、這一季打滿 10 場積分賽，而且比賽要打完整場，才會算進排名。"]], ["強迫取分：三壘有人就能用", ["投球前按「強迫取分」，打者會擺短打，壘上的跑者全部一起跑。準心要對到球，沒碰到的話，三壘跑者幾乎會出局。", "投球時看到打者擺短打，可以把「守備站位」換成趨前防守。"]],
     ["守備站位：投球前可以換", ["按「守備站位」換下一種，電腦也會用。", "趨前防守：三壘有人、不到兩出局。傳本壘快，但滾地球容易穿過去。", "雙殺站位：一壘有人、不到兩出局。雙殺比較多，但兩側的洞變大。", "外野退後：擋強打者的長打，但前面容易掉安打，遇到力量小的打者會吃虧。"]],
@@ -855,11 +860,22 @@
     return leftSide(ordBar(a ? ordM : ord, a ? ORDK.filter(q => q[0] !== "r" && q[0] !== "s") : ORDK, re, a ? "建議" : ""), side, box);
   }
   // 休假:一進來先選好狀態「差」的,點卡片增減,左下角一次送去休假。st.ms 還沒有才預選,清除或送出後是空陣列,不會又被選回來
+  // 每個位置至少留 RESTMIN 位:選了會不夠的人選不起來,預選也一樣(體力低的先)。st.bk 是召回模式選的人,點休假中的卡片或按「召回球員」進去
   function rest() {
-    const re = () => go("team", true), bad = c => !c.r && QC.condOf(c) === 0, ms = st.ms = (st.ms || sv.cards.filter(bad).map(c => c.id)).filter(id => { const c = cardOf(id); return c && !c.r; });
-    const box = cardList(inOrd(sv.cards.slice(), ordR), (c, w) => cardEl(c, w, () => { QM.snd("tap"); if (c.r) return toast(resting(c)); const i = ms.indexOf(c.id); if (i < 0) ms.push(c.id); else ms.splice(i, 1); re(); }, { lazy: true, sel: ms.includes(c.id), cond: true, en: true, cls: c.r ? "dim" : "", tag: c.r ? restTag(c) : slotOf(c.id) ? SHORT[slotOf(c.id)].slice(0, 2) : "" }));
-    return leftSide(ordBar(ordR, ORDR, re), [h("p", {}, h("b", {}, "點選要休假的球員")), h("p", { cls: "mixr" }, `休 ${QC.RESTG} 場積分賽，`, h("br"), "回來時狀態一定是", h("b", {}, "「好」"), "，", h("br"), `打者每場體力 +${QC.BATEN.rest}。`), h("p", {}, ms.length ? ["已選 ", h("b", {}, ms.length), " 位"] : "可以一次選很多位。", h("br"), sv.cards.some(bad) ? "狀態「差」的會先幫你選好。" : "現在沒有狀態「差」的球員。"),
-      h("div", { cls: "row", style: "margin-top:auto" }, ms.length ? B("清除", () => { st.ms = []; re(); }) : null, B(ms.length ? `休假（${ms.length}）` : "休假", () => askRest(ms.map(cardOf), () => { st.ms = []; close(); re(); }), "go", { disabled: !ms.length }))], box);
+    const re = () => go("team", true), bad = c => !c.r && QC.condOf(c) === 0, off = sv.cards.filter(c => c.r); if (st.bk && off.length) return recall(off, re);
+    if (!st.ms) { st.ms = []; sv.cards.filter(bad).sort((a, b) => enOf(a) - enOf(b)).forEach(c => { if (!QC.restGap(sv, c.id, st.ms).length) st.ms.push(c.id); }); }
+    const ms = st.ms = st.ms.filter(id => { const c = cardOf(id); return c && !c.r; }), man = QC.manOf(sv, ms), toBack = l => { st.bk = l; st.top = 0; re(); };
+    const box = cardList(inOrd(sv.cards.slice(), ordR), (c, w) => cardEl(c, w, () => { QM.snd("tap"); if (c.r) return toBack([c.id]); const i = ms.indexOf(c.id), g = i < 0 ? QC.restGap(sv, c.id, ms) : []; if (g.length) return toast(gapSay(c, g)); if (i < 0) ms.push(c.id); else ms.splice(i, 1); re(); }, { lazy: true, sel: ms.includes(c.id), cond: true, en: true, cls: c.r ? "dim" : "", tag: c.r ? restTag(c) : slotOf(c.id) ? SHORT[slotOf(c.id)].slice(0, 2) : "" }));
+    return leftSide(ordBar(ordR, ORDR, re), [h("p", {}, h("b", {}, "點選要休假的球員")), h("p", { cls: "mixr" }, `休 ${QC.RESTG} 場積分賽，`, h("br"), "回來時狀態一定是", h("b", {}, "「好」"), "，", h("br"), `打者每場體力 +${QC.BATEN.rest}。`), h("p", {}, `每個位置至少留 ${QC.RESTMIN} 位：`),
+      h("div", { cls: "mans" }, QC.RESTPOS.map(k => h("div", { cls: man[k] <= QC.RESTMIN ? "min" : "", "aria-label": `${QC.POSN[k]}剩 ${man[k]} 位` }, h("span", {}, QC.POSN[k][0]), h("b", {}, man[k])))),
+      h("div", { cls: "row", style: "margin-top:auto" }, off.length ? B("召回球員", () => toBack([])) : null, ms.length ? B("清除", () => { st.ms = []; re(); }) : null, B(ms.length ? `休假（${ms.length}）` : "休假", () => askRest(ms.map(cardOf), () => { st.ms = []; close(); re(); }), "go", { disabled: !ms.length }))], box);
+  }
+  // 召回:只列休假中的人,可以一次選很多位
+  function recall(off, re) {
+    const bk = st.bk = st.bk.filter(id => off.some(c => c.id === id)), out = () => { st.bk = null; st.top = 0; re(); };
+    const box = cardList(inOrd(off, ordR), (c, w) => cardEl(c, w, () => { QM.snd("tap"); const i = bk.indexOf(c.id); if (i < 0) bk.push(c.id); else bk.splice(i, 1); re(); }, { lazy: true, sel: bk.includes(c.id), cond: true, en: true, tag: restTag(c) }));
+    return leftSide(ordBar(ordR, ORDR, re), [h("p", {}, h("b", {}, "點選要召回的球員")), h("p", { cls: "mixr" }, "馬上結束休假，可以上場。", h("br"), "提前回來，狀態", h("b", {}, "不會變好"), "。"), h("p", {}, `${off.length} 位休假中，已選 `, h("b", {}, bk.length), " 位"),
+      h("div", { cls: "row", style: "margin-top:auto" }, BK("返回", out), bk.length < off.length ? B("全選", () => { st.bk = off.map(c => c.id); re(); }) : null, B(bk.length ? `召回（${bk.length}）` : "召回", () => askBack(bk.map(cardOf), () => { close(); out(); }), "go", { disabled: !bk.length }))], box);
   }
 
   // ---------- 選秀會 ----------
