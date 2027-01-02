@@ -36,7 +36,7 @@
   // 語音:用裝置內建的台灣中文語音。說新的一句前先停掉舊的;wait 是等鐘聲響完再說
   const TTS = window.speechSynthesis; let voice = null, utter = null, sayT = 0, seen = null, seenK = "";
   function pickVoice() { const l = TTS ? TTS.getVoices().filter(v => /^(zh|cmn)([-_]Hant)?[-_]TW/i.test(v.lang)) : []; voice = l.find(v => /natural|online|enhanced|premium/i.test(v.name)) || l.find(v => v.localService) || l[0] || null; if ($("voiceT")) voiceNote(); }
-  function voiceNote() { $("voiceT").textContent = !TTS ? "這個瀏覽器不支援語音，請改用 Safari 或 Chrome。" : TTS.getVoices().length && !voice ? "這台裝置沒有台灣中文語音，請先到系統設定下載，否則可能聽不到或口音不同。" : "說出剩下幾秒、完成了，和下一個動作。鎖定螢幕時可能只有鐘聲。"; }
+  function voiceNote() { $("voiceT").textContent = !TTS ? "這個瀏覽器不支援語音，請改用 Safari 或 Chrome。" : TTS.getVoices().length && !voice ? "這台裝置沒有台灣中文語音，請先到系統設定下載，否則可能聽不到或口音不同。" : "說出剩下幾秒和下一個動作"; }
   function shut() { clearTimeout(sayT); if (TTS && (TTS.speaking || TTS.pending)) TTS.cancel(); }
   function say(t, wait = 0, force) { if (!TTS || !t || !(force || D.set.snd && D.set.voice)) return; shut(); const go = () => { utter = new SpeechSynthesisUtterance(t); utter.lang = "zh-TW"; if (voice) utter.voice = voice; utter.rate = 1.1; TTS.speak(utter); }; if (wait) sayT = setTimeout(go, wait); else go(); }
   const told = wait => say(WK.tell(D.run, !!record()), wait);
@@ -83,25 +83,25 @@
   function drawNote() { const r = D.run, n = $("wake"); n.hidden = !(r && r.ph !== "done" && !live && r.left == null); }
   function draw() {
     const r = D.run; $("edit").hidden = !!r; $("run").hidden = !r; $("startbar").hidden = !!r; document.body.classList.toggle("training", !!r && r.ph !== "done"); if (!r) { ending = false; return; }
-    const ph = r.ph, m = $("runMain"); $("since").textContent = clk(r.at); $("total").textContent = WK.span((r.fin || now()) - r.at); $("times").hidden = ph === "done"; $("run").dataset.ph = ph; drawNote();
+    const ph = r.ph, m = $("runMain"); $("total").textContent = WK.span((r.fin || now()) - r.at); $("times").hidden = ph === "done"; $("run").dataset.ph = ph; drawNote();
     if (ph === "done") {
       const l = r.n, kg = reg ? Math.round(WK.total(r.plan, l)) : 0; $("ring").hidden = true; $("phase").textContent = l === WK.steps(r.plan).length ? "訓練完成" : "訓練結束";
-      m.replaceChildren(h("h2", {}, r.plan.n), h("dl", { class: "sum" }, [["總運動時間", WK.span(r.fin - r.at)], ["開始", clk(r.at)], ["結束", clk(r.fin)], ["組數", l + " 組"], kg ? ["總重量", `${kg.toLocaleString("zh-TW")} ${D.set.unit === "lb" ? "磅" : "公斤"}`] : null].filter(Boolean).map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))))); $("dots").replaceChildren(); $("nextup").textContent = "";
+      m.replaceChildren(h("h2", {}, r.plan.n), h("p", { class: "of" }, `${clk(r.at)} 到 ${clk(r.fin)}`), h("dl", { class: "sum" }, [["運動時間", WK.span(r.fin - r.at)], ["組數", l + " 組"], kg ? ["總重量", `${kg.toLocaleString("zh-TW")} ${D.set.unit === "lb" ? "磅" : "公斤"}`] : null].filter(Boolean).map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))))); $("dots").replaceChildren(); $("nextup").textContent = "";
       const P = Object.entries(prs()); if (P.length) m.append(h("section", { class: "prs" }, h("h3", {}, "這次的新紀錄"), h("ul", {}, P.map(([n, q]) => h("li", {}, h("b", {}, n), h("span", {}, valT(q.kind, q.v)))))));
       // 這次做的跟課表不一樣:問要不要存回課表,不會自己改
       const src = D.plans.findIndex(p => p.id && p.id === r.plan.id), lp = src >= 0 && WK.learn(D.plans[src], r, reg);
-      return $("ctl").replaceChildren(...(lp ? [btn(reg ? "課表改成這次的重量和次數" : "課表改成這次的次數", () => { const was = D.plans[src]; D.plans[src] = lp; save(); draw(); drawEdit(); undo("課表更新了", () => { const j = D.plans.indexOf(lp); if (j >= 0) D.plans[j] = was; save(); draw(); drawEdit(); }); }, "own")] : []), btn("回到課表", () => { const k = r.plan.pk ? "plan" : "mine"; leave(); location.hash = k; }, "pri"));
+      return $("ctl").replaceChildren(...(lp ? [btn(reg ? "課表改成這次的數字" : "課表改成這次的次數", () => { const was = D.plans[src]; D.plans[src] = lp; save(); draw(); drawEdit(); undo("課表更新了", () => { const j = D.plans.indexOf(lp); if (j >= 0) D.plans[j] = was; save(); draw(); drawEdit(); }); }, "own")] : []), btn("回到課表", () => { const k = r.plan.pk ? "plan" : "mine"; leave(); location.hash = k; }, "pri"));
     }
     const q = WK.at(r), rest = ph === "rest", hold = WK.timed(r), stop = r.left != null, l = WK.steps(r.plan), nx = l[r.i + 1], ne = nx && r.plan.ex[nx.x];
     $("run").dataset.ph = hold ? "hold" : ph; $("ring").hidden = !rest && !hold; $("phase").textContent = rest ? !r.i ? "準備開始" : stop ? "休息暫停中" : "組間休息" : stop ? "暫停中" : "做這組"; if (rest || hold) clock(WK.remain(r, now()));
-    m.replaceChildren(...[h("p", { class: "lead" }, (q.e.ph ? q.e.ph + "，" : "") + (q.e.rd && r.plan.round > 1 ? `第 ${q.e.rd} 輪，` : "") + (rest && r.i ? q.e.ph ? "下一個動作" : "下一組" + (q.n > 1 && !r.plan.pk ? `，第 ${q.i + 1}/${q.n} 組` : "") : q.e.kn ? `動作 ${q.e.k}/${q.e.kn}` : `動作 ${q.x + 1}/${r.plan.ex.length}`), move(q.e) && btn("看示範", () => demo(q.e), "see")), h("h2", {}, exName(q.e)), ...(!rest && canFix(r, r.i) ? [q.n > 1 && h("p", { class: "of" }, `第 ${q.i + 1} 組，共 ${q.n} 組`), fixRows(r.i), before(q)] : [h("p", { class: "goal" }, goal(q.s)), q.n > 1 && !(rest && r.i && !r.plan.pk) && h("p", { class: "of" }, `第 ${q.i + 1} 組，共 ${q.n} 組`), before(q)]), q.e.note && h("p", { class: "of" }, q.e.note)].filter(Boolean));
+    m.replaceChildren(...[h("p", { class: "lead" }, (q.e.ph ? q.e.ph + "，" : "") + (q.e.rd && r.plan.round > 1 ? `第 ${q.e.rd} 輪，` : "") + (rest && r.i ? q.e.ph ? "下一個動作" : "下一組" + (q.n > 1 && !r.plan.pk ? `，第 ${q.i + 1}/${q.n} 組` : "") : q.e.kn ? `動作 ${q.e.k}/${q.e.kn}` : `動作 ${q.x + 1}/${r.plan.ex.length}` + (q.n > 1 ? `，第 ${q.i + 1}/${q.n} 組` : "")), move(q.e) && btn("看示範", () => demo(q.e), "see")), h("h2", {}, exName(q.e)), ...(!rest && canFix(r, r.i) ? [fixRows(r.i), before(q)] : [h("p", { class: "goal" }, goal(q.s)), !rest && before(q)]), q.e.note && h("p", { class: "of" }, q.e.note)].filter(Boolean));
     // 休息時:剛做完的那組可以改成實際的數字,破紀錄也在這裡說
     if (rest && r.i && !r.plan.pk) {
       const j = WK.steps(r.plan)[r.i - 1], e = r.plan.ex[j.x], s = e.sets[j.i], pr = record(), can = canFix(r, r.i - 1);
       if (fixing && can) m.replaceChildren(h("p", { class: "lead" }, "剛做完的那組"), h("h2", {}, exName(e)), h("p", { class: "of" }, `第 ${j.i + 1} 組，實際做了多少`), fixRows(r.i - 1), btn("改好了", () => { fixing = false; draw(); }, "own"));
       else m.prepend(h("div", { class: "just" }, h("span", {}, pr ? h("b", {}, "新紀錄") : "剛做完 ", setT(s.sec ? [0, 0, s.did || s.sec] : [s.kg, s.reps])), can && btn("修改", () => { fixing = true; draw(); }, "see", { "aria-label": "修改剛做完的那組" })));
     }
-    $("dots").hidden = q.n < 2; $("dots").replaceChildren(...q.e.sets.map((_, i) => h("i", { class: i < q.i ? "ok" : i === q.i ? "on" : "" }))); $("run").classList.toggle("fixing", rest && fixing); $("nextup").textContent = rest ? "" : nx ? `做完休息 ${q.e.rest} 秒` + (nx.x !== q.x ? `，接著${exName(ne)}` : "") : "最後一組了";
+    $("dots").hidden = rest || q.n < 2; $("dots").replaceChildren(...q.e.sets.map((_, i) => h("i", { class: i < q.i ? "ok" : i === q.i ? "on" : "" }))); $("run").classList.toggle("fixing", rest && fixing); $("nextup").textContent = rest ? "" : nx ? `休息 ${q.e.rest} 秒` + (nx.x !== q.x ? `，接著${exName(ne)}` : "") : "最後一組了";
     $("ctl").replaceChildren(...(rest ? [h("div", { class: "trio" }, btn("−15 秒", () => act(-15)), r.left != null ? btn("繼續", () => act("resume"), "pau") : btn("暫停", () => act("pause"), "pau"), btn("＋15 秒", () => act(15))), btn(r.i ? "跳過休息" : "直接開始", () => act("next"), "pri")] : hold ? [h("div", { class: "half" }, btn(nx ? "提早做完" : "提早完成", () => act("next")), btn(stop ? "繼續" : "暫停", () => act(stop ? "resume" : "pause"), "pri"))] : [btn(nx ? "完成這組" : "完成訓練", () => act("next"), "pri")]),
       h("div", { class: "duo" }, btn("回上一組", () => act("back"), "txt", { disabled: !r.i }), btn(ending ? "確定結束？" : "結束訓練", () => { if (!ending) { ending = true; draw(); clearTimeout(endT); endT = setTimeout(() => { ending = false; draw(); }, 3000); return; } clearTimeout(endT); ending = false; shut(); if (!r.i) D.run = null; else { D.run = WK.finish(r, now()); logIt(); } save(); sync(); draw(); drawEdit(); }, "txt" + (ending ? " warn" : ""))));
   }
@@ -117,6 +117,8 @@
     return h("div", { class: "fix" }, reg && row("重量", "kg", unitT(), D.set.unit === "lb" ? 5 : 2.5, true), row("次數", "reps", "次", 1));
   }
   const before = q => { const r = D.run, l = r.plan.pk ? null : WK.last(D.log, q.e.n, q.i, D.set.unit); if (!l) return null; const d = new Date(l.at); return h("p", { class: "prev" }, `上次 ${setT(l.s)}`, h("small", {}, `${d.getMonth() + 1}/${d.getDate()}`)); };
+  // 最近十個月的不寫年份
+  const dayS = t => now() - t < 300 * 864e5 ? day(t).slice(5) : day(t);
   const p2 = n => String(n).padStart(2, "0"), clk = t => { const d = new Date(t); return p2(d.getHours()) + ":" + p2(d.getMinutes()); }, day = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`; };
   // 紀錄和統計:選年份,長條圖是每個月幾次,點月份看那個月的紀錄
   const long = ms => { const m = Math.round(ms / 6e4); return m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 小時` + (m % 60 ? ` ${m % 60} 分` : ""); }; let vy = null, vm = null;
@@ -124,10 +126,10 @@
     const Y = WK.years(D.log); $("log").hidden = !Y.length; $("nolog").hidden = !!Y.length; if (!Y.length) return; const y = Y.find(q => q.y === vy) || Y[0], M = WK.months(D.log, y.y), top = Math.max(...M.map(q => q.n)); vy = y.y; if (vm == null || !M[vm].n) vm = M.map(q => q.n > 0).lastIndexOf(true);
     $("logn").textContent = `總共運動 ${D.log.length} 次`;
     $("years").replaceChildren(...Y.map(q => h("button", { type: "button", "aria-pressed": String(q.y === vy), onclick: () => { vy = q.y; vm = null; drawLog(); } }, `${q.y} 年 ${q.n} 次`)));
-    $("ysum").replaceChildren(...[["全年總時間", long(y.ms)], ["平均一次", long(y.ms / y.n)]].map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))));
+    $("ysum").replaceChildren(...[["總時間", long(y.ms)], ["平均一次", long(y.ms / y.n)]].map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))));
     $("chart").setAttribute("aria-label", `${vy} 年每月運動次數`); $("chart").replaceChildren(...M.map((q, i) => { const bar = h("i"); bar.style.height = q.n ? Math.max(5, q.n / top * 100) + "%" : "0"; return h("button", { type: "button", "aria-pressed": String(i === vm), "aria-label": `${i + 1} 月 ${q.n} 次`, title: q.n ? `${i + 1} 月：${q.n} 次，${long(q.ms)}` : null, disabled: !q.n, onclick: () => { vm = i; drawLog(); } }, h("span", { class: "col" }, q.n ? h("b", {}, q.n) : null, bar), h("small", {}, i + 1)); }));
     $("mttl").textContent = `${vm + 1} 月，${M[vm].n} 次，共 ${long(M[vm].ms)}`;
-    $("logs").replaceChildren(...D.log.map((x, i) => [x, i]).filter(([x]) => { const d = new Date(x.at); return d.getFullYear() === vy && d.getMonth() === vm; }).map(([x, i]) => h("li", {}, h("div", {}, h("b", {}, x.n), h("small", {}, `${day(x.at)} ${clk(x.at)} 開始`), h("small", {}, `${x.sets} 組` + (reg && x.kg ? `，總重量 ${x.kg.toLocaleString("zh-TW")} ${x.unit === "lb" ? "磅" : "公斤"}` : "")), x.ex && h("details", {}, h("summary", {}, "看每組"), h("dl", {}, x.ex.map(([n, l]) => h("div", {}, h("dt", {}, n), h("dd", {}, setsT(l, x.unit))))))), h("strong", {}, WK.span(x.fin - x.at)), mini("x", "刪除這筆紀錄", () => { const j = D.log.indexOf(x); if (j < 0) return; D.log.splice(j, 1); drop("L" + x.at); redraw(); undo("刪除了一筆紀錄", () => { undrop("L" + x.at); if (!D.log.some(q => q.at === x.at)) D.log.push(x); D.log.sort((a, b) => b.at - a.at); redraw(); }); }))));
+    $("logs").replaceChildren(...D.log.map((x, i) => [x, i]).filter(([x]) => { const d = new Date(x.at); return d.getFullYear() === vy && d.getMonth() === vm; }).map(([x, i]) => h("li", {}, h("div", {}, h("b", {}, x.n), h("small", {}, `${dayS(x.at)} ${clk(x.at)}，${x.sets} 組`), x.ex && h("details", {}, h("summary", {}, "看每組"), h("dl", {}, reg && x.kg ? h("div", {}, h("dt", {}, "總重量"), h("dd", {}, `${x.kg.toLocaleString("zh-TW")} ${x.unit === "lb" ? "磅" : "公斤"}`)) : null, x.ex.map(([n, l]) => h("div", {}, h("dt", {}, n), h("dd", {}, setsT(l, x.unit))))))), h("strong", {}, long(x.fin - x.at)), mini("x", "刪除這筆紀錄", () => { const j = D.log.indexOf(x); if (j < 0) return; D.log.splice(j, 1); drop("L" + x.at); redraw(); undo("刪除了一筆紀錄", () => { undrop("L" + x.at); if (!D.log.some(q => q.at === x.at)) D.log.push(x); D.log.sort((a, b) => b.at - a.at); redraw(); }); }))));
   }
   let ending = false, endT = 0;
   // 一行寫完每組:40×10、50×8 公斤
@@ -138,9 +140,10 @@
   function drawProg() {
     const L = WK.progress(D.log, D.set.unit, reg); $("prog").hidden = !D.log.length; if (!D.log.length) return; $("progB").hidden = !L.length; $("progN").hidden = !!L.length; if (!L.length) return;
     const x = L.find(q => q.n === pick) || L[0]; pick = x.n; $("progS").replaceChildren(...L.map(q => h("option", { value: q.n, selected: q.n === x.n }, q.n)));
-    $("progK").replaceChildren(...[[x.kind === "kg" ? "最重" : x.kind === "sec" ? "最久" : "最多次數", valT(x.kind, x.best)], x.rm && ["估計只做一下最重", valT("kg", x.rm)], x.kind === "kg" && ["一組最多", `${x.reps} 次`], ["練過", `${x.h.length} 次`]].filter(Boolean).map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))));
+    $("progK").replaceChildren(...[[x.kind === "kg" ? "最重" : x.kind === "sec" ? "最久" : "最多次數", valT(x.kind, x.best)], x.rm && ["估計極限", valT("kg", x.rm)], x.kind === "kg" && ["最多次數", `${x.reps} 次`]].filter(Boolean).map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b))));
     line(x.pts.slice(-20), x);
-    $("progL").replaceChildren(...x.h.slice(0, 5).map(q => h("li", {}, h("span", {}, day(q.at)), h("b", {}, setsT(q.sets, D.set.unit)))));
+    $("progH").textContent = x.h.length > 5 ? `最近 5 次，共練過 ${x.h.length} 次` : `練過 ${x.h.length} 次`;
+    $("progL").replaceChildren(...x.h.slice(0, 5).map(q => h("li", {}, h("span", {}, dayS(q.at).slice(0, -3)), h("b", {}, setsT(q.sets, D.set.unit)))));
   }
   // 折線圖:最近 20 次訓練,每次的最好成績。點圖上任何地方看最近的那一次
   function line(P, x) {
@@ -151,7 +154,7 @@
     for (let v = lo; v <= hi + st / 9; v += st) s.append(sv("path", { class: "gl", d: `M${l} ${Y(v)}H${W - r}` }), sv("text", { x: l - 8, y: Y(v) + 5, "text-anchor": "end" }, String(Math.round(v * 10) / 10)));
     s.append(sv("text", { x: l, y: H - 5 }, md(a)), sv("text", { x: W - r, y: H - 5, "text-anchor": "end" }, md(z)), sv("path", { class: "ln", d: P.map((p, i) => (i ? "L" : "M") + X(p).toFixed(1) + " " + Y(p.v).toFixed(1)).join("") }), ...P.map(p => sv("circle", { class: "pt", cx: X(p).toFixed(1), cy: Y(p.v).toFixed(1), r: 4.5 })));
     const c = sv("path", { class: "cx" }), dot = sv("circle", { class: "pt big", r: 7 }), tip = h("output", { class: "tip" }); s.append(c, dot);
-    const show = p => { c.setAttribute("d", `M${X(p)} ${t - 8}V${H - b}`); dot.setAttribute("cx", X(p)); dot.setAttribute("cy", Y(p.v)); tip.replaceChildren(h("b", {}, valT(x.kind, p.v)), ` ${day(p.at)}，${setsT(p.sets, D.set.unit)}`); };
+    const show = p => { c.setAttribute("d", `M${X(p)} ${t - 8}V${H - b}`); dot.setAttribute("cx", X(p)); dot.setAttribute("cy", Y(p.v)); tip.replaceChildren(h("b", {}, valT(x.kind, p.v)), ` ${dayS(p.at)}`); };
     const at = ev => { const q = s.getBoundingClientRect(), k = (ev.clientX - q.left) / q.width * W; show(P.reduce((m, p) => Math.abs(X(p) - k) < Math.abs(X(m) - k) ? p : m)); }; s.addEventListener("pointermove", at); s.addEventListener("pointerdown", at); show(P[P.length - 1]); g.replaceChildren(s, tip);
   }
 
@@ -166,7 +169,10 @@
   // 平常只能看,按「編輯」才能改,免得滑動時誤觸。edP 是正在編輯的那份,換到別份就自動結束
   let edP = null; const shutE = () => { edP = openE = null; one = -1; split = false; };
   const setEd = v => { shutE(); if (v) edP = plan(); redraw(); $("editB").focus({ preventScroll: true }); };
-  const viewCard = e => h("li", { class: "card ex" }, h("div", { class: "exh" }, h("div", { class: "exv" }, h("b", {}, exName(e)), h("small", {}, WK.brief(e, reg ? D.set.unit === "lb" ? "磅" : "公斤" : ""))), move(e) && btn("看示範", () => demo(e), "txt", { "aria-label": `看${exName(e)}的示範` })));
+  // 只看的時候,每組不一樣就寫範圍:8–10 次。休息秒數編輯時和訓練中都看得到,這裡不寫
+  const range = (e, k) => { const l = e.sets.map(s => s[k] || 0), a = Math.min(...l), b = Math.max(...l); return a === b ? a : `${a}–${b}`; }, short = e => `${e.sets.length} 組 × ` + (e.sets[0].sec ? `${range(e, "sec")} 秒` : `${range(e, "reps")} 次`) + (reg && !e.sets[0].sec && e.sets.some(s => s.kg) ? `，${range(e, "kg")} ${unitT()}` : "");
+  const playB = e => { const b = h("button", { type: "button", class: "see1", "aria-label": `看${exName(e)}的示範`, title: "看示範", onclick: () => demo(e) }); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.3v7.4l6-3.7z"/></svg>'; return b; };
+  const viewCard = e => h("li", { class: "card ex" }, h("div", { class: "exh" }, h("div", { class: "exv" }, h("b", {}, exName(e)), h("small", {}, short(e))), move(e) && playB(e)));
   function exCard(e, x) {
     const p = plan(), open = openE === e, name = exName(e), sec = !!e.sets[0].sec, unit = D.set.unit === "lb" ? "磅" : "公斤", brief = () => WK.brief(e, reg ? unit : ""), small = h("small", {}, brief()), li = h("li", { class: "card ex" + (open ? " on" : "") });
     li.append(h("div", { class: "exh" }, grip(e, x, li), h("button", { type: "button", class: "exb", "aria-expanded": String(open), onclick: () => { openE = open ? null : e; one = -1; split = false; drawEdit(); document.querySelectorAll(".ex .exb")[x].focus({ preventScroll: true }); } }, h("b", {}, name), small), mini("x", `刪除${name}`, () => { p.ex.splice(x, 1); redraw(); undo(`刪除了${name}`, () => { p.ex.splice(x, 0, e); redraw(); }); })));
@@ -219,11 +225,11 @@
   $("libQ").addEventListener("input", drawLib); $("libX").addEventListener("click", () => $("lib").close()); $("lib").addEventListener("click", ev => { if (ev.target === $("lib")) $("lib").close(); });
   $("libOk").addEventListener("click", () => { const l = lib.on.map(n => WK.pick(n, WK.WAYS[way])); plan().ex.push(...l); openE = l.length === 1 ? l[0] : null; one = -1; split = false; redraw(); $("lib").close(); const c = $("list").children; c[c.length - l.length].scrollIntoView({ block: "center" }); });
   function drawEdit() {
-    const cap = WK.max(reg), see = reg ? WK.LIM.keep : cap; if (D.cur >= see) D.cur = 0; const p = plan(); $("tabs").replaceChildren(...D.plans.map((x, i) => h("button", { type: "button", class: i < see ? null : "off", "aria-pressed": String(i === D.cur), "aria-label": i < see ? null : x.n + "，註冊後才能使用", onclick: () => { if (i >= see) return ask(); D.cur = i; shutE(); redraw(); } }, x.n)), D.plans.length < WK.LIM.plans ? h("button", { type: "button", class: "new", onclick: () => { if (D.plans.length >= cap) return ask(); D.plans.push({ n: "課表 " + (D.plans.length + 1), ex: [] }); D.cur = D.plans.length - 1; shutE(); edP = plan(); redraw(); library(); } }, "＋ 新課表") : "");
+    const cap = WK.max(reg), see = reg ? WK.LIM.keep : cap; if (D.cur >= see) D.cur = 0; const p = plan(); $("tabs").replaceChildren(...D.plans.map((x, i) => h("button", { type: "button", class: i < see ? null : "off", "aria-pressed": String(i === D.cur), "aria-label": i < see ? null : x.n + "，註冊後才能使用", onclick: () => { if (i >= see) return ask(); D.cur = i; shutE(); redraw(); } }, x.n)).filter(() => D.plans.length > 1), D.plans.length < WK.LIM.plans ? h("button", { type: "button", class: "new", onclick: () => { if (D.plans.length >= cap) return ask(); D.plans.push({ n: "課表 " + (D.plans.length + 1), ex: [] }); D.cur = D.plans.length - 1; shutE(); edP = plan(); redraw(); library(); } }, "＋ 新課表") : "");
     if (edP !== p) shutE(); const ed = !!edP; $("pname").value = $("pshow").textContent = p.n; $("pname").hidden = $("edT").hidden = $("addex").hidden = $("doneB").hidden = !ed; $("pshow").hidden = $("start").hidden = ed; $("pdel").hidden = !ed || D.plans.length < 2; $("editB").textContent = ed ? "完成" : "編輯"; $("editB").setAttribute("aria-label", ed ? "完成編輯" : `編輯${p.n}`);
-    $("list").replaceChildren(...(p.ex.length ? p.ex.map(ed ? exCard : viewCard) : [h("p", { class: "none" }, ed ? "還沒有動作，按「加動作」從清單裡勾選。" : "還沒有動作，先按「編輯」再加動作。")]));
+    $("list").classList.toggle("ed", ed); $("list").replaceChildren(...(p.ex.length ? p.ex.map(ed ? exCard : viewCard) : [h("p", { class: "none" }, ed ? "還沒有動作，按「加動作」來選。" : "還沒有動作，按「編輯」來加。")]));
     $("addex").disabled = p.ex.length >= WK.LIM.ex; count(); drawLog(); drawProg(); drawPack(); note(); $("unit").hidden = !reg; $("join").hidden = $("joinS").hidden = reg; $("me").hidden = !reg; $("who").textContent = who ? `已註冊：${who}` : "已註冊";
-    $("snd").checked = $("snd2").checked = D.set.snd; $("voice").checked = D.set.voice; $("voice").disabled = !D.set.snd; $("lock").checked = D.set.lock; $("lockT").textContent = D.set.lock ? "鎖定螢幕也會倒數和提醒，但 Spotify 等音樂會被暫停。" : "關閉：跟 Spotify 等音樂一起播。訓練時螢幕會保持亮著，iPhone 請關掉靜音模式。"; document.querySelectorAll("[data-unit]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.unit === D.set.unit)));
+    $("snd").checked = $("snd2").checked = D.set.snd; $("voice").checked = D.set.voice; $("voice").disabled = !D.set.snd; $("lock").checked = D.set.lock; $("lockT").textContent = D.set.lock ? "鎖定時也會倒數，但會暫停其他音樂" : "打開後鎖定也會倒數，但會暫停其他音樂"; document.querySelectorAll("[data-unit]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.unit === D.set.unit)));
   }
   function count() { const n = WK.steps(plan()).length; $("cnt").textContent = `${plan().ex.length} 個動作 ${n} 組`; $("start").disabled = !n; }
   function undo(msg, f) { window.toast(msg, 5000); const t = $("toast"); t.append(h("button", { type: "button", class: "undo", onclick: () => { f(); t.classList.remove("show"); } }, "復原")); }
@@ -244,14 +250,14 @@
   function demo(e) { const x = move(e); if (show) show.stop(); show = MP.player(x, { flip: e.flip || /右邊/.test(e.n) }); $("demoT").textContent = exName(e); $("demoE").textContent = x.en; const mc = x.g ? h("div", { class: "art" }) : null; if (mc) mc.innerHTML = MP.machine(x); $("demoP").replaceChildren(...show.el, ...(mc ? [h("h3", {}, "這台長這樣"), mc, h("p", {}, x.look), h("ol", {}, x.parts.map(t => h("li", {}, t)))] : [])); $("demoL").replaceChildren(...x.tip.map(t => h("li", {}, t))); $("demoA").href = "fitness.html#" + x.id; $("demo").showModal(); $("demo").scrollTop = 0; }
   $("demo").addEventListener("close", () => { if (show) show.stop(); show = null; }); $("demoX").addEventListener("click", () => $("demo").close());
   // 動作清單收起來,點開才看;重畫時記得哪一份是打開的
-  const openL = new Set(), row = e => { const b = h("button", { type: "button", onclick: () => demo(e) }, h("span", { class: "art" }), h("b", {}, e.n, e.note && h("small", {}, e.note)), e.sets && h("span", { class: "g" }, goal(e.sets[0])), h("span", { class: "s" }, "看示範")); b.firstChild.innerHTML = MP.thumb(move(e), e.flip); return h("li", {}, b); };
-  const moves = (k, l, t) => { const d = h("details", { class: "mv", open: openL.has(k) }, h("summary", {}, t), l.length && l[0].t ? l.flatMap(g => [h("h3", {}, g.t), h("ol", {}, g.l.map(row))]) : h("ol", {}, l.map(row))); d.addEventListener("toggle", () => { if (d.open) openL.add(k); else openL.delete(k); }); return d; };
+  const openL = new Set(), row = e => { const b = h("button", { type: "button", onclick: () => demo(e) }, h("span", { class: "art" }), h("b", {}, e.n, e.note && h("small", {}, e.note)), e.sets && h("span", { class: "g" }, goal(e.sets[0])), h("span", { class: "sr" }, "看示範")); b.firstChild.innerHTML = MP.thumb(move(e), e.flip); return h("li", {}, b); };
+  const moves = (k, l, t, tip) => { const d = h("details", { class: "mv", open: openL.has(k) }, h("summary", {}, t), l.length && l[0].t ? l.flatMap(g => [h("h3", {}, g.t), h("ol", {}, g.l.map(row))]) : h("ol", {}, l.map(row)), tip && h("p", { class: "tipp" }, tip)); d.addEventListener("toggle", () => { if (d.open) openL.add(k); else openL.delete(k); }); return d; };
   function drawHiit() {
     const t = D.set.hiit, p = WK.hiit(t), n = t - 3, l = WK.MAIN.slice(0, n), set = v => { D.set.hiit = v; redraw(); };
-    $("hiit").replaceChildren(h("section", { class: "card pack", "aria-label": "HIIT" }, h("div", { class: "pkh" }, h("div", {}, h("h2", {}, "HIIT 高強度間歇"), h("p", {}, "動作都排好了，選時間就能開始"))),
+    $("hiit").replaceChildren(h("section", { class: "card pack", "aria-label": "HIIT" }, h("div", { class: "pkh" }, h("div", {}, h("h2", {}, "HIIT 高強度間歇"), h("p", {}, `${n} 個主要動作，含暖身和收操`))),
       h("div", { class: "pks" }, h("div", { class: "rest" }, h("span", {}, "總時間"), btn("−", () => set(t - 5), "st", { "aria-label": "少 5 分鐘", disabled: t <= 10 }), h("output", {}, t), h("span", { class: "u" }, "分鐘"), btn("＋", () => set(t + 5), "st", { "aria-label": "多 5 分鐘", disabled: t >= 30 }))),
-      moves("hiit", [{ t: "暖身，每個 25 秒", l: WK.WARM }, { t: "主要動作，每個做 40 秒、休息 20 秒" + (n > l.length ? `，輪流做滿 ${n} 個` : ""), l }, { t: "收操，每個 20 秒", l: WK.COOL }], `看動作和示範（主要動作 ${n} 個）`),
-      h("p", { class: "tipp" }, "一週做 2 到 3 次，中間至少隔一天。有心臟病、高血壓、懷孕，或很久沒運動，先問過醫師。頭暈或胸悶就馬上停止。"), h("div", { class: "pkb" }, ownB(p, "hiit"), btn("開始 HIIT", () => begin(p), "pri"))));
+      moves("hiit", [{ t: "暖身，各 25 秒", l: WK.WARM }, { t: "主要動作，做 40 秒休 20 秒" + (n > l.length ? `，輪流做滿 ${n} 個` : ""), l }, { t: "收操，各 20 秒", l: WK.COOL }], "看動作", "一週做 2 到 3 次，中間至少隔一天。很久沒運動，先問過醫師。頭暈或胸悶就馬上停止。"),
+      h("p", { class: "tipp" }, "有心臟病、高血壓或懷孕，先問過醫師。"), h("div", { class: "pkb" }, ownB(p, "hiit"), btn("開始 HIIT", () => begin(p), "pri"))));
   }
   // 一鍵加到我的課表;已經有同名的那份就改成打開。t [加入, 打開] 的字、l 給報讀的名稱、el 重畫後把焦點放回按鈕
   function adder(p, t, c, l, el) {
@@ -267,22 +273,22 @@
   const openG = new Set();
   function drawGym() {
     const cap = WK.max(reg), left = Math.max(0, cap - D.plans.length);
-    $("gym").replaceChildren(h("section", { class: "card pack", "aria-label": "固定式器材" }, h("div", { class: "pkh" }, h("div", {}, h("h2", {}, "固定式器材"), h("p", {}, "全部是插銷選重量的器材，不用自己搬槓片。點開部位，再點圖看器材長怎樣"))), h("ul", { class: "gym" }, WK.GYM.map((g, k) => {
+    $("gym").replaceChildren(h("section", { class: "card pack", "aria-label": "固定式器材" }, h("div", { class: "pkh" }, h("div", {}, h("h2", {}, "固定式器材"), h("p", {}, "插銷選重量，不用搬槓片"))), h("ul", { class: "gym" }, WK.GYM.map((g, k) => {
       const p = WK.gym(g), open = openG.has(k);
-      return h("li", {}, h("div", {}, h("button", { type: "button", class: "gt", "aria-expanded": String(open), onclick: () => { if (open) openG.delete(k); else openG.add(k); drawGym(); $("gym").querySelectorAll(".gt")[k].focus({ preventScroll: true }); } }, h("b", {}, g.t), h("small", {}, g.d), h("small", {}, `${p.ex.length} 個動作，約 ${WK.mins(p)} 分鐘`)),
-        adder(p, ["＋ 加入", "打開"], "ga", [`把${g.t}加到我的課表`, `打開${g.n}`], () => $("gym").querySelectorAll(".ga")[k])),
-        open && h("ol", {}, g.l.map(q => { const pic = h("button", { type: "button", class: "gp art", "aria-label": `看${q.e.n}的外觀和示範`, onclick: () => demo(q.e) }); pic.innerHTML = MP.thumb(move(q.e)); return h("li", {}, pic, h("b", {}, q.e.n, h("small", {}, q.m)), h("span", {}, `${q.e.sets.length} 組 × ${q.e.sets[0].reps} 次`, h("small", {}, `休息 ${q.e.rest} 秒`))); })));
-    })), h("p", { class: "tipp" }, (reg ? "" : left ? `沒註冊最多 3 份課表，還能加 ${left} 份。` : "沒註冊最多 3 份課表，已經滿了。") + "重量選最後兩三次有點吃力、姿勢還能維持的。同一個部位隔兩天再練。加入後可以自己改。")));
+      return h("li", {}, h("div", {}, h("button", { type: "button", class: "gt", "aria-expanded": String(open), onclick: () => { if (open) openG.delete(k); else openG.add(k); drawGym(); $("gym").querySelectorAll(".gt")[k].focus({ preventScroll: true }); } }, h("b", {}, g.t), h("small", {}, `${p.ex.length} 個動作，約 ${WK.mins(p)} 分鐘`)),
+        adder(p, ["加入", "打開"], "ga", [`把${g.t}加到我的課表`, `打開${g.n}`], () => $("gym").querySelectorAll(".ga")[k])),
+        open && h("p", { class: "gd1" }, g.d), open && h("ol", {}, g.l.map(q => { const pic = h("button", { type: "button", class: "gp art", "aria-label": `看${q.e.n}的外觀和示範`, onclick: () => demo(q.e) }); pic.innerHTML = MP.thumb(move(q.e)); return h("li", {}, pic, h("b", {}, q.e.n, h("small", {}, q.m)), h("span", {}, `${q.e.sets.length} 組 × ${q.e.sets[0].reps} 次`, h("small", {}, `休息 ${q.e.rest} 秒`))); })));
+    })), openG.size ? h("p", { class: "tipp" }, "重量選最後兩三次有點吃力的。同一個部位隔兩天再練。") : null, reg ? null : h("p", { class: "tipp" }, left ? `還能加 ${left} 份課表，註冊後最多 12 份。` : "3 份課表已滿，註冊後最多 12 份。")));
   }
   function drawPack() {
     drawGym();
     drawHiit();
     const step = (o, k, d, t) => { const set = v => { o[k] = WK.packSet({ ...o, [k]: v })[k]; redraw(); }; return h("div", { class: "rest" }, h("span", {}, t), btn("−", () => set(o[k] - d), "st", { "aria-label": t + `少 ${d} 秒` }), h("output", {}, o[k]), h("span", { class: "u" }, "秒"), btn("＋", () => set(o[k] + d), "st", { "aria-label": t + `多 ${d} 秒` })); };
     $("packs").replaceChildren(...WK.PACKS.map(p => { const o = D.set.pack[p.pk], full = WK.pack(p, o), n = Math.min(p.w, WK.week(D.log, p, now())); return h("section", { class: "card pack", "aria-label": p.n },
-      h("div", { class: "pkh" }, h("div", {}, h("h2", {}, p.n), h("p", {}, `${p.ex.length} 個動作，約 ${WK.mins(full)} 分鐘，一週 ${p.w} 次`)), h("div", { class: "wk" }, h("b", {}, n < p.w ? `這週 ${n}/${p.w} 次` : "這週完成了"), h("span", { "aria-hidden": "true" }, Array.from({ length: p.w }, (_, i) => h("i", { class: i < n ? "ok" : "" }))))),
-      moves(p.pk, p.ex, `看 ${p.ex.length} 個動作和示範`),
-      h("div", { class: "pks" }, h("div", { class: "rest" }, h("span", {}, "做幾輪"), h("div", { class: "unit", role: "group", "aria-label": "做幾輪" }, [1, 2, 3].map(k => h("button", { type: "button", "aria-pressed": String(o.round === k), onclick: () => { o.round = k; redraw(); } }, k + " 輪")))), step(o, "rest", 5, "動作之間休息"), o.round > 1 && step(o, "gap", 15, "每輪之間休息")),
-      h("p", { class: "tipp" }, (o.round > 1 ? "拉伸只在最後一輪做。" : "") + "建議隔一天做一次。這份是練核心，要瘦肚子還要搭配飲食和有氧運動。"), h("div", { class: "pkb" }, ownB(full, "packs"), btn("開始特餐", () => begin(full), "pri"))); }));
+      h("div", { class: "pkh" }, h("div", {}, h("h2", {}, p.n), h("p", {}, `${p.ex.length} 個動作，約 ${WK.mins(full)} 分鐘`)), h("div", { class: "wk" }, h("b", {}, n < p.w ? `這週 ${n}/${p.w} 次` : "這週完成了"), h("span", { "aria-hidden": "true" }, Array.from({ length: p.w }, (_, i) => h("i", { class: i < n ? "ok" : "" }))))),
+      moves(p.pk, p.ex, "看動作", (o.round > 1 ? "拉伸只在最後一輪做。" : "") + "建議隔一天做一次。這份是練核心，要瘦肚子還要搭配飲食和有氧運動。"),
+      h("div", { class: "pks" }, h("div", { class: "rest" }, h("span", {}, "做幾輪"), h("div", { class: "unit", role: "group", "aria-label": "做幾輪" }, [1, 2, 3].map(k => h("button", { type: "button", "aria-pressed": String(o.round === k), onclick: () => { o.round = k; redraw(); } }, k + " 輪")))), step(o, "rest", 5, "動作間休息"), o.round > 1 && step(o, "gap", 15, "每輪間休息")),
+      h("div", { class: "pkb" }, ownB(full, "packs"), btn("開始特餐", () => begin(full), "pri"))); }));
   }
 
   // ---------- 底部的分頁 ----------
