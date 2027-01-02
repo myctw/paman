@@ -47,12 +47,13 @@ const QC = (() => {
   const SKILL = {
     kam: { n: "神威", t: "守備範圍、跑速能力提高 15%。" }, quiet: { n: "安靜", t: "比賽開始時，隨機讓兩位球員變成最佳狀態。" },
     fans: { n: "百萬球迷", t: "每局第一個打席，對方投手控球下降 10%，我方打者打擊技巧提高 25%。" }, wall: { n: "一壘鐵壁", t: "守一壘時，守備提高 15%，打擊技巧提高 10%。" },
-    net: { n: "天網", t: "守外野時，守備範圍提高 10%，回傳球速提高 50%，更容易阻殺跑者。" },
-    boom: { n: "重砲", t: "強打的準心範圍大 15%，打出去的球飛遠 10%。" }
+    net: { n: "天網", t: "守外野時，守備範圍提高 10%，回傳球速提高 40%，更容易阻殺跑者。" },
+    boom: { n: "重砲", t: "強打的準心範圍大 15%，打出去的球飛遠 15%。" }
   };
   // open:開放抽 UR 的時間(台灣 2026/12/27 早上 8:00),時間到了 on 自動變成 true,沒到之前機率、保底都照舊。on 可以直接指定 true/false(測試用),設成 null 就回到看時間
   let urOn = null; const URSET = { open: Date.UTC(2026, 11, 27, 0), at: t => t >= URSET.open, get on() { return urOn == null ? URSET.at(typeof QT === "undefined" ? Date.now() : QT.now()) : urOn; }, set on(v) { urOn = v; }, rate: [0, .69, .25, .05, .01], pity: 100 };
-  const URS = [[2, "98", "阿晨", "kam"], [5, "24", "阿憲", "quiet"], [0, "9", "一棒晨", "fans"], [3, "46", "阿國", "wall"], [1, "2", "天哥", "net", null], [4, "94", "Moya", "boom", null]].map(([t, num, nick, sk, open = URSET.open]) => {
+  const UR2 = Date.UTC(2027, 0, 9, 1);   // 天哥、Moya:台灣 2027/1/9 早上 9:00
+  const URS = [[2, "98", "阿晨", "kam"], [5, "24", "阿憲", "quiet"], [0, "9", "一棒晨", "fans"], [3, "46", "阿國", "wall"], [1, "2", "天哥", "net", UR2], [4, "94", "Moya", "boom", UR2]].map(([t, num, nick, sk, open = URSET.open]) => {
     const b = PLAYERS.find(p => p.t === t && p.num === num && p.r === 3), p = { ...b, i: 5000 + b.who, r: 4, nick, sk, open, tag: nick, name: TEAMS[t].s + " " + nick, look: sk === "wall" ? { ...b.look, like: { ...b.look.like, mane: "curl" } } : b.look };
     [...KEYS.bat, "men"].forEach(k => { p[k] = clamp(p[k] + BASE[4] - BASE[3], 15, 99); }); return BY[p.i] = p;
   });
@@ -513,7 +514,7 @@ const QC = (() => {
   const fansOn = m => !m.led && off(m).bats.some(b => P(b).sk === "fans");
   // 左右投打:左右開弓的打者永遠站在投手的另一邊。左投對右打、右投對左打,打者比較看得清楚(力量、技巧 +3%),同一邊則 -3%
   const pitL = m => P(pitcher(m)).hand[0] === "L", batL = m => { const h = P(batter(m)).hand[1]; return h === "L" || (h === "S" && !pitL(m)); };
-  function batStat(m) { const o = effOf(off(m), batter(m), (off(m).score < def(m).score ? .5 : 0) + (m.s === 2 ? .5 : 0)), L = batL(m), k = L === pitL(m) ? .97 : 1.03; o.pow *= k; o.con *= k; o.L = L; if (fansOn(m)) o.con *= 1.25; if (P(batter(m)).sk === "boom") { o.wide = 1.15; o.far = 1.1; } if (m.wk === "hr") o.fly = 1; if (m.wk === "big") o.con += 35; return o; }
+  function batStat(m) { const o = effOf(off(m), batter(m), (off(m).score < def(m).score ? .5 : 0) + (m.s === 2 ? .5 : 0)), L = batL(m), k = L === pitL(m) ? .97 : 1.03; o.pow *= k; o.con *= k; o.L = L; if (fansOn(m)) o.con *= 1.25; if (P(batter(m)).sk === "boom") { o.wide = 1.15; o.far = 1.15; } if (m.wk === "hr") o.fly = 1; if (m.wk === "big") o.con += 35; return o; }
   // 體力剩一半(from)以下開始掉球速和控球:球速照體力條等比例掉,剩四分之一少 10 公里左右,見底少 20 公里左右(PIT_STA.slow,能力值)、準確度剩不到一半,也容易失投。
   // 球速超過 99 的部分畫面上只算四分之一(soft),所以先換成畫面上的球速再扣,強投累了才一樣看得出來
   // 抗壓:落後、三壞球、壘上有人(得點圈更多)的時候才有影響,越緊張影響越大,抗壓最高、最低差 ±10% × PIT_MEN(打者是 10%)
@@ -524,7 +525,7 @@ const QC = (() => {
   function pitStat(m) { const d = def(m), o = effOf(d, pitcher(m), Math.min(1, (d.score < off(m).score ? .5 : 0) + (m.b === 3 ? .5 : 0) + (m.bases[1] != null || m.bases[2] != null ? .7 : m.bases[0] != null ? .4 : 0)) * PIT_MEN), f = clamp((PIT_STA.from - d.en) / PIT_STA.from, 0, 1); if (f) { const v = soft(o.vel) - PIT_STA.slow * f; o.vel = Math.max(Math.min(o.vel, 4), v > 99 ? 99 + (v - 99) * 4 : v); } o.ctl *= 1 - .65 * Math.pow(f, 1.05); if (fansOn(m)) o.ctl *= .9; if (m.wx && m.wx.r) o.ctl *= 1 - RAIN.ctl; o.tired = .55 * Math.pow(f, 1.25); return o; }
   // 天網:守外野才有。守備範圍用移動速度(kr)算,跟神威一樣;th 是回傳球速的倍數
   const OFS = ["LF", "CF", "RF"], netOn = c => P(c).sk === "net" && OFS.includes(c.pos);
-  function fielder(m, k) { const d = def(m); if (k === "P") { const o = effOf(d, pitcher(m)); return { p: pitcher(m).p, fld: 40 + o.ctl * .3, spd: 45 }; } const c = d.bats.find(b => b.pos === k), o = effOf(d, c); return { p: c.p, fld: o.fld * posFit(P(c), k), spd: o.spd, kr: P(c).sk === "kam" ? 1.15 : netOn(c) ? 1.1 : 1, th: netOn(c) ? 1.5 : 1, of: OFS.includes(k) }; }
+  function fielder(m, k) { const d = def(m); if (k === "P") { const o = effOf(d, pitcher(m)); return { p: pitcher(m).p, fld: 40 + o.ctl * .3, spd: 45 }; } const c = d.bats.find(b => b.pos === k), o = effOf(d, c); return { p: c.p, fld: o.fld * posFit(P(c), k), spd: o.spd, kr: P(c).sk === "kam" ? 1.15 : netOn(c) ? 1.1 : 1, th: netOn(c) ? 1.4 : 1, of: OFS.includes(k) }; }
   const thr0 = f => 29 + 9 * f.fld / 99, thr = f => thr0(f) * (f.th || 1);   // 傳球速度(公尺/秒);thr0 不含天網,跑者照這個判斷要不要跑
   const runV = f => ((f.of ? 4.95 : 3.85) + 2.9 * (f.spd * .5 + f.fld * .5) / 99) * (f.kr || 1);                 // 守備員的平均移動速度(公尺/秒),外野手有距離可以加速
   // 投一球用掉的體力。比賽只有三局,一局當真實的三局算:體力普通的先發投 25 球左右(真實約 75 球)就快見底,體力好的能撐到第三局。
