@@ -201,7 +201,7 @@ const QM = (() => {
     const T = p ? (s.bunt && p.kind === "single" ? "短打安打！" : KT[p.kind][0]) : ev.k === "foul" ? "界外球" : s ? (s.bunt ? "短打落空" : "揮棒落空") : ev.k === "strike" ? "好球，沒揮棒" : "壞球，沒揮棒", good = hit || p && p.kind === "error";
     q.res = { a: p || ev.k === "foul" || s ? T : ev.k === "strike" ? "好球" : "壞球", c: good ? "#ffd84d" : p ? "#ff8a78" : ev.k === "ball" ? "#8fe3a0" : "#fff", b: p && p.dist > 25 && !s.bunt ? p.dist + " 公尺" : "" };
     if (b.dy && !(p && p.kind === "hr") && q.res.a !== "壞球") q.res = { a: p && hit ? "差一點！" : q.res.a, c: "#ff8a78", b: b.out >= QC.DERBY.outs ? "結束！" : [q.res.b, /出局|殺/.test(q.res.a) ? "" : "出局"].filter(Boolean).join("，") };
-    b.fb = { t: T, c: good ? "good" : "", s: s && { bunt: !!s.bunt, dt: Math.round(s.dt), x: (s.cx - s.bx) * ZX * QC.CM, y: (s.cy - s.by) * ZY * QC.CM, d: Math.hypot(s.cx - s.bx, s.cy - s.by) / (s.bunt ? 1 : QC.cursorR(QC.batStat(M).con, s.big)) } };
+    b.fb = { t: T, c: good ? "good" : "", s: s && { bunt: !!s.bunt, dt: Math.round(s.dt), x: (s.cx - s.bx) * ZX * QC.CM, y: (s.cy - s.by) * ZY * QC.CM, d: Math.hypot(s.cx - s.bx, s.cy - s.by) / (s.bunt ? 1 : curR(s.big)) } };
     if (p) { q.play = p; q.st = "hit"; q.dur = 1500; snd(p.kind === "hr" || p.ev > 150 ? "big" : "hit"); } else { q.st = "res"; q.dur = s ? 1000 : 800; snd(ev.k === "foul" ? "hit" : ev.k === "ball" ? "ball" : "strike"); if (ev.k !== "foul") snd("mitt"); } ui();
   }
   function bpTime(dt) { const a = Math.abs(dt); return a <= 20 ? "時機剛好" : (dt < 0 ? "太早" : "太晚") + " " + (a / 1000).toFixed(2) + " 秒"; }
@@ -293,7 +293,8 @@ const QM = (() => {
     const q = S.cur, s = q.sw, ev = QC.pitchEvent(M, q.pt, s, R, q.going && QC.runSteal(M, q.going, q.pt.type, S.pk.n * .07 + (q.pt.po ? QC.POUT : 0), R));
     ev.sw = s ? { dt: s.dt, cx: s.cx, cy: s.cy, big: s.big ? 1 : 0, bunt: s.bunt ? 1 : 0 } : null; return ev;
   }
-  function hint(s) { if (!s) return ""; if (s.bunt) return "準心沒對到"; const r = QC.cursorR(QC.batStat(M).con, s.big, s.ez), d = Math.hypot(s.cx - s.bx, s.cy - s.by) / r; return s.dt < -48 ? "太早揮" : s.dt > 48 ? "太晚揮" : d > .95 ? "準心沒對到" : ""; }
+  const curR = (big, ez) => { const o = QC.batStat(M); return QC.cursorR(o.con, big, ez, S.bp && S.bp.dy ? 1 : o.wide); };   // 準心半徑(強打的圈比較小;重砲會大一點)
+  function hint(s) { if (!s) return ""; if (s.bunt) return "準心沒對到"; const r = curR(s.big, s.ez), d = Math.hypot(s.cx - s.bx, s.cy - s.by) / r; return s.dt < -48 ? "太早揮" : s.dt > 48 ? "太晚揮" : d > .95 ? "準心沒對到" : ""; }
   // 雙殺是誰傳給誰:照真正的傳球順序,自己踩壘包的人只寫一次
   const relay = p => [p.by, ...p.thr.filter(z => z.b).map(z => z.rc)].filter((k, i, l) => k !== l[i - 1]).map(k => QC.POSN[k]).join( "→");
   const KT = { single: ["安打！", "good"], double: ["二壘安打！", "good"], triple: ["三壘安打！", "good"], hr: ["全壘打！", "hr"], go: ["滾地球出局", "out"], dp: ["雙殺！", "out"], fc: ["封殺出局", "out"], fo: ["高飛球出局", "out"], lo: ["平飛球接殺", "out"], pop: ["內野高飛出局", "out"], foulout: ["界外接殺", "out"], error: ["守備失誤！", "good"] };
@@ -546,9 +547,9 @@ const QM = (() => {
     if (q.st === "res" && q.r) face = q.r.kind === "hbp" ? "shock" : q.r.d3 > 0 ? "focus" : q.r.kind === "k" ? "sad" : q.r.kind === "walk" ? "happy" : face; if (dk > 0 && !q.sw) { BPz = QB.mix(BPz, { ...QB.POSE.ready, lean: q.pt && q.pt.hb ? 5 : -15, head: [q.pt && q.pt.hb ? 0 : -3, 2, q.pt && q.pt.hb ? 8 : -8] }, dk); if (bh > 0) face = "shock"; } if (q.st === "res" && q.hb && d > 350) [BPz, face] = mad(q, d); if (!(q.st === "res" && q.moves.some(m => m.a === 0) && d > (q.lag || 250))) by(who(bc, sd, { P: BPz, face, noFx: !q.sw || !!q.sw.bunt, flip: !!q.L }), W / 2 + (q.L ? 1 : -1) * (QC.BATX + dg), 498, 1.95);   // 左打站在右邊
     if (q.st === "res" && q.hb && d > 350) madFx(q, d, W / 2 + (q.L ? 1 : -1) * QC.BATX);
     // 準心
-    if (meBat() && !q.rep && ["ready", "wind", "fly"].includes(q.st)) { const [x, y] = act() ? zone(S.cx, S.cy) : zone(S.px, S.py), r = QC.cursorR(QC.batStat(M).con); [[1, "#ffd84d"], [.68, "#ff7a5c"]].forEach(([k, col]) => { c.beginPath(); c.ellipse(x, y, r * k * ZX, r * k * ZY * .86, 0, 0, 7); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = col; c.lineWidth = 2.6; c.stroke(); }); c.fillStyle = "#ffd84d"; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
+    if (meBat() && !q.rep && ["ready", "wind", "fly"].includes(q.st)) { const [x, y] = act() ? zone(S.cx, S.cy) : zone(S.px, S.py), r = curR(0); [[1, "#ffd84d"], [curR(1) / r, "#ff7a5c"]].forEach(([k, col]) => { c.beginPath(); c.ellipse(x, y, r * k * ZX, r * k * ZY * .86, 0, 0, 7); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = col; c.lineWidth = 2.6; c.stroke(); }); c.fillStyle = "#ffd84d"; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); }
     if (!meBat() && q.st === "ready") { const [x, y] = act() ? zone(S.ax, S.ay) : zone(S.px, S.py); c.strokeStyle = INK; c.lineWidth = 7; const cr = () => { c.beginPath(); c.arc(x, y, 13, 0, 7); c.moveTo(x - 21, y); c.lineTo(x - 7, y); c.moveTo(x + 7, y); c.lineTo(x + 21, y); c.moveTo(x, y - 21); c.lineTo(x, y - 7); c.moveTo(x, y + 7); c.lineTo(x, y + 21); c.stroke(); }; cr(); c.strokeStyle = "#ffd84d"; c.lineWidth = 3; cr(); }
-    if (S.bp && q.sw && ["hit", "res"].includes(q.st)) { const s = q.sw, [x, y] = zone(s.cx, s.cy), [a, b] = zone(s.bx, s.by), r = s.bunt ? .3 : QC.cursorR(QC.batStat(M).con, s.big); c.beginPath(); c.ellipse(x, y, r * ZX, r * ZY * .86, 0, 0, 7); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#ffd84d"; c.lineWidth = 2.6; c.stroke(); c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.stroke(); c.setLineDash([]); c.fillStyle = "#ffd84d"; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); if (q.play || q.ev.k === "foul") { c.globalAlpha = .75; QB.ball(c, a, b, 11); c.globalAlpha = 1; } }   // 打擊練習:留下揮棒時的準心和球的位置,看得出差多少
+    if (S.bp && q.sw && ["hit", "res"].includes(q.st)) { const s = q.sw, [x, y] = zone(s.cx, s.cy), [a, b] = zone(s.bx, s.by), r = s.bunt ? .3 : curR(s.big); c.beginPath(); c.ellipse(x, y, r * ZX, r * ZY * .86, 0, 0, 7); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#ffd84d"; c.lineWidth = 2.6; c.stroke(); c.setLineDash([5, 4]); c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.stroke(); c.setLineDash([]); c.fillStyle = "#ffd84d"; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); if (q.play || q.ev.k === "foul") { c.globalAlpha = .75; QB.ball(c, a, b, 11); c.globalAlpha = 1; } }   // 打擊練習:留下揮棒時的準心和球的位置,看得出差多少
     // 球
     if (q.st === "fly") { const [x, y, r] = ballAt(q, d); for (let i = 9; i > 0; i--) { const [a, b, z] = ballAt(q, Math.max(0, d - i * 16)); c.globalAlpha = .055 * (10 - i); c.fillStyle = "#fff"; c.beginPath(); c.arc(a, b, z * (1 - i * .06), 0, 7); c.fill(); } c.globalAlpha = 1; c.save(); c.translate(x, y); c.rotate((q.pL ? -1 : 1) * QC.PIT[q.pt.type].spin * d / 60); QB.ball(c, 0, 0, r); c.restore(); }
     else if (S.bp && q.st === "res" && q.play) {                      // 打擊練習:球一直飛到落地或被接到
@@ -574,6 +575,29 @@ const QM = (() => {
   function holdAt(q, i, sec) {
     const p = q.play, u0 = lead0(q, i), z = p.tf || 1; let e; if (AIR.includes(p.kind)) { const deep = p.by && p.by.length === 2 && "LFCFRF".includes(p.by) && p.dist > 60 && i > 0; if (q.pre.o === 2) e = u0 + Math.min(.95 - u0, sec / 3.9); else { const top = deep ? 0 : Math.min(.3, z * .08); e = sec < z ? u0 + (top - u0) * ease(Math.min(1, sec / (z * .8))) : top * (1 - ease(clamp((sec - z) / (p.T - z - .05), 0, 1))); } }
     else { const h = .1; e = sec < 1.2 ? u0 + (h - u0) * ease(sec / 1.2) : h * (1 - ease(clamp((sec - z) / Math.max(.6, p.T - z - .1), 0, 1))); } const A = QC.BP[i + 1], B = QC.BP[i + 2]; return { x: A[0] + (B[0] - A[0]) * e, y: A[1] + (B[1] - A[1]) * e, e, left: B[0] < A[0] };
+  }
+  // 天網:有這個技能的外野手去追球、把球傳回來,這兩個時機各顯示一次「技能發動」。由球是誰處理的算出來,連線兩邊會一樣
+  const NETT = 1.5;                                                       // 顯示多久(全景的秒數)
+  function netAt(p, D) { const b = D.bats.find(x => x.pos === p.by); if (!b || !QC.netOn(b)) return []; const th = p.thr.find(z => z.by === p.by); return [{ t: .15, pos: p.by }, ...(th ? [{ t: th.t0 - .25, pos: p.by, th }] : [])]; }
+  function netShow(p, D, s) {
+    const e = netAt(p, D).filter(z => s >= z.t && s < z.t + NETT).pop(); if (!e) return; const u = (s - e.t) / NETT, [x, y] = lerpK(p.f[e.pos], s), g = wide(x, y), fade = clamp((1 - u) * 5, 0, 1), cy = g.y - 26 * g.s;
+    c.save(); c.globalAlpha = fade * .95; c.lineCap = "round";            // 腳下到頭頂張開一張網
+    const R0 = 74 * ease(clamp(u * 4, 0, 1)), n = 10, at = (i, r) => { const a = i / n * 6.283 + u * .5; return [g.x + Math.cos(a) * r, cy + Math.sin(a) * r * .72]; };
+    [["rgba(122,36,0,.6)", 5], ["#ffe27a", 2.4]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); for (let i = 0; i < n; i++) { c.moveTo(...at(i, R0 * .45)); c.lineTo(...at(i, R0)); } [.45, .72, 1].forEach(r => { for (let i = 0; i < n; i++) { c.moveTo(...at(i, R0 * r)); c.quadraticCurveTo(...at(i + .5, R0 * r * .9), ...at(i + 1, R0 * r)); } }); c.stroke(); });
+    if (e.th && s > e.th.t0) { const l = [0, .03, .06, .09, .12, .16, .2].map(d => lerpK(p.ball, clamp(s - d, e.th.t0, e.th.te))).map(([bx, bY, bz]) => { const w = wide(bx, bY); return [w.x, w.y - QC.lift(bz, w.m, w.s) - 3]; }); for (let i = l.length - 1; i > 0; i--) { c.strokeStyle = i > 3 ? "#ff8a1f" : "#ffd84d"; c.globalAlpha = fade * (1 - i / l.length); c.lineWidth = 11 - i; c.beginPath(); c.moveTo(...l[i]); c.lineTo(...l[i - 1]); c.stroke(); } }   // 回傳球的光尾
+    c.restore(); skillTag("天網", u, 0);
+  }
+  // 「技能發動:○○」橫幅,放左下角:上面會蓋住外野手,中間下面是本壘。row:兩個技能同時出現時往上疊
+  function skillTag(name, u, row) {
+    const k = ease(clamp(u * 7, 0, 1)), bw = 352; c.save(); c.globalAlpha = clamp((1 - u) * 5, 0, 1); c.translate(((QM.inset || [0])[0] || 0) + 206 - (1 - k) * 420, 482 - row * 70); c.transform(1, 0, -.18, 1, 0, 0);
+    c.fillStyle = INK; c.fillRect(-bw / 2 - 5, -31, bw + 10, 62); c.fillStyle = "#ff8a1f"; c.fillRect(-bw / 2, -26, bw, 52); c.fillStyle = "#ffb347"; c.fillRect(-bw / 2, -26, bw, 9); text("技能發動：" + name, 0, 2, 38, "#fff", INK, 8); c.restore();
+  }
+  // 重砲:Moya 把球打飛出去(滾地球、短打不算)時顯示,球拖著火焰
+  const boomOn = (q, p) => QC.P(q.bc).sk === "boom" && !(q.sw && q.sw.bunt) && p.dist > 30 && (p.kind === "hr" || !!p.land);
+  function boomShow(q, p, s) {
+    if (!boomOn(q, p)) return; const u = (s - .1) / 1.7, end = p.land ? p.land.t : Math.min(p.T, p.ball[p.ball.length - 1][0]);
+    if (s < end) for (let i = 9; i > 0; i--) { const v = s - i * .05; if (v < 0) continue; const [x, y, z] = lerpK(p.ball, v), g = wide(x, y); c.globalAlpha = .75 * (1 - i / 11); c.fillStyle = i > 6 ? "#e8483f" : i > 3 ? "#ff8a1f" : "#ffe27a"; c.beginPath(); c.arc(g.x + Math.sin(v * 60) * 2, g.y - QC.lift(z, g.m, g.s) - 3, 11 - i * .8, 0, 7); c.fill(); } c.globalAlpha = 1;
+    if (u >= 0 && u < 1) skillTag("重砲", u, netAt(p, M.sides[1 - q.sd]).some(z => s >= z.t && s < z.t + NETT) ? 1 : 0);
   }
   function drawWide(t) {
     const q = S.cur, p = q.play, live = q.st === "wide", sec = live ? (t - q.t0) / 1000 * 1.3 : p.T, fs = live ? sec : p.T + (t - q.t0) / 1000 * 1.3, sd = q.sd, def = 1 - sd; layer("wide", bgWide);
@@ -617,6 +641,7 @@ const QM = (() => {
     }
     list.sort((a, b) => b[0] - a[0]).forEach(l => l[1]()); top.forEach(f => f());
     if (ld && since >= 0 && since < 1) { const y = Math.min(H - 30, lw.y + 34); c.globalAlpha = clamp((1 - since) * 4, 0, 1); text(ld.c ? "接殺！" : "落地！", clamp(lw.x, 60, W - 60), y, 32, ld.c ? "#ff8a78" : "#ffd84d"); c.globalAlpha = 1; }
+    if (live) { netShow(p, D, fs); boomShow(q, p, fs); }
     if (p.dist > 55 && !["foulout"].includes(p.kind) && sec > 1) text(p.dist + " 公尺", W - 92, 92, 32, "#fff");
   }
   function drawCut(q, d) {                                            // 表情特寫
