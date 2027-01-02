@@ -327,7 +327,8 @@ const N = +process.env.N || 250; for (const [nm, sk] of [["完美", { aim: .001,
   // Moya:只有強打的準心變大,打出去的球飛遠 15%;全壘打大賽、別人不算
   { const m = QC.newMatch(team([[boo, "1B"]]), team([])), i = m.sides[0].bats.findIndex(x => x.pos === "1B"); m.sides[0].idx = i; const a = QC.batStat(m), c = QC.cursorR; m.sides[0].idx = (i + 1) % 9; const b = QC.batStat(m); m.sides[0].idx = i; ok(a.wide === 1.15 && a.far === 1.15 && !b.wide && !b.far && Math.abs(c(60, 1, 1, a.wide) / c(60, 1, 1) - 1.15) < 1e-9 && c(60, 0, 1, a.wide) === c(60, 0, 1), "重砲只放大強打");
     const sw = (big, o, dx) => ({ cx: dx, cy: 0, bx: 0, by: 0, dt: 0, big, ...o }), r0 = c(a.con, 1, 1), n = (o, st) => { let k = 0; for (let j = 0; j < 400; j++) if (QC.contact(sw(1, o, r0 * 1.2), st, R, 140, null)) k++; return k; }; ok(n({}, a) === 400 && n({}, { ...a, wide: 1 }) === 0 && n({ dy: 1, ez: 1 }, a) === 0, "強打範圍大 15%,全壘打大賽不算");
-    const h = { q: .5, ev: 41, la: 30, dir: 0 }, d = f => QC.resolve(m, { ...h, far: f }, QC.seeded(3), null).dist; delete m.wx; ok(Math.abs(d(a.far) / d(1) - 1.15) < .02, "飛遠 15% " + [d(1), d(a.far)]); ok(QC.contact(sw(1, { dy: 1 }, 0), a, () => .9, 140, null).far == null, "全壘打大賽不飛遠"); }
+    delete m.wx; const d = (ev, f) => QC.resolve(m, { q: .5, ev, la: 30, dir: 0, far: f }, QC.seeded(3), null).dist, l = Array.from({ length: 21 }, (_, k) => d(30 + k, a.far) / d(30 + k, 1)).sort((x, y) => x - y); ok(Math.abs(l[10] - 1.15) < .01, "飛遠 15% " + l[10]);   // 取中間值:看起來像漏接的球,resolve 會稍微挪動落點
+    ok(QC.contact(sw(1, { dy: 1 }, 0), a, () => .9, 140, null).far == null, "全壘打大賽不飛遠"); }
   QC.URSET.on = false; }
 // 裝置時鐘調快過的存檔:拉回今天,不重送獎勵,明天照常換日
 { const D = 864e5, t = T0, s = QC.newSave("a", 0, t), a = JSON.stringify(s); ok(!QC.fixClock(s, t) && JSON.stringify(s) === a, "正常的存檔不會被動到"); const f = t + 40 * D; QC.daily(s, f, R); QC.sign(s, f); QC.wkOf(s, f); QC.derbyOf(s, f); s.tw.ok = [1, 1, 1]; s.season++; s.pts = 777; const g = JSON.stringify(s.tk), n = s.cards.length;
