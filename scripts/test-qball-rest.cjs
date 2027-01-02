@@ -11,7 +11,10 @@ const MIME = { html: "text/html", js: "text/javascript", css: "text/css" }; let 
   const nb = () => p.evaluate(() => __qb.sv().cards.filter(c => c.r).length);
   await tab("休假"); let o = await see(); ok(o[0] === "休假（4）" && o[1] === "已選 4 位", "預選四位差的,休假中的不算", o); if (process.env.SHOT) { await p.waitForTimeout(600); await p.screenshot({ path: process.env.SHOT }); }
   const card = i => p.evaluate(i => document.querySelectorAll(".scl.lvc > *")[i].click(), i);
-  await card(0); o = await see(); ok(o[0] === "休假（3）", "點一下可以取消", o); await card(5); o = await see(); ok(o[0] === "休假（4）", "可以再加別人", o);
+  // 升級、合成、休假:預設照稀有度,最稀有的在最前面;鎖定的、休假中的放最後
+  const order = rest => p.evaluate(rest => { const R = ["N", "R", "SR", "SSR", "UR"], l = [...document.querySelectorAll(".scl.lvc > *")].map(e => { const a = e.getAttribute("aria-label"); return [(rest ? e.classList.contains("dim") : /已鎖定/.test(a)) ? 1 : 0, R.indexOf(a.split(" ")[0])]; }); return { on: document.querySelector(".ords [aria-pressed=true]").textContent, n: l.length, kinds: new Set(l.map(x => x[1])).size, ok: l.every((x, i) => !i || l[i - 1][0] < x[0] || l[i - 1][0] === x[0] && l[i - 1][1] >= x[1]) }; }, rest);
+  for (const t of ["升級", "合成", "休假"]) { await tab(t); const q = await order(t === "休假"); ok(q.on === "稀有 ▼" && q.ok && q.kinds > 1, t + "預設最稀有的在最前面", q); }
+  await tab("狀態"); await card(0); o = await see(); ok(o[0] === "休假（3）", "點一下可以取消", o); await card(5); o = await see(); ok(o[0] === "休假（4）", "可以再加別人", o);
   await tab("清除"); o = await see(); ok(o[0] === "無", "清除後不會又選回來", o); ok(await nb() === 1, "只是預選,還沒有人被送去休假");
   await tab("升級"); await tab("休假"); o = await see(); ok(o[0] === "休假（4）", "重新進來再預選", o);
   await tab("休假（4）"); await p.evaluate(() => [...document.querySelectorAll("#modal button")].find(e => e.textContent === "確定休假").click()); o = await see(); ok(await nb() === 5 && o[0] === "無" && /沒有狀態/.test(o[1]), "確定後才休假,沒有差的就不選", o);

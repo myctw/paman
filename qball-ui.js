@@ -793,7 +793,7 @@
     drags(root, null, { can: () => true, ghost: d => { const c = L[QC.SLOTS.indexOf(tm().bat[+d.slice(2)])]; return c ? canvas(92, 129, x => paintCard(x, c, 92)) : h("div", { cls: "plus" }, "空"); }, start: () => QM.snd("tap"), end() {}, ok: () => true, drop: (a, b) => swap(+a.slice(2), +b.slice(2)) }); return root;
   }
   // 升級、合成、休假:左邊是排序和說明,右邊是可以往下滑的卡片。卡片很多,只畫看得到的,滑遠了就把圖收掉
-  const LEFTW = 270, ORDK = [["on", "先發"], ["r", "稀有"], ["pw", "能力"], ["lv", "等級"], ["s", "星數"]], ord = { k: "on", d: 1 }, ordM = { k: "on", d: 1 }, ORDR = [["c", "狀態"], ["on", "先發"], ["pw", "能力"], ["lv", "等級"]], ordR = { k: "c", d: 1 };   // ordM:選材料時的排序,on 是「建議」,最捨得用掉的在前面
+  const LEFTW = 270, ORDK = [["r", "稀有"], ["on", "先發"], ["pw", "能力"], ["lv", "等級"], ["s", "星數"]], ord = { k: "r", d: 1 }, ordM = { k: "on", d: 1 }, ORDR = [["r", "稀有"], ["c", "狀態"], ["on", "先發"], ["pw", "能力"], ["lv", "等級"]], ordR = { k: "r", d: 1 };   // 預設最稀有的在最前面。ordM:選材料時的排序,on 是「建議」,最捨得用掉的在前面
   function inOrd(l, o) {
     if (o === ordM && o.k === "on") return l; sorted(l); const f = { on: c => QC.inLine(sv, c.id) ? 1 : 0, r: c => P(c).r, pw: QC.power, lv: QC.lvOf, s: QC.starOf, c: c => (2 - QC.condOf(c)) * 1000 + 100 - enOf(c) }[o.k], v = new Map(l.map(c => [c.id, f(c)])); return l.sort((a, b) => (o === ordR ? (a.r ? 1 : 0) - (b.r ? 1 : 0) : (a.lk || 0) - (b.lk || 0)) || (v.get(b.id) - v.get(a.id)) * o.d);   // 升級和合成:鎖定的卡不管怎麼排都在最後面;休假:已經在休假的放最後面
   }
