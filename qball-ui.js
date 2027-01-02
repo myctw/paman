@@ -585,14 +585,18 @@
   const giftIcon = c => { c.beginPath(); c.roundRect(5, 14, 20, 12, 2); ink(c, "#e0503f", 2.2); c.beginPath(); c.roundRect(3, 9, 24, 6, 2); ink(c, "#f0705c", 2.2); c.beginPath(); c.rect(13, 9, 4, 17); c.fillStyle = "#ffd84d"; c.fill(); c.beginPath(); c.ellipse(10.5, 6, 4, 2.6, .5, 0, 7); ink(c, "#ffd84d", 2); c.beginPath(); c.ellipse(19.5, 6, 4, 2.6, -.5, 0, 7); ink(c, "#ffd84d", 2); };
   // 推薦要先用 Google 註冊;訪客點開只會看到註冊提示。
   // 推薦:往上展開自己的推薦連結,可以複製或叫出手機的分享。openExternalBrowser 讓 LINE 用外部瀏覽器打開,LINE 裡面不能登入 Google
+  // 分享到 Threads:打開發文頁,文字和推薦連結先填好。Threads 不會回報有沒有發出去,所以分享本身不送獎,朋友註冊後照推薦的規則送
+  const thText = () => `一起來玩職棒背號王！⚾\n\n🎁 透過這個連結註冊，就送菁英抽 ${QC.REGTK + QC.REFTK} 次！\n（Google 註冊禮 ${QC.REGTK} 次＋推薦禮 ${QC.REFTK} 次）\n\n免費、不用下載，打開就能玩 👇`;
+  const thUrl = u => "https://www.threads.com/intent/post?text=" + encodeURIComponent(thText()) + "&url=" + encodeURIComponent(u);
   function recMenu() {
     const old = document.querySelector(".rec"), g = document.querySelector(".foot .recb"); if (old) return old.shut(); if (!g) return; collect();
     const url = () => { const x = gUser() && fbx(); return x ? REFURL + "?r=" + x.uid + "&openExternalBrowser=1" : ""; }, box = h("input", { type: "text", readonly: "", "aria-label": "推薦連結", onfocus: () => box.select() });
     const copy = async () => { try { await navigator.clipboard.writeText(url()); toast("已複製推薦連結"); } catch (_) { box.focus(); box.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (_) {} toast(ok ? "已複製推薦連結" : "沒有複製成功，請長按連結選取"); } };
     const cp = B("複製", copy), sh = B("分享", async () => { if (!navigator.share) return copy(); try { await navigator.share({ title: "職棒背號王", text: `一起來玩職棒背號王！用這個連結進來，完成 Google 註冊，我們都會得到 ${QC.REFTK} 個菁英池抽獎。`, url: url() }); } catch (e) { if (e && e.name !== "AbortError") copy(); } }, "go");
+    const th = B(["分享到 Threads", h("small", {}, "文字和你的連結都會先填好")], () => { use1(27); open(thUrl(url()), "_blank", "noopener"); }, "thr");
     const m = guest() ? h("div", { cls: "rec", role: "dialog", "aria-label": "推薦給朋友" }, h("strong", {}, "註冊後才能推薦朋友"), h("p", {}, "先用 Google 註冊，就會有自己的推薦連結。朋友用連結進來註冊，", h("b", {}, `你和朋友都會得到 ${QC.REFTK} 個菁英池抽獎`), "。"), h("div", { cls: "row" }, B([glogo(), h("span", {}, "用 Google 註冊", h("small", {}, giftText()))], () => { m.shut(); signUp(); }, "reg")))
-      : h("div", { cls: "rec", role: "dialog", "aria-label": "推薦給朋友" }, h("strong", {}, "推薦給朋友"), h("p", {}, "朋友用這個連結進來，完成 Google 註冊，", h("b", {}, `你和朋友都會得到 ${QC.REFTK} 個菁英池抽獎`), "。"), box, h("div", { cls: "row" }, cp, sh));
-    const sync = () => { const u = url(); if (box.value !== u) box.value = u; box.placeholder = "連上網路後才會顯示"; cp.disabled = sh.disabled = !u; }, id = setInterval(() => m.isConnected ? sync() : m.shut(), 500); sync();
+      : h("div", { cls: "rec", role: "dialog", "aria-label": "推薦給朋友" }, h("strong", {}, "推薦給朋友"), h("p", {}, "朋友用這個連結進來，完成 Google 註冊，", h("b", {}, `你和朋友都會得到 ${QC.REFTK} 個菁英池抽獎`), "。"), box, h("div", { cls: "row" }, cp, sh), h("div", { cls: "row" }, th));
+    const sync = () => { const u = url(); if (box.value !== u) box.value = u; box.placeholder = "連上網路後才會顯示"; cp.disabled = sh.disabled = th.disabled = !u; }, id = setInterval(() => m.isConnected ? sync() : m.shut(), 500); sync();
     const out = e => { if (!m.contains(e.target) && !g.contains(e.target)) m.shut(); }, esc = e => { if (e.key === "Escape") { m.shut(); g.focus(); } };
     m.shut = () => { clearInterval(id); m.remove(); g.setAttribute("aria-expanded", "false"); removeEventListener("pointerdown", out, true); removeEventListener("keydown", esc); }; addEventListener("pointerdown", out, true); addEventListener("keydown", esc); g.setAttribute("aria-expanded", "true"); $("screen").append(m); (m.querySelector(".reg") || sh).focus({ preventScroll: true });
   }
