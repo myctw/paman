@@ -869,7 +869,7 @@
     const a = QBA.play({ W, r: best, bat: { ...P(b).look, num: P(b).num }, team: kk(sv.team), pit: { ...pt.look, num: pt.num, left: pt.hand[0] === "L" }, pteam: kk(pt.t), snd: QM.snd, hush: QS.hush, done: () => { close(); reveal(cs, done, best > 2); } }); modal(h("div", { cls: "reveal show" }, a.el, B("跳過", a.skip, "sm skip")));
   }
   function reveal(cs, done, wow) {
-    const w = cs.length > 5 ? 128 : cs.length > 2 ? 150 : 214, box = h("div", { cls: "cards", style: `grid-template-columns:repeat(${Math.min(5, cs.length)},${w}px)` }), end = B("繼續", () => { close(); done(); }, "gold"), top = Math.max(...cs.map(c => P(c).r)), ur = top > 2 ? cs.filter(c => P(c).r === top) : [], wrap = h("div", { cls: "reveal" + (ur.length ? " best" : "") + (wow ? " wow" : "") }, box, ur.length ? h("div", { cls: "row" }, B("分享", () => shareBox({ bg: "#5a2bb0", ray: "#6f3dcc", top: `${sv.name} 抽到了！`, big: QC.RAR[top], unit: ur.length > 1 ? `一次 ${ur.length} 張` : P(ur[0]).name, sub: `能力 ${Math.max(...ur.map(QC.power))}`, ask: "你也來抽抽看！", cards: ur }, null, `我在職棒背號王抽到 ${QC.RAR[top]} ${P(ur[0]).name}！每天都能免費抽卡，你也來試試手氣。`, done)), end) : end); modal(wrap);
+    const w = cs.length > 5 ? 128 : cs.length > 2 ? 150 : 214, box = h("div", { cls: "cards", style: `grid-template-columns:repeat(${Math.min(5, cs.length)},${w}px)` }), end = B("繼續", () => { close(); done(); }, "gold"), top = Math.max(...cs.map(c => P(c).r)), ur = top > 2, wrap = h("div", { cls: "reveal" + (ur ? " best" : "") + (wow ? " wow" : "") }, box, h("div", { cls: "row" }, B("分享", () => sharePull(cs, () => { box.querySelectorAll(".flip").forEach(e => e.classList.remove("flip")); modal(wrap); end.focus({ preventScroll: true }); })), end)); modal(wrap); end.focus({ preventScroll: true });
     cs.forEach((c, i) => { const e = cardEl(c, w, null, { cls: "flip" }); e.style.animationDelay = i * 130 + "ms"; if (c.neu) e.append(h("span", { cls: "new" }, "新")); if (P(c).r > 2) e.style.overflow = "visible"; box.append(e); setTimeout(() => { if (e.isConnected) QM.snd(P(c).r > 1 ? "rare" : "card"); }, i * 130); delete c.neu; });
   }
 
@@ -1091,16 +1091,25 @@
     (async () => {
       try { await limit(document.fonts.load("900 40px Huninn", QSH.words(o) + o.cards.map(c => P(c).tag).join("")), 3000); } catch (_) {}
       let qr = null; try { qr = (await import("./duel/qr.js")).qrCanvas(url, 1); } catch (_) {}
-      try { const k = document.createElement("canvas"); k.width = k.height = QSH.SIZE; (o.team ? QSH.paintTeam : QSH.paint)(k.getContext("2d"), o, paintCard, qr); const b = await new Promise(f => k.toBlob(f, "image/png")); if (!root.isConnected) return; file = new File([b], "qball.png", { type: "image/png" }); src = URL.createObjectURL(b); img.src = src; msg.textContent = phone() ? "也可以長按圖片來儲存。" : ""; keepB.disabled = false; } catch (_) { msg.textContent = "圖片做不出來，還是可以分享連結。"; img.hidden = true; }
+      try { const k = document.createElement("canvas"); k.width = k.height = QSH.SIZE; (o.team ? QSH.paintTeam : o.grid ? QSH.paintPull : QSH.paint)(k.getContext("2d"), o, paintCard, qr); const b = await new Promise(f => k.toBlob(f, "image/png")); if (!root.isConnected) return; file = new File([b], "qball.png", { type: "image/png" }); src = URL.createObjectURL(b); img.src = src; msg.textContent = phone() ? "也可以長按圖片來儲存。" : ""; keepB.disabled = false; } catch (_) { msg.textContent = "圖片做不出來，還是可以分享連結。"; img.hidden = true; }
       go1.disabled = false;
     })();
   }
-  // 隊伍和戰績:先發 11 人加本季成績。連結帶推薦碼;訪客沒有推薦碼,朋友只拿得到註冊禮
+  // 推薦連結和朋友註冊能拿到的菁英抽。訪客沒有推薦碼,朋友只拿得到註冊禮
+  const invite = () => { const x = gUser() && fbx(); return { url: QSH.link(null, x ? x.uid : ""), gift: QC.REGTK + (x ? QC.REFTK : 0) }; };
+  // 抽卡結果:抽到 SSR、UR 或只抽一張時放大那張卡,其他把整次抽到的卡排在一起,稀有的在前面
+  function sharePull(cs, after) {
+    use1(29); const { gift, url } = invite(), l = cs.map(c => ({ ...c, lk: 0 })).sort((a, b) => P(b).r - P(a).r || QC.power(b) - QC.power(a)), top = P(l[0]).r, hi = l.filter(c => P(c).r === top), RN = QC.RAR[top], n = l.length, grid = n > 1 && top < 3, names = hi.slice(0, 3).map(c => P(c).name).join("、") + (hi.length > 3 ? ` 等 ${hi.length} 位` : "");
+    const sum = QC.RAR.map((t, r) => [t, l.filter(c => P(c).r === r).length]).reverse().filter(q => q[1]).map(q => `${q[0]} ${q[1]} 張`).join("・");
+    shareBox({ ...(top > 2 ? { bg: "#5a2bb0", ray: "#6f3dcc" } : { bg: FR[top][2], ray: tint(FR[top][2], FR[top][0], .35) }), top: grid ? `${sv.name} 抽了 ${n} 次` : `${sv.name} 抽到了！`, big: RN, unit: hi.length > 1 ? `一次 ${hi.length} 張` : P(hi[0]).name, sub: grid ? sum : `能力 ${Math.max(...hi.map(QC.power))}`, ask: `註冊就送菁英抽 ${gift} 次！`, cards: grid ? l : hi, grid, hot: hi.length < n ? hi.length : 0 }, null,
+      `我在職棒背號王${n > 1 ? `抽了 ${n} 次，` : ""}抽到 ${RN} ${names}！\n🎁 透過這個連結註冊，就送菁英抽 ${gift} 次！`, after, { url, t: "分享抽卡結果", p: `朋友掃 QR 碼或點連結註冊，送菁英抽 ${gift} 次。` });
+  }
+  // 隊伍和戰績:先發 11 人加本季成績
   function shareTeam(after) {
-    use1(28); const t = QC.teamStat(sv.rec), n = k => t[k] || 0, r = sv.rec, g = r.w + r.l + r.d, L = QC.lineCards(sv), at = k => { const c = L[QC.SLOTS.indexOf(k)]; return c ? { ...c, lk: 0 } : null; }, gift = QC.REGTK + (gUser() && fbx() ? QC.REFTK : 0), lg = QC.LEAGUE[QC.leagueOf(sv.pts)].n, wl = `${r.w} 勝 ${r.l} 敗` + (r.d ? ` ${r.d} 和` : "");
+    use1(28); const t = QC.teamStat(sv.rec), n = k => t[k] || 0, r = sv.rec, g = r.w + r.l + r.d, L = QC.lineCards(sv), { gift, url } = invite(), at = k => { const c = L[QC.SLOTS.indexOf(k)]; return c ? { ...c, lk: 0 } : null; }, lg = QC.LEAGUE[QC.leagueOf(sv.pts)].n, wl = `${r.w} 勝 ${r.l} 敗` + (r.d ? ` ${r.d} 和` : "");
     const team = [...sv.bat.map((k, i) => ({ t: i + 1 + "棒", k: SHORT[k], c: at(k) })), ...["SP", "RP"].map(k => ({ t: "投手", k: SHORT[k], c: at(k) }))];
     const nums = [[lg, sv.pts + " 分"], ["本季戰績", g ? `${r.w}-${r.l}-${r.d}` : "–"], ["打擊率", n("ab") ? QC.fmtAvg(n("avg")) : "–"], ["防禦率", n("out") ? n("era").toFixed(2) : "–"], ["全壘打", g ? String(n("hr")) : "–"]];
-    shareBox({ ...inkOf(sv.team), top: `${sv.name} 的隊伍`, ask: `註冊就送菁英抽 ${gift} 次！`, cards: team.map(z => z.c).filter(Boolean), team, nums }, null, `這是我在職棒背號王的隊伍！${lg} ${sv.pts} 分${g ? "，本季 " + wl : ""}。\n🎁 透過這個連結註冊，就送菁英抽 ${gift} 次！`, after, { url: QSH.link(null, gUser() && fbx() ? fbx().uid : ""), t: "分享我的隊伍", p: `朋友掃 QR 碼或點連結註冊，送菁英抽 ${gift} 次。` });
+    shareBox({ ...inkOf(sv.team), top: `${sv.name} 的隊伍`, ask: `註冊就送菁英抽 ${gift} 次！`, cards: team.map(z => z.c).filter(Boolean), team, nums }, null, `這是我在職棒背號王的隊伍！${lg} ${sv.pts} 分${g ? "，本季 " + wl : ""}。\n🎁 透過這個連結註冊，就送菁英抽 ${gift} 次！`, after, { url, t: "分享我的隊伍", p: `朋友掃 QR 碼或點連結註冊，送菁英抽 ${gift} 次。` });
   }
   const shareDerby = (d, after) => shareBox({ ...inkOf(d.team), top: `${d.name} 的全壘打大賽`, big: String(d.hr), unit: "支全壘打", sub: `最遠 ${d.far} 公尺`, ask: "你能贏過我嗎？", cards: [{ p: d.p, l: d.l, s: d.s }] }, d, `我在職棒背號王的全壘打大賽打了 ${d.hr} 支，最遠 ${d.far} 公尺。用同一位球員，你能贏過我嗎？`, after);
   // 接受朋友的挑戰:還沒有球隊的人也能直接打。用對方的那張卡,不算每週成績、沒有獎

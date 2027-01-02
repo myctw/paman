@@ -42,5 +42,13 @@ const QSH = (() => {
     const W = 148, H = W * 1.4, G = 20, row = (l, y) => { const x0 = (SIZE - l.length * W - (l.length - 1) * G) / 2; l.forEach((z, i) => { const x = x0 + i * (W + G); txt(z.t + " " + z.k, x + W / 2, y + 16, 27, W + G - 6, "#fff", INK); c.save(); c.translate(x, y + 36); if (z.c) card(c, z.c, W); else { c.fillStyle = "rgba(43,34,48,.45)"; c.beginPath(); c.roundRect(0, 0, W, H, 14); c.fill(); txt("空", W / 2, H / 2, 44, W, "#fff"); } c.restore(); }); };
     row(o.team.slice(0, 6), 262); row(o.team.slice(6), 518); foot(c, txt, o, qr);
   }
-  return { HOME, link, read, imLink, imRead, beat, paint, paintTeam, words, SIZE, FONT };
+  // 一次抽很多張的圖:全部排出來,6 張以上分兩排。cards 要先排好,跟第一張一樣稀有的會發亮(o.hot 張)
+  function paintPull(c, o, card, qr) {
+    c.fillStyle = o.bg; c.fillRect(0, 0, SIZE, SIZE); c.fillStyle = o.ray; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; c.beginPath(); c.moveTo(540, 470); c.arc(540, 470, 1100, a, a + .196); c.fill(); }
+    const txt = pen(c), l = o.cards, G = 16, k = l.length > 5 ? Math.ceil(l.length / 2) : l.length, rows = l.length > k ? [l.slice(0, k), l.slice(k)] : [l], W = Math.min(300, (1016 - (k - 1) * G) / k, (580 - (rows.length - 1) * G) / rows.length / 1.4), H = W * 1.4, y0 = 474 - (rows.length * H + (rows.length - 1) * G) / 2;
+    txt(o.top, 540, 64, 66, 1000, "#fff", INK); txt(o.sub, 540, 138, 48, 1000, "#ffd84d", INK);
+    rows.forEach((r, j) => r.forEach((z, i) => { c.save(); c.translate((SIZE - r.length * W - (r.length - 1) * G) / 2 + i * (W + G), y0 + j * (H + G)); if (j * k + i < o.hot) { c.shadowColor = "#ffe27a"; c.shadowBlur = 30; c.fillStyle = "#ffd84d"; c.beginPath(); c.roundRect(-5, -5, W + 10, H + 10, W * .11); c.fill(); c.shadowColor = "transparent"; c.shadowBlur = 0; } card(c, z, W); c.restore(); }));
+    foot(c, txt, o, qr);
+  }
+  return { HOME, link, read, imLink, imRead, beat, paint, paintTeam, paintPull, words, SIZE, FONT };
 })();
