@@ -544,7 +544,10 @@ const QC = (() => {
   const cursorR = (con, big, ez) => (.5 + .5 * con / 99) * (big ? .68 : 1) * (ez || 1);
 
   // 揮棒:dt 揮棒時間差(毫秒,負 = 太早),cx,cy 準心,bx,by 球的位置。回傳 null(揮空)或 { ev, la, dir }
-  function contact(h, bat, rnd) {
+  // 球速對飛行距離的影響(只看畫面上的球速 km):打得一樣正,每快 10 公里大約遠 1.5%,慢的近一點。ref 大約是整場的平均球速,所以整體的全壘打數不變。
+  // 距離大約跟擊球初速的 1.7 次方成正比,所以初速每公里只差 k。短打、擦成界外的球不算;全壘打大賽也不算,同一週的紀錄才能比
+  const HITV = { ref: 140, k: .0009 }, hitV = km => km ? 1 + (km - HITV.ref) * HITV.k : 1;
+  function contact(h, bat, rnd, km) {
     if (h.bunt) return buntHit(h, bat, rnd);
     const r = cursorR(bat.con, h.big, h.ez), W = (118 + 34 * bat.con / 99) * (h.ez || 1), d = hyp(h.cx - h.bx, h.cy - h.by) / r, t = h.dt / W, q0 = 1 - Math.sqrt(d * d * .8 + t * t), q = q0 > .6 ? .6 + (q0 - .6) * .35 : q0, g = bat.L ? -1 : 1; if (q0 <= 0) return null;
     // 沒有打正就容易擦成界外球;打得越準、技巧越好,越能打進場內
@@ -552,7 +555,7 @@ const QC = (() => {
     const loose = 1.25 - .75 * clamp(bat.con / 99, 0, 1.1);          // 打擊技巧低:方向、仰角比較散(界外球、滾地球多)
     if (h.dy) return { q, ev: (21 + 26 * Math.pow(q, .6)) * (DERBY.base + DERBY.gap * bat.pow / 99) * (h.big ? 1.12 : 1) * DERBY.ev, la: DERBY.la + (h.cy - h.by) / r * 24 + gauss(rnd) * 9 * loose, dir: (t * 40 - 4) * g + h.bx * 5 + gauss(rnd) * 9 * loose };   // 全壘打大賽:球比較容易往上飛、飛得遠
     // 方向:太早揮會拉向自己站的那一側(右打往左外野、左打往右外野),太晚揮推向反方向
-    return { q, ev: (21 + 26 * Math.pow(q, .6)) * (.79 + .27 * bat.pow / 99) * (h.big ? 1.12 : 1) * (bat.fly ? 1.06 + .16 * (1 - clamp(bat.pow, 0, 99) / 99) : 1), la: 11 + (bat.fly ? 5 : 0) + (h.cy - h.by) / r * 36 + gauss(rnd) * 13 * loose + (h.big ? 5 : 0), dir: (t * 66 - 5) * g + h.bx * 5 + gauss(rnd) * 10 * loose };
+    return { q, ev: hitV(km) * (21 + 26 * Math.pow(q, .6)) * (.79 + .27 * bat.pow / 99) * (h.big ? 1.12 : 1) * (bat.fly ? 1.06 + .16 * (1 - clamp(bat.pow, 0, 99) / 99) : 1), la: 11 + (bat.fly ? 5 : 0) + (h.cy - h.by) / r * 36 + gauss(rnd) * 13 * loose + (h.big ? 5 : 0), dir: (t * 66 - 5) * g + h.bx * 5 + gauss(rnd) * 10 * loose };
   }
   // ---------- 全壘打大賽:十個出局數內比全壘打數,同數比最遠距離。球都進好球帶,打得越多球越快、越會變化;跟聯盟無關,大家遇到的球一樣 ----------
   // prize:一次打到幾支送的抽數,每週各送一次,打越多拿到的級數越多;top:每週前三名另外送的菁英池次數。ez:準心和時機放寬;base、gap:力量的底和差距
@@ -892,7 +895,7 @@ const QC = (() => {
   function pitchEvent(m, pt, sw, rnd, st) {
     const side = batL(m) ? 1 : -1; let ev;   // side:打者站在哪一邊
     if (!sw) { if (pt.hb && bodyHit(pt.x, pt.y, side > 0) > 0) return { k: "hbp" }; ev = { k: inZone(pt.x, pt.y) !== (rnd() < umpMiss(pt)) ? "strike" : "ball", look: 1 }; }
-    else { const h = contact(sw, batStat(m), rnd); if (!h) ev = { k: "strike" }; else { const p = resolve(m, h, rnd, st ? st.l : null); ev = { k: p.kind === "foul" ? "foul" : "play", play: p }; } if (sw.bunt) ev.bunt = 1; }
+    else { const h = contact(sw, batStat(m), rnd, pt.km); if (!h) ev = { k: "strike" }; else { const p = resolve(m, h, rnd, st ? st.l : null); ev = { k: p.kind === "foul" ? "foul" : "play", play: p }; } if (sw.bunt) ev.bunt = 1; }
     if (st) ev.steal = st; if (ev.k !== "ball" && ev.k !== "strike") return ev;
     // 捕手沒接好:挖地瓜和偏很遠的球最容易(暴投,2 = 捕逸:球沒那麼偏,是捕手的問題)。捕手守備好就擋得住
     const far = Math.max(0, pt.y - .95) * 1.3 + Math.max(0, Math.abs(pt.x) - 1.25) * .8 + Math.max(0, -1.4 - pt.y), c = fielder(m, "C").fld, k3 = ev.k === "strike" && m.s === 2, w = clamp(1.7 - c / 75, .35, 1.4); if (pt.po && ev.k === "ball") return ev; if (rnd() > (far * .13 + .002) * w * (k3 ? 4 : 1)) return ev;

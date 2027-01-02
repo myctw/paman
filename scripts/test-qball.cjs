@@ -112,6 +112,10 @@ const b0 = QC.PLAYERS.find(p => p.pos !== "P").i; ok(QC.eff({ p: b0, s: 0, c: 1 
 
 const mk = lv => { const s = QC.newSave("a", 0, T0), d = QC.side(s); [...d.bats, d.sp, d.rp].forEach(c => { c.lv = lv; }); return d; };
 // ---------- 真實棒球規則 ----------
+// 球速越快,打得一樣正飛得越遠:每快 10 公里多 1%~2%,平均球速不變;短打和全壘打大賽不受影響
+{ const go = (km, o) => { const r = QC.seeded(11); let d = 0, n = 0; for (let i = 0; i < 2000; i++) { const h = QC.contact({ cx: 0, cy: 0, bx: 0, by: 0, dt: 0, ...o }, { pow: 60, con: 60, spd: 60 }, r, km); if (!h || Math.abs(h.dir) > 45) continue; d += o ? h.ev : h.ev * h.ev / (1 + h.ev * .0112); n++; } return d / n; }, a = go(140);
+  for (const [x, y] of [[130, 140], [140, 150], [150, 160]]) { const k = go(y) / go(x) - 1; ok(k > .01 && k < .02, "球速 " + x + "→" + y + " 距離多 " + (k * 100).toFixed(2) + "%"); } ok(a === go(), "140 公里是基準"); for (const o of [{ bunt: 1 }, { dy: 1 }]) ok(go(120, o) === go(185, o), "不受球速影響 " + JSON.stringify(o));
+  const m = QC.newMatch(QC.npcSide(2, 0, R), QC.npcSide(2, 1, R)), ev = km => { const r = QC.seeded(5); let s = 0, n = 0; for (let i = 0; i < 400; i++) { const e = QC.pitchEvent(m, { type: "FB", x: 0, y: 0, vel: 60, km }, { cx: 0, cy: 0, bx: 0, by: 0, dt: 0 }, r); if (e.k === "play") { s += e.play.ev; n++; } } return s / n; }; ok(ev(160) > ev(120) + 2, "比賽裡真的有用到球速"); }
 {
   const M = () => QC.newMatch(QC.npcSide(2, 1, R), QC.npcSide(2, 4, R)), W = p => QC.PLAYERS.find(p).i, set = (m, half) => { m.half = half; return m; }, mv = (w, a, b, x) => ({ w, a, b, t0: 0, t1: 3, x: x || 0 }), play = (kind, moves, o) => ({ k: "play", play: { kind, moves, runs: moves.filter(q => q.b === 4 && !q.x).map(q => q.w), outs: moves.filter(q => q.x).length, by: "SS", ...o } }), bx = (m, sd, c) => m.box[sd][c.p] || {};
   const M1 = M();
