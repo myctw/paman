@@ -269,14 +269,14 @@ const QC = (() => {
   }
 
   // ---------- 合成 ----------
-  const inLine = (s, id) => Object.values(s.line).includes(id);
+  const inLine = (s, id) => Object.values(s.line).includes(id) || !!s.frl && Object.values(s.frl.line).includes(id);   // 積分賽陣容,或另外排過的好友、練習陣容
   // 升星:主卡 + 兩張材料 → 主卡多一星,最高五星。材料要同稀有度、同星數,哪一位球員都可以;稀有度不會變
   // 所以每多一星要三倍的卡:二星 3 張、三星 9 張、四星 27 張、五星 81 張。材料練過的經驗退回球隊經驗
   const STARN = 3, starOf = c => c.s || 1, isMat = (s, a, c) => c !== a && P(c).r === P(a).r && starOf(c) === starOf(a) && !inLine(s, c.id) && !c.lk;   // lk:玩家鎖定的卡不能當材料(當主卡可以,主卡不會消失)
   function lock(s, id) { const c = s.cards.find(x => x.id === id); if (!c) return null; if (c.lk) delete c.lk; else c.lk = 1; return !!c.lk; }
   // N、R、SR、SSR(rar 0~3)一鍵合成:湊得到三星就做三星,不然做二星,都不行是 null。主卡先挑玩家選的球隊、有先發的、星數高的;材料先用別隊的,SR、SSR 再挑有重複的,盡量不用掉唯一一張。只算不動存檔,steps 照順序交給 starUp
   function autoN(s, rar = 0) {
-    const own = c => P(c).t === s.team ? 1 : 0, on = new Set(Object.values(s.line)), n = s.cards.filter(c => P(c).r === rar), pw = new Map(n.map(c => [c, power(c)])), cnt = {}, dup = c => rar > 1 && cnt[c.p] > 1 ? 1 : 0; n.forEach(c => { cnt[c.p] = (cnt[c.p] || 0) + 1; }); const w = [1, 2].map(k => n.filter(c => starOf(c) === k && !on.has(c.id) && !c.lk).sort((x, y) => own(x) - own(y) || spent(x) - spent(y) || dup(y) - dup(x) || pw.get(x) - pw.get(y) || x.id - y.id));
+    const own = c => P(c).t === s.team ? 1 : 0, on = new Set(s.cards.filter(c => inLine(s, c.id)).map(c => c.id)), n = s.cards.filter(c => P(c).r === rar), pw = new Map(n.map(c => [c, power(c)])), cnt = {}, dup = c => rar > 1 && cnt[c.p] > 1 ? 1 : 0; n.forEach(c => { cnt[c.p] = (cnt[c.p] || 0) + 1; }); const w = [1, 2].map(k => n.filter(c => starOf(c) === k && !on.has(c.id) && !c.lk).sort((x, y) => own(x) - own(y) || spent(x) - spent(y) || dup(y) - dup(x) || pw.get(x) - pw.get(y) || x.id - y.id));
     const main = n.sort((x, y) => own(y) - own(x) || on.has(y.id) - on.has(x.id) || starOf(y) - starOf(x) || pw.get(y) - pw.get(x) || x.id - y.id);
     for (const to of [3, 2]) for (const a of main) {
       if (starOf(a) >= to) continue; const one = w[0].filter(c => c !== a), two = to > 2 ? w[1].filter(c => c !== a).slice(0, 2) : [], low = starOf(a) === 1 ? 2 : 0, mk = to > 2 ? 2 - two.length : 0; if (one.length < low + mk * 3) continue;
@@ -362,6 +362,14 @@ const QC = (() => {
   function fixC(s) { const a = s.cards.find(c => c.id === s.line.C); if (!a || canPlay(P(a), "C")) return false; if (s.c2 && !s.cards.some(c => P(c).pos === "C")) { const p = PLAYERS.filter(p => p.t === s.team && p.start === p.r && p.pos === "C").sort((x, y) => x.r - y.r)[0]; addCard(s, p.i).lk = 1; } return fillC(s); }
   function rest(s, id) { const c = s.cards.find(x => x.id === id); if (!c || c.r) return false; c.r = s.day; c.rg = RESTG; SLOTS.forEach(k => { if (s.line[k] === id) delete s.line[k]; }); return true; }
   function lineError(s) { const l = lineCards(s); const k = SLOTS.find((_, i) => !l[i]); return k ? "「" + (k === "SP" ? "先發投手" : k === "RP" ? "後援投手" : POSN[k]) + "」還沒有人" : l.some(c => c.r) ? "先發名單裡有人在休假" : ""; }
+  // 好友對戰、練習用的陣容:s.frl = { line, bat },還沒另外排過就跟積分賽一樣。不看體力,休假中的人也能上場,所以每張卡都拿掉 e、f、r。
+  // 回傳的東西可以直接交給 setSlot、autoLine、squad 這些函式;改完要存的話把 line、bat 放回 s.frl。卡片被合成掉或有人去休假而空著的位置,補目前最強的人
+  function palTeam(s) {
+    const z = s.frl || s, v = { name: s.name, team: s.team, line: {}, bat: z.bat.slice(), cards: s.cards.map(({ e, f, r, rg, ...c }) => c) }, on = new Set();
+    SLOTS.forEach(k => { const c = v.cards.find(c => c.id === z.line[k]); if (c && canPlay(P(c), k) && !on.has(P(c).who)) { v.line[k] = c.id; on.add(P(c).who); } });
+    SLOTS.forEach(k => { if (v.line[k]) return; let c = null, b = -1; v.cards.forEach(x => { if (!canPlay(P(x), k) || on.has(P(x).who)) return; const n = slotScore(x, k); if (n > b) { b = n; c = x; } }); if (c) { v.line[k] = c.id; on.add(P(c).who); } });
+    return v;
+  }
   // 出賽用的隊伍資料(也用來傳給連線對手、放到排行榜)
   const side = (s, rank) => { const sp = s.cards.find(x => x.id === s.line.SP), g = k => { const c = s.cards.find(x => x.id === s.line[k]); return { p: c.p, l: lvOf(c), s: starOf(c), c: rank ? condOf(c) : c.c, ...(rank && tierOf(c) ? { t: tierOf(c) } : {}), ...(rank && batEn(c) <= 30 ? { x: 1 } : {}) }; }; return { name: s.name, team: s.team, bats: s.bat.map(k => ({ pos: k, ...g(k) })), sp: { ...g("SP"), ...(rank && tiredOf(sp) ? { f: tiredOf(sp) } : {}) }, rp: g("RP") }; };   // rank:積分賽才帶疲勞;x:累到狀態固定是「差」
   // 比賽中換投手可以選的人(pen):先發、後援以外,沒休假的投手裡能力最好的 PENN 位,同一位球員只算一次。只有開打時才帶,排行榜和戰隊的 line 不放(Firestore 有限制長度)
@@ -943,6 +951,6 @@ const QC = (() => {
   function subPitcher(m, sd, p) { const s = m.sides[sd]; if (s.pit === "rp") return false; const i = p == null ? -1 : s.pen.findIndex(c => c.p === p); if (i >= 0) { [s.rp, s.pen[i]] = [s.pen[i], s.rp]; s.all = [...s.bats, s.sp, s.rp]; } s.pit = "rp"; s.en = RP_EN; s.pn = 0; s.ip = 0; return true; }
 
   return { audit, played, tooLong, rhythm, IDLE, TAPS, GAPS, dayKey, dayStart, fixClock, nextReset, seasonKey, seasonEnd, seasonName, TEAMS, RAR, POS, POSN, PIT, ARCH, PLAYERS, URS, URSET, SKILL, rateOf, urLeft, URGIFT, urGiftOf, urGift, ready, fansOn, WHO, COND, STATN, KEYS, MAXLV, MAXSTAR, STARUP, GAMEXP, WINXP, UPXP, PLAYTK, UPTK, REGTK, REFTK, cast, setCast, QXP, QUEST, questNow, nextTk, QNET, QALL, WEEK, DAYTK, WEEKTK, weekOf, weekEnd, dyWeek, dyWeekEnd, addNet, addPal, palLeft, nextFoe, unFoe, CLUB, SIGN, signOf, sign, BADGE, badges, badgeN, badge, ACH, ACHTK, ac, acRun, ACHMAX, ACHALL, achs, achN, achPt, claim, claimAll, WKR, WKP, wkend, wkOf, wkWin, PALTK, SLOTS, LEAGUE, POOL, PITY, DAILY, MAXCARDS, PRIZE, INN, FP, BP, HITS, cam, lift,
-    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, squad, RP_EN, arms, armOf, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
+    seeded, gauss, clamp, P, stats, eff, synergy, power, cleanName, renameAt, rename, fullAt, newSave, suppOf, supply, CGIFT, catOf, catGift, daily, draw, starUp, autoN, mats, STARN, starOf, lvOf, need, spent, cost, gain, train, upgrade, quests, inLine, autoLine, autoBat, lineScore, setSlot, SPEN, tiredOf, spEn, BATEN, batEn, tierOf, condOf, weak, powNow, tire, fresh, nextSP, nextLine, rest, lineError, palTeam, RESTG, restLeft, lineCards, mates, canPlay, fillC, fixC, posFit, side, squad, RP_EN, arms, armOf, cleanSide, coTeam, cleanCo, packMatch, loadMatch, lock, DERBY, derbyPitch, derbyOf, derbyEnd, leagueOf, npcSide, settle, addResult, rates, teamStat, fmtAvg,
     newMatch, off, def, batter, pitcher, batStat, pitStat, effOf, usePitch, travel, kmh, ZX, ZY, BALL, CM, NEAR, ABS, inZone, gapZone, umpMiss, wrong, absSide, flip, snap, back, BATX, bodyHit, cursorR, contact, npcSwing, npcPitch, aimPitch, makePitch, npcIbb, threat, IMG, newImg, cleanImg, imgPack, imgHit, imgBat, imgPit, imgRate, imgReady, imgSwing, imgPitch, IMGWK, imgWeek, imgScore, pitchOut, canOut, POUT, resolve, stealP, pickP, stealPlan, squeezePlan, toSecond, runSteal, tagGap, tagBad, tagFlip, canIn, drawnIn, posOf, npcIn, pitchEvent, apply, batL, pitL, npcBunt, order, subPitcher, fence };
 })();
