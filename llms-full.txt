@@ -238,6 +238,9 @@ Averages: a year is 365.2425 days and a month is 30.436875 days.
 - 每個動作可以設定不同的休息秒數
 - 每一組可以設定不同的次數
 - 註冊後可以記錄每組重量，單位可選公斤或磅
+- 訓練時看得到上次的重量和次數，當場就能改成實際做的
+- 每個動作的進步曲線和最佳紀錄，破紀錄會提示
+- 註冊後課表和紀錄自動備份，換手機登入就回來
 - 中文語音播報：說出剩下幾秒、完成了，和下一個動作
 - 最後 3 秒倒數，時間到響三聲，聲音可以關閉
 - 休息中可以加減 15 秒、暫停或跳過
@@ -253,10 +256,10 @@ Averages: a year is 365.2425 days and a month is 30.436875 days.
 可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。
 
 **關掉網頁後，課表和紀錄還在嗎？**
-還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳，換裝置要重新設定。
+還在，會存在這台裝置的瀏覽器裡。註冊後課表和訓練紀錄會自動備份到雲端，換裝置用同一個 Google 帳號登入就回來。沒註冊的話不會上傳，換裝置要重新設定。
 
 **一定要註冊嗎？**
-不用。計時、課表和訓練紀錄都可以直接用。註冊免費，用 Google 帳號登入，可以多記錄每組重量，課表從 3 份增加到 12 份。
+不用。計時、課表和訓練紀錄都可以直接用。註冊免費，用 Google 帳號登入，可以多記錄每組重量、自動備份課表和紀錄，課表從 3 份增加到 12 份。
 
 ### English
 
@@ -267,6 +270,9 @@ Plan your exercises with reps and sets, then follow them one by one. After each 
 - A separate rest time for each exercise
 - Different reps for every set
 - Weight for every set, in kg or lb, after a free sign-up
+- Shows last time's weight and reps during training, editable on the spot
+- Progress chart and personal records for each exercise
+- Automatic cloud backup of plans and workout logs after a free sign-up
 - A three-second countdown and a finishing sound that can be turned off
 - Add or remove 15 seconds, pause or skip a rest
 - Optional countdown on the phone's lock screen
@@ -280,7 +286,7 @@ Yes. Turn on the lock screen option and the countdown appears like a music playe
 Yes, this is the default. Your music keeps playing, but the screen has to stay on.
 
 **Are my plans saved?**
-Yes, in this device's browser. Nothing is uploaded.
+Yes, in this device's browser. After a free sign-up they are also backed up to the cloud, so you can sign in on another device and carry on. Without an account nothing is uploaded.
 
 ## 動作圖解 (Exercise Guide)
 

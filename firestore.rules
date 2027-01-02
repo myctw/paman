@@ -238,6 +238,24 @@ service cloud.firestore {
         && request.resource.data.favs.size() <= 30
         && request.resource.data.updatedAt == request.time;
     }
+    // 健身計時器的備份(workout.html):只有自己讀寫得到,要用 Google 登入。d 是課表,m 是每個月紀錄的指紋
+    match /workoutSave/{u} {
+      allow read, delete: if signedIn() && request.auth.uid == u;
+      allow create, update: if signedIn() && request.auth.uid == u && hasGoogle()
+        && request.resource.data.keys().hasOnly(['d', 'm', 'at'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 400000
+        && request.resource.data.m is map && request.resource.data.m.size() <= 1200
+        && request.resource.data.at == request.time;
+      // 訓練紀錄,一個月一份
+      match /log/{mon} {
+        allow read, delete: if signedIn() && request.auth.uid == u;
+        allow create, update: if signedIn() && request.auth.uid == u && hasGoogle()
+          && mon.matches('^[0-9]{4}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['d', 'at'])
+          && request.resource.data.d is string && request.resource.data.d.size() < 300000
+          && request.resource.data.at == request.time;
+      }
+    }
     // Q 版棒球(qball.html)的存檔:只有自己讀寫得到
     match /qballSave/{u} {
       allow read, delete: if signedIn() && request.auth.uid == u;

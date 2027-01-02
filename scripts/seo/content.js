@@ -243,7 +243,7 @@ export const PAGES = [
   }
 },
 {
-  file: "workout.html", id: "workout", hideAbout: true, type: "WebApplication", cat: "HealthApplication", icon: "icons/workout-512.png", zhOnly: true, updated: "2026-12-27",
+  file: "workout.html", id: "workout", hideAbout: true, type: "WebApplication", cat: "HealthApplication", icon: "icons/workout-512.png", zhOnly: true, updated: "2027-01-02",
   name: "健身計時器", en: "Workout Timer",
   title: "健身計時器｜組間休息倒數、動作次數組數課表，鎖定畫面也能用",
   desc: "免費的健身組間休息計時器：自訂每個動作的次數、組數和休息秒數，時間到用聲音提醒，可以跟 Spotify 一起用。也記錄開始時間和總運動時間，不用安裝 App。",
@@ -251,19 +251,19 @@ export const PAGES = [
     "zh-Hant": {
       h: "關於健身計時器",
       p: "先把今天要做的動作、次數和組數排好，按「開始訓練」就照順序帶著你做。每做完一組自動倒數組間休息，時間到用聲音提醒下一組。",
-      f: ["HIIT：選 10 到 30 分鐘，暖身、主要動作和收操都排好了", "瘦肚子特餐：平板支撐、死蟲式、臀橋、登山跑、側橋和拉伸，附動作示範動畫，記錄一週做了幾次", "每個動作可以設定不同的休息秒數", "每一組可以設定不同的次數", "註冊後可以記錄每組重量，單位可選公斤或磅", "中文語音播報：說出剩下幾秒、完成了，和下一個動作", "最後 3 秒倒數，時間到響三聲，聲音可以關閉", "休息中可以加減 15 秒、暫停或跳過", "打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步", "記錄每次訓練的日期、開始時間、總運動時間和組數", "統計每月、每年運動幾次", "沒註冊可以存 3 份課表，註冊後最多 12 份"],
+      f: ["HIIT：選 10 到 30 分鐘，暖身、主要動作和收操都排好了", "瘦肚子特餐：平板支撐、死蟲式、臀橋、登山跑、側橋和拉伸，附動作示範動畫，記錄一週做了幾次", "每個動作可以設定不同的休息秒數", "每一組可以設定不同的次數", "註冊後可以記錄每組重量，單位可選公斤或磅", "訓練時看得到上次的重量和次數，當場就能改成實際做的", "每個動作的進步曲線和最佳紀錄，破紀錄會提示", "註冊後課表和紀錄自動備份，換手機登入就回來", "中文語音播報：說出剩下幾秒、完成了，和下一個動作", "最後 3 秒倒數，時間到響三聲，聲音可以關閉", "休息中可以加減 15 秒、暫停或跳過", "打開鎖定畫面計時，鎖定時可以看到倒數，也能按下一首跳到下一步", "記錄每次訓練的日期、開始時間、總運動時間和組數", "統計每月、每年運動幾次", "沒註冊可以存 3 份課表，註冊後最多 12 份"],
       q: [["鎖定螢幕後還會提醒嗎？", "會，請先打開「鎖定畫面計時」。倒數會像音樂一樣顯示在鎖定畫面上，時間到會響，但是正在播放的音樂會暫停。"],
           ["可以邊聽 Spotify 邊用嗎？", "可以，預設就是跟音樂一起播，不會中斷。這時候螢幕要亮著才會提醒，訓練時會自動保持螢幕開啟。"],
-          ["關掉網頁後，課表和紀錄還在嗎？", "還在。課表、訓練進度和紀錄存在這台裝置的瀏覽器裡，不會上傳，換裝置要重新設定。"],
-          ["一定要註冊嗎？", "不用。計時、課表和訓練紀錄都可以直接用。註冊免費，用 Google 帳號登入，可以多記錄每組重量，課表從 3 份增加到 12 份。"]]
+          ["關掉網頁後，課表和紀錄還在嗎？", "還在，會存在這台裝置的瀏覽器裡。註冊後課表和訓練紀錄會自動備份到雲端，換裝置用同一個 Google 帳號登入就回來。沒註冊的話不會上傳，換裝置要重新設定。"],
+          ["一定要註冊嗎？", "不用。計時、課表和訓練紀錄都可以直接用。註冊免費，用 Google 帳號登入，可以多記錄每組重量、自動備份課表和紀錄，課表從 3 份增加到 12 份。"]]
     },
     en: {
       h: "About Workout Timer",
       p: "Plan your exercises with reps and sets, then follow them one by one. After each set the rest timer starts, and a sound tells you when to begin the next set. The interface is in Traditional Chinese.",
-      f: ["Ready-made HIIT sessions from 10 to 30 minutes with warm-up and cool-down", "A ready-made core routine with animated demonstrations and a three-times-a-week goal", "A separate rest time for each exercise", "Different reps for every set", "Weight for every set, in kg or lb, after a free sign-up", "A three-second countdown and a finishing sound that can be turned off", "Add or remove 15 seconds, pause or skip a rest", "Optional countdown on the phone's lock screen", "Logs the date, start time, duration and sets of each workout, with monthly and yearly counts", "Save 3 workout plans, or 12 after a free sign-up"],
+      f: ["Ready-made HIIT sessions from 10 to 30 minutes with warm-up and cool-down", "A ready-made core routine with animated demonstrations and a three-times-a-week goal", "A separate rest time for each exercise", "Different reps for every set", "Weight for every set, in kg or lb, after a free sign-up", "Shows last time's weight and reps during training, editable on the spot", "Progress chart and personal records for each exercise", "Automatic cloud backup of plans and workout logs after a free sign-up", "A three-second countdown and a finishing sound that can be turned off", "Add or remove 15 seconds, pause or skip a rest", "Optional countdown on the phone's lock screen", "Logs the date, start time, duration and sets of each workout, with monthly and yearly counts", "Save 3 workout plans, or 12 after a free sign-up"],
       q: [["Does it work when the screen is locked?", "Yes. Turn on the lock screen option and the countdown appears like a music player, with a sound at the end. Other music is paused in this mode."],
           ["Can I listen to Spotify at the same time?", "Yes, this is the default. Your music keeps playing, but the screen has to stay on."],
-          ["Are my plans saved?", "Yes, in this device's browser. Nothing is uploaded."]]
+          ["Are my plans saved?", "Yes, in this device's browser. After a free sign-up they are also backed up to the cloud, so you can sign in on another device and carry on. Without an account nothing is uploaded."]]
     }
   }
 },
