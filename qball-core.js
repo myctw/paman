@@ -502,13 +502,14 @@ const QC = (() => {
   // 左右投打:左右開弓的打者永遠站在投手的另一邊。左投對右打、右投對左打,打者比較看得清楚(力量、技巧 +3%),同一邊則 -3%
   const pitL = m => P(pitcher(m)).hand[0] === "L", batL = m => { const h = P(batter(m)).hand[1]; return h === "L" || (h === "S" && !pitL(m)); };
   function batStat(m) { const o = effOf(off(m), batter(m), (off(m).score < def(m).score ? .5 : 0) + (m.s === 2 ? .5 : 0)), L = batL(m), k = L === pitL(m) ? .97 : 1.03; o.pow *= k; o.con *= k; o.L = L; if (fansOn(m)) o.con *= 1.25; if (m.wk === "hr") o.fly = 1; if (m.wk === "big") o.con += 35; return o; }
-  // 體力剩 75 以下開始慢慢掉球速和控球,見底時球速大約少 9 公里、準確度剩不到一半,也容易失投
+  // 體力剩一半(from)以下開始掉球速和控球:球速照體力條等比例掉,剩四分之一少 10 公里左右,見底少 20 公里左右(PIT_STA.slow,能力值)、準確度剩不到一半,也容易失投。
+  // 球速超過 99 的部分畫面上只算四分之一(soft),所以先換成畫面上的球速再扣,強投累了才一樣看得出來
   // 抗壓:落後、三壞球、壘上有人(得點圈更多)的時候才有影響,越緊張影響越大,抗壓最高、最低差 ±10% × PIT_MEN(打者是 10%)
   // 準確度:PIT_FAT 失投(低於 ref 才會有:球飄到正中間、變慢、好打),PIT_EDGE 電腦投手故意投壞球時離邊線多近
   // 體力:剩不到 PIT_STA.from 才開始掉(畫面上的體力條變黃),每一球消耗 mid,能力每差 99 點差 k,最後全部乘 fast。低體力大約第一局末開始掉,第二局見底;中等的第二局開始掉;高體力撐完三局
   // 後援投手上場時的體力是 RP_EN,先發撐得久才划算
-  const PIT_STA = { from: 50, at: .6, mid: 2.4, k: 3.1, min: .9, fast: 1.15 }, PIT_MEN = 5, PIT_FAT = { ref: 75, p: .5, vel: 6, ez: .4 }, PIT_EDGE = 1, RP_EN = 55;
-  function pitStat(m) { const d = def(m), o = effOf(d, pitcher(m), Math.min(1, (d.score < off(m).score ? .5 : 0) + (m.b === 3 ? .5 : 0) + (m.bases[1] != null || m.bases[2] != null ? .7 : m.bases[0] != null ? .4 : 0)) * PIT_MEN), f = clamp((PIT_STA.from - d.en) / PIT_STA.from, 0, 1); o.vel = Math.max(Math.min(o.vel, 4), o.vel - 26 * Math.pow(f, 1.15)); o.ctl *= 1 - .65 * Math.pow(f, 1.05); if (fansOn(m)) o.ctl *= .9; o.tired = .55 * Math.pow(f, 1.25); return o; }
+  const PIT_STA = { from: 50, at: .6, mid: 2.4, k: 3.1, min: .9, fast: 1.15, slow: 47 }, PIT_MEN = 5, PIT_FAT = { ref: 75, p: .5, vel: 6, ez: .4 }, PIT_EDGE = 1, RP_EN = 55;
+  function pitStat(m) { const d = def(m), o = effOf(d, pitcher(m), Math.min(1, (d.score < off(m).score ? .5 : 0) + (m.b === 3 ? .5 : 0) + (m.bases[1] != null || m.bases[2] != null ? .7 : m.bases[0] != null ? .4 : 0)) * PIT_MEN), f = clamp((PIT_STA.from - d.en) / PIT_STA.from, 0, 1); if (f) { const v = soft(o.vel) - PIT_STA.slow * f; o.vel = Math.max(Math.min(o.vel, 4), v > 99 ? 99 + (v - 99) * 4 : v); } o.ctl *= 1 - .65 * Math.pow(f, 1.05); if (fansOn(m)) o.ctl *= .9; o.tired = .55 * Math.pow(f, 1.25); return o; }
   function fielder(m, k) { const d = def(m); if (k === "P") { const o = effOf(d, pitcher(m)); return { p: pitcher(m).p, fld: 40 + o.ctl * .3, spd: 45 }; } const c = d.bats.find(b => b.pos === k), o = effOf(d, c); return { p: c.p, fld: o.fld * posFit(P(c), k), spd: o.spd, kr: P(c).sk === "kam" ? 1.15 : 1, of: k === "LF" || k === "CF" || k === "RF" }; }
   const runV = f => ((f.of ? 4.95 : 3.85) + 2.9 * (f.spd * .5 + f.fld * .5) / 99) * (f.kr || 1);                 // 守備員的平均移動速度(公尺/秒),外野手有距離可以加速
   // 投一球用掉的體力。比賽只有三局,一局當真實的三局算:體力普通的先發投 25 球左右(真實約 75 球)就快見底,體力好的能撐到第三局。
