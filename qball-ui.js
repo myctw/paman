@@ -1114,12 +1114,19 @@
     shareBox({ ...(top > 2 ? { bg: "#5a2bb0", ray: "#6f3dcc" } : { bg: FR[top][2], ray: tint(FR[top][2], FR[top][0], .35) }), top: grid ? `${sv.name} 抽了 ${n} 次` : `${sv.name} 抽到了！`, big: RN, unit: hi.length > 1 ? `一次 ${hi.length} 張` : P(hi[0]).name, sub: grid ? sum : `能力 ${Math.max(...hi.map(QC.power))}`, ask: `註冊就送菁英抽 ${gift} 次！`, cards: grid ? l : hi, grid, hot: hi.length < n ? hi.length : 0 }, null,
       `我在職棒背號王${n > 1 ? `抽了 ${n} 次，` : ""}抽到 ${RN} ${names}！\n🎁 透過這個連結註冊，就送菁英抽 ${gift} 次！`, after, { url, t: "分享抽卡結果", p: `朋友掃 QR 碼或點連結註冊，送菁英抽 ${gift} 次。` });
   }
-  // 隊伍和戰績:先發 11 人加本季成績
-  function shareTeam(after) {
-    use1(28); const t = QC.teamStat(sv.rec), n = k => t[k] || 0, r = sv.rec, g = r.w + r.l + r.d, L = QC.lineCards(sv), { gift, url } = invite(), at = k => { const c = L[QC.SLOTS.indexOf(k)]; return c ? { ...c, lk: 0 } : null; }, lg = QC.LEAGUE[QC.leagueOf(sv.pts)].n, wl = `${r.w} 勝 ${r.l} 敗` + (r.d ? ` ${r.d} 和` : "");
+  // 隊伍和戰績:先發 11 人加本季成績。z:{ r, all, old } 是排行榜上自己的那一筆,圖片照榜上的資料畫,上一季也一樣
+  function shareTeam(after, z) {
+    use1(28); if (z) return shareRow(after, z); const t = QC.teamStat(sv.rec), n = k => t[k] || 0, r = sv.rec, g = r.w + r.l + r.d, L = QC.lineCards(sv), at = k => { const c = L[QC.SLOTS.indexOf(k)]; return c ? { ...c, lk: 0 } : null; }, lg = QC.LEAGUE[QC.leagueOf(sv.pts)].n;
     const team = [...sv.bat.map((k, i) => ({ t: i + 1 + "棒", k: SHORT[k], c: at(k) })), ...["SP", "RP"].map(k => ({ t: "投手", k: SHORT[k], c: at(k) }))];
-    const nums = [[lg, sv.pts + " 分"], ["本季戰績", g ? `${r.w}-${r.l}-${r.d}` : "–"], ["打擊率", n("ab") ? QC.fmtAvg(n("avg")) : "–"], ["防禦率", n("out") ? n("era").toFixed(2) : "–"], ["全壘打", g ? String(n("hr")) : "–"]];
-    shareBox({ ...inkOf(sv.team), top: `${sv.name} 的隊伍`, ask: `註冊就送菁英抽 ${gift} 次！`, cards: team.map(z => z.c).filter(Boolean), team, nums }, null, `這是我在職棒背號王的隊伍！${lg} ${sv.pts} 分${g ? "，本季 " + wl : ""}。\n🎁 透過這個連結註冊，就送菁英抽 ${gift} 次！`, after, { url, t: "分享我的隊伍", p: `朋友掃 QR 碼或點連結註冊，送菁英抽 ${gift} 次。` });
+    teamBox(after, { name: sv.name, t: sv.team, team, lg, pts: sv.pts, when: "本季", rec: g ? [r.w, r.l, r.d] : null, avg: n("ab") ? QC.fmtAvg(n("avg")) : "–", era: n("out") ? n("era").toFixed(2) : "–", hr: n("hr") });
+  }
+  function shareRow(after, { r, all, old }) {
+    const team = all.map((c, i) => ({ t: i < 9 ? i + 1 + "棒" : "投手", k: SHORT[c.pos], c })), pts = +r.pts || 0;
+    teamBox(after, { name: QC.cleanName(r.name) || "我", t: QC.TEAMS[r.team] ? r.team : 0, team, lg: QC.LEAGUE[QC.leagueOf(pts)].n, pts, when: old ? "上季" : "本季", rec: [r.w | 0, r.l | 0, r.d | 0], avg: QC.fmtAvg(+r.avg || 0), era: (+r.era || 0).toFixed(2), hr: r.hr | 0 });
+  }
+  function teamBox(after, o) {
+    const { gift, url } = invite(), { team, rec } = o, wl = rec && `${rec[0]} 勝 ${rec[1]} 敗` + (rec[2] ? ` ${rec[2]} 和` : ""), nums = [[o.lg, o.pts + " 分"], [o.when + "戰績", rec ? rec.join("-") : "–"], ["打擊率", o.avg], ["防禦率", o.era], ["全壘打", rec ? String(o.hr) : "–"]];
+    shareBox({ ...inkOf(o.t), top: `${o.name} 的隊伍`, ask: `註冊就送菁英抽 ${gift} 次！`, cards: team.map(z => z.c).filter(Boolean), team, nums }, null, `這是我在職棒背號王的隊伍！${o.lg} ${o.pts} 分${rec ? `，${o.when} ${wl}` : ""}。\n🎁 透過這個連結註冊，就送菁英抽 ${gift} 次！`, after, { url, t: "分享我的隊伍", p: `朋友掃 QR 碼或點連結註冊，送菁英抽 ${gift} 次。` });
   }
   const shareDerby = (d, after) => shareBox({ ...inkOf(d.team), top: `${d.name} 的全壘打大賽`, big: String(d.hr), unit: "支全壘打", sub: `最遠 ${d.far} 公尺`, ask: "你能贏過我嗎？", cards: [{ p: d.p, l: d.l, s: d.s }] }, d, `我在職棒背號王的全壘打大賽打了 ${d.hr} 支，最遠 ${d.far} 公尺。用同一位球員，你能贏過我嗎？`, after);
   // 接受朋友的挑戰:還沒有球隊的人也能直接打。用對方的那張卡,不算每週成績、沒有獎
@@ -1343,11 +1350,11 @@
   }
   function rankDraw(box, k, l) {
     if (!l.length) return box.replaceChildren(...k < sv.season ? [h("h2", {}, "上一季沒有排行榜紀錄"), h("p", {}, `本季（${QC.seasonName(sv.season)}）結束後，最終排名會留在這裡。`)] : [h("h2", {}, "這一季還沒有人上榜"), h("p", {}, "打一場積分賽，就會出現在這裡。")]); const f = (v, n) => Number(v || 0).toFixed(n);
-    box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "聯盟", "積分", "戰績", "打擊率", "失誤率", "防禦率", "全壘打"].map(t => h("th", {}, t))), l.map((r, i) => { const T = QC.TEAMS[r.team] || QC.TEAMS[0]; return h("tr", { cls: r.id === st.uid ? "me" : "" }, h("td", {}, i + 1), h("td", {}, h("button", { type: "button", cls: "lk", onclick: () => watch(r) }, String(r.name).slice(0, 8))), h("td", {}, T.n), h("td", {}, QC.LEAGUE[QC.leagueOf(+r.pts || 0)].n), h("td", {}, h("b", {}, +r.pts || 0)), h("td", {}, `${r.w | 0}-${r.l | 0}-${r.d | 0}`), h("td", {}, QC.fmtAvg(+r.avg || 0)), h("td", {}, f(r.err * 100, 1) + "%"), h("td", {}, f(r.era, 2)), h("td", {}, r.hr | 0)); })));
+    box.replaceChildren(h("table", {}, h("tr", {}, ["名次", "玩家", "球隊", "聯盟", "積分", "戰績", "打擊率", "失誤率", "防禦率", "全壘打"].map(t => h("th", {}, t))), l.map((r, i) => { const T = QC.TEAMS[r.team] || QC.TEAMS[0]; return h("tr", { cls: r.id === st.uid ? "me" : "" }, h("td", {}, i + 1), h("td", {}, h("button", { type: "button", cls: "lk", onclick: () => watch(r, k < sv.season) }, String(r.name).slice(0, 8))), h("td", {}, T.n), h("td", {}, QC.LEAGUE[QC.leagueOf(+r.pts || 0)].n), h("td", {}, h("b", {}, +r.pts || 0)), h("td", {}, `${r.w | 0}-${r.l | 0}-${r.d | 0}`), h("td", {}, QC.fmtAvg(+r.avg || 0)), h("td", {}, f(r.err * 100, 1) + "%"), h("td", {}, f(r.era, 2)), h("td", {}, r.hr | 0)); })));
   }
-  function watch(r) {                                                // 看別人的隊伍
+  function watch(r, old) {                                                // 看別人的隊伍
     const raw = jparse(r.line), d = QC.cleanSide(raw); if (!d) return toast("這位玩家的隊伍資料讀不到"); const born = (r.id === st.uid && bornOf(fbx())) || raw.born; const all = [...d.bats, { ...d.sp, pos: "SP" }, { ...d.rp, pos: "RP" }].map(c => ({ ...c, c: null })), cnt = QC.TEAMS.map((_, i) => QC.mates(all, i)), t = cnt.indexOf(Math.max(...cnt));
-    modal(h("div", { cls: "box", style: "width:820px" }, h("div", { cls: "wh" }, h("h2", {}, String(r.name).slice(0, 8) + " 的隊伍"), h("span", { cls: "born" + (bornSay(born) === "尚無資料" ? " no" : "") }, "加入時間：", h("b", {}, bornSay(born)))), h("p", {}, `${+r.pts || 0} 分，${r.w | 0} 勝 ${r.l | 0} 敗，打擊率 ${QC.fmtAvg(+r.avg || 0)}，全壘打 ${r.hr | 0}，盜壘 ${r.sb | 0}。${QC.TEAMS[t].n} ${cnt[t]} 人，能力 +${((QC.synergy(cnt[t]) - 1) * 100).toFixed(1)}%`), h("div", { cls: "cards lvc tm", style: "grid-template-columns:repeat(6,104px);margin-top:12px;gap:10px" }, all.map((c, i) => cardEl(c, 104, () => { cardBox(c); $("modal").querySelector(".go").addEventListener("click", () => watch(r)); }, { at: SHORT[c.pos].slice(0, 2), tag: i < 9 ? i + 1 + " 棒" : "" }))), h("div", { cls: "row" }, BK("關閉", close, r.id === st.uid ? "go" : ""), r.id === st.uid ? B("我的戰隊", () => imgMine(() => watch(r))) : B("指定對戰", () => imgAsk(r.id, () => watch(r)), "go"))));
+    modal(h("div", { cls: "box", style: "width:820px" }, h("div", { cls: "wh" }, h("h2", {}, String(r.name).slice(0, 8) + " 的隊伍"), h("span", { cls: "born" + (bornSay(born) === "尚無資料" ? " no" : "") }, "加入時間：", h("b", {}, bornSay(born)))), h("p", {}, `${+r.pts || 0} 分，${r.w | 0} 勝 ${r.l | 0} 敗，打擊率 ${QC.fmtAvg(+r.avg || 0)}，全壘打 ${r.hr | 0}，盜壘 ${r.sb | 0}。${QC.TEAMS[t].n} ${cnt[t]} 人，能力 +${((QC.synergy(cnt[t]) - 1) * 100).toFixed(1)}%`), h("div", { cls: "cards lvc tm", style: "grid-template-columns:repeat(6,104px);margin-top:12px;gap:10px" }, all.map((c, i) => cardEl(c, 104, () => { cardBox(c); $("modal").querySelector(".go").addEventListener("click", () => watch(r, old)); }, { at: SHORT[c.pos].slice(0, 2), tag: i < 9 ? i + 1 + " 棒" : "" }))), h("div", { cls: "row" }, BK("關閉", close, r.id === st.uid ? "go" : ""), r.id === st.uid ? [B("我的戰隊", () => imgMine(() => watch(r, old))), B("分享／下載戰隊", () => shareTeam(() => watch(r, old), { r, all, old }), "gold")] : B("指定對戰", () => imgAsk(r.id, () => watch(r, old)), "go"))));
   }
 
   // 系統還是直向時(多半開著直向鎖定),只有遊戲畫面自己轉橫,回主畫面之類的系統手勢還在短邊,網頁改不了。
