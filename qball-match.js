@@ -234,6 +234,9 @@ const QM = (() => {
     const on = [0, 1, 2].filter(i => M.bases[i] != null); if (on.length && S.pk.n < MAXPICK && R() < QC.imgRate(G, "pk", .02)) { const i = on.find(k => leads(q, k)) ?? on[Math.floor(R() * on.length)]; startPick(i, R() < QC.pickP(M, i, leads(q, i) && q.want) ? 1 : 0); return true; }
     if (QC.canOut(M) && R() < QC.imgRate(G, "po", .02)) { q.res = null; throwPitch(QC.pitchOut(M, R)); return true; } return false;
   }
+  // 一般電腦投球前:日本聯盟開始會牽制。一球只決定一次,丟了就回傳 true
+  const farMine = q => !!q.want && !q.sq && !!q.lead && q.lon;      // 玩家的跑者離壘很遠(按了盜壘)
+  function npcTac(q) { if (q.tac || S.pk.n >= MAXPICK) return false; q.tac = 1; const far = farMine(q), i = QC.npcPick(M, S.lg, far, R); if (i < 0) return false; const out = R() < QC.pickP(M, i, far && leads(q, i)) ? 1 : 0; coTx({ t: "pk", i, out }); startPick(i, out); return true; }
   const wantPlan = q => q.want ? (q.sq ? QC.squeezePlan(M) : QC.stealPlan(M)) : null;   // 玩家按了盜壘或強迫取分:誰會跑
   function throwPitch(pt) {                                          // 開始投一球(抬腿 → 出手)
     const q = S.cur; if (q.st !== "ready") return; q.pt = pt; q.st = "wind"; q.t0 = now(); q.fly = QC.travel(pt.km); seal(); QC.usePitch(M); first(); if (!act()) return ui();
@@ -374,7 +377,7 @@ const QM = (() => {
     else if (q.st === "ready" && S.co && !meBat() && !S.auto && t - Math.max(q.t0, q.mt || 0) > 15000) { if (!S.ax && !S.ay) autoAim(); doPitch(); }   // 搭檔賽不讓隊友一直等
     else if (q.st === "ready" && !meBat() && S.auto) { if (!S.ask && t - Math.max(q.t0, q.mt || 0, q.pw || 0) > paced(canAbs(S.me) ? 1800 : farLead(q) && S.pk.n < MAXPICK ? 2200 : 1200)) doPitch(); }   // 自動投球:留一點時間讓玩家牽制、換投手或改落點;跑者離壘遠時多等一下
     else if (q.st === "ready" && S.bp) { if (t - Math.max(q.t0, q.pw || 0) > paced(S.bp.fb ? 450 : 1100)) throwPitch(bpPitch()); }
-    else if (q.st === "ready") { if (!S.net && meBat()) { if (t - Math.max(q.t0, q.pw || 0) > (q.sub ? Math.max(1250, paced(1250)) : paced(1250))) { const D = QC.def(M); if (D.en < 22 && D.pit === "sp" && !q.sub) { coTx({ t: "ns" }); npcSub(q); return; } if (S.img ? ghostTac(q) : QC.npcIbb(M, R) && (coTx({ t: "ib" }), walkIt(), 1)) return; q.res = null; throwPitch(S.img ? QC.imgPitch(S.img, M, S.lg, R) : QC.npcPitch(M, S.lg, R)); } } }
+    else if (q.st === "ready") { if (!S.net && meBat()) { if (t - Math.max(q.t0, q.pw || 0) > (q.sub ? Math.max(1250, paced(1250)) : paced(1250))) { const D = QC.def(M); if (D.en < 22 && D.pit === "sp" && !q.sub) { coTx({ t: "ns" }); npcSub(q); return; } if (!S.img && S.lg >= QC.NPCPK.from && farMine(q) && t - q.lt < QC.NPCPK.wait) return; if (!S.img && npcTac(q)) return; if (S.img ? ghostTac(q) : QC.npcIbb(M, R) && (coTx({ t: "ib" }), walkIt(), 1)) return; q.res = null; throwPitch(S.img ? QC.imgPitch(S.img, M, S.lg, R) : QC.npcPitch(M, S.lg, R)); } } }
     else if (q.st === "pick") { if (d > 700 && q.pk.out != null) settlePick(); }
     else if (q.st === "wind") { if (d > 850) { q.st = "fly"; q.t0 = t; if (q.going && S.net && meBat()) tx({ t: "go", sq: q.sq ? 1 : 0 }); } }
     else if (q.st === "fly") {
